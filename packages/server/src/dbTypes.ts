@@ -65,6 +65,15 @@ export interface TableSettings {
   labs: object;
 }
 
+export interface TableIntegrationSettings {
+  id: string;
+  provider: string;
+  enabled: boolean;
+  config: Record<string, unknown>;
+  created_at: Date;
+  updated_at: Date;
+}
+
 export interface TableVotes {
   voteId: string;
   userId: TableUsers["userId"];
@@ -101,6 +110,17 @@ declare module "knex/types/tables" {
       > &
         Partial<Pick<TableAuthIdentities, "created_at" | "updated_at">>,
       Partial<TableAuthIdentities>
+    >;
+    integration_settings: Knex.CompositeTableType<
+      TableIntegrationSettings,
+      Pick<TableIntegrationSettings, "id" | "provider"> &
+        Partial<
+          Pick<
+            TableIntegrationSettings,
+            "enabled" | "config" | "created_at" | "updated_at"
+          >
+        >,
+      Partial<TableIntegrationSettings>
     >;
     emailVerification: Knex.CompositeTableType<
       TableEmailVerification,
