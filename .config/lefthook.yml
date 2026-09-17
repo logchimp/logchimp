@@ -22,7 +22,7 @@ pre-commit:
   jobs:
     - name: biome
       run: |
-        PNPM_CMD=$(command -v pnpm > /dev/null 2>&1 && echo "pnpm" || echo "pkgx +nodejs.org@22 +pnpm.io@12 pnpm")
+        PNPM_CMD=$(command -v pnpm > /dev/null 2>&1 && echo "pnpm" || echo "pkgx +nodejs.org@24 +pnpm.io@12 pnpm")
         $PNPM_CMD biome format --write {staged_files}
       glob: "*.{js,ts,json,css,html}"
       stage_fixed: true
