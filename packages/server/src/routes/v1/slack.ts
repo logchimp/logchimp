@@ -4,7 +4,7 @@ import {
   slackRawBody,
   verifySlackRequest,
 } from "../../middlewares/integrations/slack";
-import * as slack from "../../controllers/integrations/slack";
+import * as slack from "../../controllers/integrations/slack/slack";
 
 const router = express.Router();
 const SLACK_ROUTE_PREFIX = "/integrations/slack";
