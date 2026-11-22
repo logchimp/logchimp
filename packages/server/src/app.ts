@@ -17,8 +17,21 @@ if (config.trustProxy === true) {
   app.set("trust proxy", 1);
 }
 
-// contains key-value pairs of data submitted in the request body
-app.use(express.json());
+const rawBytesEndpoint = new Set([]);
+const jsonParser = express.json();
+app.use(
+  (
+    req: express.Request,
+    res: express.Response,
+    next: express.NextFunction,
+  ): void => {
+    if (rawBytesEndpoint.has(req.originalUrl)) {
+      next();
+    } else {
+      jsonParser(req, res, next);
+    }
+  },
+);
 
 // enable all CORS requests
 app.use(cors());
