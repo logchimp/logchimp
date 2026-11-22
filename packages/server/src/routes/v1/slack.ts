@@ -13,7 +13,6 @@ router.post(
 );
 router.post(
   `${SLACK_ROUTE_PREFIX}/commands`,
-  slackRawBody,
   verifySlackRequest,
   slack.slackCommands,
 );
