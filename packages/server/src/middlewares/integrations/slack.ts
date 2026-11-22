@@ -10,8 +10,6 @@ import logger from "../../utils/logger";
 
 const slackSignatureService = new SlackSignatureService();
 
-export const slackRawBody = express.raw({ type: () => true, limit: "512kb" });
-
 /**
  * Answer 503 when the integration is not configured, otherwise verify the
  * Slack signature and replay window. Nothing else may run before this.
