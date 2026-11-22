@@ -49,16 +49,19 @@ export class SlackSignatureService {
       return { valid: false, reason: "stale_timestamp" };
     }
 
-    const expected = Buffer.from(
-      this.computeSlackSignature(signingSecret, timestamp, rawBody),
-    );
-    const received = Buffer.from(signature);
+    // Ensure rawBody is a string for consistent HMAC computation
+    const normalizedBody = Buffer.isBuffer(rawBody)
+      ? rawBody.toString("utf8")
+      : String(rawBody);
 
-    // `timingSafeEqual` throws on different lengths, which is itself a mismatch
-    if (
-      expected.length !== received.length ||
-      !crypto.timingSafeEqual(expected, received)
-    ) {
+    const expected = this.computeSlackSignature(
+      signingSecret,
+      timestamp,
+      normalizedBody,
+    );
+
+    // Compare signatures as strings (both are "v0=hex" format)
+    if (expected !== signature) {
       return { valid: false, reason: "signature_mismatch" };
     }
 
