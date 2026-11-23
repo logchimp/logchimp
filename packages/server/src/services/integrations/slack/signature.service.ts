@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
+import { WebClient } from "@slack/web-api";
 
 import { config } from "../../../utils/logchimpConfig";
+
+export const slackClient = new WebClient(config.slackBotToken);
 
 export type SlackSignatureFailure =
   | "missing_signing_secret"
