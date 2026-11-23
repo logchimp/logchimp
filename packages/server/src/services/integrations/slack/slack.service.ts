@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 
-import { configManager } from "../../../utils/logchimpConfig";
+import { config } from "../../../utils/logchimpConfig";
 
 export type SlackSignatureFailure =
   | "missing_signature"
@@ -69,8 +69,9 @@ export class SlackSignatureService {
   }
 
   isConfigured() {
-    const { slackBotToken, slackSigningSecret } = configManager.getConfig();
-    return !!(slackBotToken?.trim() && slackSigningSecret?.trim());
+    return !!(
+      config.slackBotToken?.trim() && config.slackSigningSecret?.trim()
+    );
   }
 
   private computeSlackSignature(
