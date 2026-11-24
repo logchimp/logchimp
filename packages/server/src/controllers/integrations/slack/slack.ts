@@ -4,7 +4,7 @@ import * as v from "valibot";
 import { ephemeral } from "./utils";
 import { getRawRequestBody } from "../../../helpers";
 import { commandBodySchema, parsePayload } from "./schema";
-import { SlackCommandService } from "../../../services/integrations/slack/slack.service";
+import { SlackCommandService } from "../../../services/integrations/slack/command.service";
 
 const slackCommandService = new SlackCommandService();
 
