@@ -1,9 +1,13 @@
 import { SocketModeClient } from "@slack/socket-mode";
-import { SlackCommandService } from "./command.service";
+import * as v from "valibot";
+import { commandBodySchema } from "./schema";
+import { FeedbackFormService } from "./feedbackForm.service";
 import { slackClient } from "./client.service";
 import logger from "../../../utils/logger";
 
-const slackCommandService = new SlackCommandService();
+const feedbackFormService = new FeedbackFormService();
+
+const GENERIC_ERROR = "Sorry, something went wrong. Please try again.";
 
 export function startLocalSlackSocketMode() {
   const appToken = process.env.LOGCHIMP_SLACK_APP_TOKEN; // starts with xapp-
@@ -16,28 +20,27 @@ export function startLocalSlackSocketMode() {
 
   const client = new SocketModeClient({ appToken });
 
-  client.on("slash_commands", async ({ ack, body }) => {
+  /**
+   * `/logchimp` slash command only opens the feedback form.
+   */
+  client.on("slash_commands", async ({ ack, body: _body }) => {
     await ack();
 
+    const body = v.safeParse(commandBodySchema, _body);
+
     try {
-      console.log("Received slash command:", body.command, body.text);
-
-      const parsed = slackCommandService.parse(body.text);
-      console.log({ ...parsed });
-
-      let text = "";
-
-      if (parsed.kind === "unknown") {
-        text = `Unknown command \`${parsed.input}\`.\n\n${slackCommandService.buildHelpText()}`;
-      } else {
-        text = slackCommandService.buildHelpText();
+      if (!body.success || !body.output?.trigger_id) {
+        await slackClient.chat.postEphemeral({
+          // @ts-expect-error
+          channel: body.output.channel_id,
+          // @ts-expect-error
+          user: body.output.user_id,
+          text: GENERIC_ERROR,
+        });
+        return;
       }
 
-      await slackClient.chat.postEphemeral({
-        channel: body.channel_id,
-        user: body.user_id,
-        text,
-      });
+      feedbackFormService.open({ triggerId: body.output.trigger_id });
     } catch (err) {
       console.error("Local Socket Mode slash command error:", err);
     }
