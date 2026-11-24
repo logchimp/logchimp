@@ -1,5 +1,6 @@
 import { SocketModeClient } from "@slack/socket-mode";
-import { slackClient, SlackCommandService } from "./slack.service";
+import { SlackCommandService } from "./command.service";
+import { slackClient } from "./client.service";
 
 const slackCommandService = new SlackCommandService();
 
