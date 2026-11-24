@@ -4,7 +4,7 @@ import express, {
   type Response,
 } from "express";
 
-import { SlackSignatureService } from "../../services/integrations/slack/slack.service";
+import { SlackSignatureService } from "../../services/integrations/slack/signature.service";
 import { configManager } from "../../utils/logchimpConfig";
 import logger from "../../utils/logger";
 
