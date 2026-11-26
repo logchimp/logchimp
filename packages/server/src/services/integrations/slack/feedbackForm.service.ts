@@ -134,7 +134,7 @@ export class FeedbackFormService {
   }
 
   /** Validation errors keyed by block ID, as Slack's `response_action: "errors"` wants. */
-  private validateFeedbackValues(
+  validateFeedbackValues(
     values: ReturnType<typeof this.readFormValues>,
   ): Record<string, string> {
     const errors: Record<string, string> = {};
