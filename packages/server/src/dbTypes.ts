@@ -39,6 +39,7 @@ export interface TablePosts {
   slugId: string;
   contentMarkdown: string | null;
   userId: TableUsers["userId"];
+  source: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -79,6 +80,19 @@ export interface TableVotes {
   userId: TableUsers["userId"];
   postId: TablePosts["postId"];
   createdAt: Date;
+}
+
+export interface TableSlackSubmissions {
+  id: string;
+  view_id: string;
+  team_id: string;
+  slack_user_id: string;
+  user_id: TableUsers["userId"] | null;
+  post_id: TablePosts["postId"] | null;
+  status: "processing" | "completed" | "failed";
+  error: string | null;
+  created_at: Date;
+  updated_at: Date;
 }
 
 declare module "knex/types/tables" {
@@ -131,7 +145,10 @@ declare module "knex/types/tables" {
       TablePosts & TablePostsExtensions,
       Pick<TablePosts, "postId" | "title" | "slug" | "slugId" | "userId"> &
         Partial<
-          Pick<TablePosts, "createdAt" | "updatedAt" | "contentMarkdown">
+          Pick<
+            TablePosts,
+            "source" | "createdAt" | "updatedAt" | "contentMarkdown"
+          >
         > &
         Partial<TablePostsExtensions>,
       Partial<TablePosts & TablePostsExtensions>
@@ -165,6 +182,25 @@ declare module "knex/types/tables" {
       Pick<TableVotes, "voteId" | "userId" | "postId"> &
         Partial<Pick<TableVotes, "createdAt">>,
       Partial<TableVotes>
+    >;
+    slack_submissions: Knex.CompositeTableType<
+      TableSlackSubmissions,
+      Pick<
+        TableSlackSubmissions,
+        "id" | "view_id" | "team_id" | "slack_user_id"
+      > &
+        Partial<
+          Pick<
+            TableSlackSubmissions,
+            | "user_id"
+            | "post_id"
+            | "status"
+            | "error"
+            | "created_at"
+            | "updated_at"
+          >
+        >,
+      Partial<TableSlackSubmissions>
     >;
   }
 }
