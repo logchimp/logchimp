@@ -12,7 +12,7 @@ export const FEEDBACK_FORM = {
 } as const;
 
 export class FeedbackFormService {
-  readonly ID = "logchimp_submit_feedback";
+  readonly ID = "logchimp_feedback_form";
 
   open({ triggerId }) {
     return slackClient.views.open({
