@@ -15,7 +15,7 @@ export class FeedbackFormService {
   readonly ID = "logchimp_submit_feedback";
 
   open({ triggerId }) {
-    slackClient.views.open({
+    return slackClient.views.open({
       trigger_id: triggerId,
       view: this.form(),
     });
