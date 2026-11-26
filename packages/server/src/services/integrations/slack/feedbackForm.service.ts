@@ -4,7 +4,7 @@ import { POST_TITLE_MAX_LENGTH } from "../../../constants";
 import { slackClient } from "./client.service";
 
 /** Block and action IDs of the feedback form. Errors are keyed by block ID. */
-const FEEDBACK_FORM = {
+export const FEEDBACK_FORM = {
   titleBlock: "feedback_title",
   titleAction: "title",
   descriptionBlock: "feedback_description",
