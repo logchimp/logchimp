@@ -6,6 +6,7 @@ import type { SlackFormSubmissionBody } from "./schema";
 import { GENERIC_ERROR } from "./socketModeDev";
 import logger from "../../../utils/logger";
 import database from "../../../database";
+import { slackQueue } from "../../../worker/tasks/slack";
 
 /** Block and action IDs of the feedback form. Errors are keyed by block ID. */
 export const FEEDBACK_FORM = {
@@ -63,6 +64,13 @@ export class FeedbackFormService {
 
     try {
       // queue the form submission
+      await slackQueue.createPostFromSlackForm({
+        viewId,
+        teamId,
+        slackUserId,
+        title: values.title.trim(),
+        description: values.description.trim(),
+      });
     } catch (err) {
       logger.error({
         code: "SLACK_SUBMIT_FAILED",
