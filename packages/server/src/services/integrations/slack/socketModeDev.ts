@@ -40,7 +40,7 @@ export function startLocalSlackSocketMode() {
         return;
       }
 
-      feedbackFormService.open({ triggerId: body.output.trigger_id });
+      await feedbackFormService.open({ triggerId: body.output.trigger_id });
     } catch (err) {
       console.error("Local Socket Mode slash command error:", err);
     }
