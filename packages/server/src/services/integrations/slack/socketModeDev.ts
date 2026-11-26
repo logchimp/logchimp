@@ -1,6 +1,6 @@
 import { SocketModeClient } from "@slack/socket-mode";
 import * as v from "valibot";
-import { commandBodySchema, viewSubmissionPayloadSchema } from "./schema";
+import { commandBodySchema } from "./schema";
 import { FeedbackFormService } from "./feedbackForm.service";
 import { slackClient } from "./client.service";
 import logger from "../../../utils/logger";
@@ -43,14 +43,10 @@ export function startLocalSlackSocketMode() {
     }
   });
 
-  client.on("interactive", async ({ ack, body: _body }) => {
-    const body = v.safeParse(viewSubmissionPayloadSchema, _body);
-
-    // @ts-expect-error
-    switch (body.output.type) {
+  client.on("interactive", async ({ ack, body }) => {
+    switch (body.type) {
       case "view_submission": {
-        // @ts-expect-error
-        const res = await feedbackFormService.onSubmit(body.output);
+        const res = await feedbackFormService.onSubmit(body);
         await ack(res);
         break;
       }

@@ -22,13 +22,17 @@ const team = v.looseObject({
   domain: v.optional(v.string()),
 });
 
+const slackInteractiveBodyBase = v.looseObject({
+  user,
+  team: v.optional(team),
+});
+
 export type SlackFormSubmissionBody = v.InferOutput<
   typeof viewSubmissionPayloadSchema
 >;
 export const viewSubmissionPayloadSchema = v.looseObject({
+  ...slackInteractiveBodyBase.entries,
   type: v.literal("view_submission"),
-  user,
-  team: v.optional(team),
   view: v.looseObject({
     id: v.pipe(v.string(), v.nonEmpty()),
     type: v.pipe(v.string(), v.nonEmpty()),

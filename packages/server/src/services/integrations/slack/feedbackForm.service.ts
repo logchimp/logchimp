@@ -1,8 +1,12 @@
 import type { ModalView } from "@slack/web-api";
+import * as v from "valibot";
 
 import { POST_TITLE_MAX_LENGTH } from "../../../constants";
 import { slackClient } from "./client.service";
-import type { SlackFormSubmissionBody } from "./schema";
+import {
+  type SlackFormSubmissionBody,
+  viewSubmissionPayloadSchema,
+} from "./schema";
 import { GENERIC_ERROR } from "./socketModeDev";
 import logger from "../../../utils/logger";
 import database from "../../../database";
@@ -32,9 +36,16 @@ export class FeedbackFormService {
     });
   }
 
-  async onSubmit(
-    body: SlackFormSubmissionBody,
-  ): Promise<FeedbackFormResponses> {
+  async onSubmit(payload: unknown): Promise<FeedbackFormResponses> {
+    const result = v.safeParse(viewSubmissionPayloadSchema, payload);
+    if (!result.success) {
+      return {
+        response_action: "errors",
+        errors: { [FEEDBACK_FORM.titleBlock]: GENERIC_ERROR },
+      };
+    }
+
+    const body = result.output;
     if (body.view.callback_id !== this.ID) return;
 
     const teamId = body?.team?.id ?? body?.user?.team_id ?? null;
