@@ -1,4 +1,4 @@
-import type { View } from "@slack/web-api";
+import type { ModalView } from "@slack/web-api";
 
 import { POST_TITLE_MAX_LENGTH } from "../../../constants";
 import { slackClient } from "./client.service";
@@ -21,7 +21,7 @@ export class FeedbackFormService {
     });
   }
 
-  private form(): View {
+  form(): ModalView {
     return {
       type: "modal",
       callback_id: this.ID,
