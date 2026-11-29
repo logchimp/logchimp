@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { SlackSignatureService } from "../../services/integrations/slack/signature.service";
-import { configManager } from "../../utils/logchimpConfig";
+import { config } from "../../utils/logchimpConfig";
 import logger from "../../utils/logger";
 
 const slackSignatureService = new SlackSignatureService();
@@ -24,7 +24,7 @@ export function verifySlackRequest(
   }
 
   const result = slackSignatureService.verifySignature({
-    signingSecret: configManager.getConfig().slackSigningSecret,
+    signingSecret: config.slackSigningSecret,
     signature: req.header("x-slack-signature"),
     timestamp: req.header("x-slack-request-timestamp"),
     rawBody: Buffer.isBuffer(req.body) ? req.body : "",
