@@ -7,7 +7,7 @@ import {
   type SlackFormSubmissionBody,
   viewSubmissionPayloadSchema,
 } from "./schema";
-import { GENERIC_ERROR } from "./socketModeDev";
+import { GENERIC_ERROR } from "./utils";
 import logger from "../../../utils/logger";
 import database from "../../../database";
 import { slackQueue } from "../../../worker/tasks/slack";
