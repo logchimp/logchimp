@@ -68,6 +68,23 @@ describe("SlackSignatureService", () => {
       expect(verify()).toEqual({ valid: true });
     });
 
+    it("rejects a request when the signing secret is not configured", () => {
+      expect(verify({ signingSecret: "" })).toEqual({
+        valid: false,
+        reason: "missing_signing_secret",
+      });
+    });
+
+    it("reports a missing signing secret before missing headers", () => {
+      expect(
+        verify({
+          signingSecret: "",
+          signature: undefined,
+          timestamp: undefined,
+        }),
+      ).toEqual({ valid: false, reason: "missing_signing_secret" });
+    });
+
     it("rejects a missing signature", () => {
       expect(verify({ signature: undefined })).toEqual({
         valid: false,
@@ -93,6 +110,28 @@ describe("SlackSignatureService", () => {
       expect(verify({ rawBody: `${rawBody}&extra=1` })).toEqual({
         valid: false,
         reason: "signature_mismatch",
+      });
+    });
+
+    it("accepts a Buffer body signed from the same bytes", () => {
+      expect(verify({ rawBody: Buffer.from(rawBody) })).toEqual({
+        valid: true,
+      });
+    });
+
+    it("verifies a Buffer body with non-UTF-8 bytes without re-encoding it", () => {
+      // Decoding this body to a string and re-encoding it would replace the
+      // invalid bytes and change the HMAC input, so the raw bytes must be used.
+      const binaryBody = Buffer.from([0xff, 0xfe, 0x80, 0x61, 0x3d, 0x31]);
+      // @ts-expect-error - accessing private method for testing
+      const sig = service.computeSlackSignature(
+        signingSecret,
+        timestamp,
+        binaryBody,
+      );
+
+      expect(verify({ rawBody: binaryBody, signature: sig })).toEqual({
+        valid: true,
       });
     });
 
