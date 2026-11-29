@@ -1,26 +1,23 @@
 import request from "supertest";
-import { afterAll, beforeAll, describe, it } from "vitest";
+import { afterAll, beforeAll, describe, it, vi } from "vitest";
 
 import app from "../../../../src/app";
 import { configManager } from "../../../../src/utils/logchimpConfig";
 import { signSlackRequest } from "../../../utils/integrations";
 
 describe("POST /api/v1/integrations/slack/interactions", () => {
+  let configSpy: ReturnType<typeof vi.spyOn>;
+
   beforeAll(() => {
-    Object.defineProperty(configManager, "getConfig", {
-      value: () => ({
-        ...configManager.getConfig(),
-        slackBotToken: "xoxb-test-token",
-        slackSigningSecret: "test-secret",
-      }),
+    configSpy = vi.spyOn(configManager, "getConfig").mockReturnValue({
+      ...configManager.getConfig(),
+      slackBotToken: "xoxb-test-token",
+      slackSigningSecret: "test-secret",
     });
   });
 
   afterAll(() => {
-    // Reset configuration
-    Object.defineProperty(configManager, "getConfig", {
-      value: configManager.reload,
-    });
+    configSpy.mockRestore();
   });
 
   it("returns 200 for valid interaction payload", async () => {
