@@ -1,12 +1,13 @@
 import type { Request, Response } from "express";
 import * as v from "valibot";
 
-import { ephemeral } from "./utils";
 import { getRawRequestBody } from "../../../helpers";
 import { commandBodySchema, parsePayload } from "./schema";
-import { SlackCommandService } from "../../../services/integrations/slack/command.service";
+import { slackClient } from "../../../services/integrations/slack/client.service";
+import { GENERIC_ERROR } from "../../../services/integrations/slack/utils";
+import { FeedbackFormService } from "../../../services/integrations/slack/feedbackForm.service";
 
-const slackCommandService = new SlackCommandService();
+const feedbackFormService = new FeedbackFormService();
 
 /*
  * Dispatches on the payload type. Slack retries on non-2xx, so anything we
@@ -45,18 +46,17 @@ export async function slackCommands(req: Request, res: Response) {
     return;
   }
 
-  const parsed = slackCommandService.parse(body.output.text);
-
-  if (parsed.kind === "unknown") {
-    res
-      .status(200)
-      .send(
-        ephemeral(
-          `Unknown command \`${parsed.input}\`.\n\n${slackCommandService.buildHelpText()}`,
-        ),
-      );
+  if (!body.output?.trigger_id) {
+    await slackClient.chat.postEphemeral({
+      // @ts-expect-error
+      channel: body.output.channel_id,
+      user: body.output.user_id,
+      text: GENERIC_ERROR,
+    });
+    res.sendStatus(400);
     return;
   }
 
-  res.status(200).send(ephemeral(slackCommandService.buildHelpText()));
+  await feedbackFormService.open({ triggerId: body.output.trigger_id });
+  res.status(200).send();
 }
