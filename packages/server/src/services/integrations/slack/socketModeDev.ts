@@ -4,10 +4,9 @@ import { commandBodySchema } from "./schema";
 import { FeedbackFormService } from "./feedbackForm.service";
 import { slackClient } from "./client.service";
 import logger from "../../../utils/logger";
+import { GENERIC_ERROR } from "./utils";
 
 const feedbackFormService = new FeedbackFormService();
-
-const GENERIC_ERROR = "Sorry, something went wrong. Please try again.";
 
 export function startLocalSlackSocketMode() {
   const appToken = process.env.LOGCHIMP_SLACK_APP_TOKEN; // starts with xapp-
