@@ -52,15 +52,10 @@ export class SlackSignatureService {
       return { valid: false, reason: "stale_timestamp" };
     }
 
-    // Ensure rawBody is a string for consistent HMAC computation
-    const normalizedBody = Buffer.isBuffer(rawBody)
-      ? rawBody.toString("utf8")
-      : String(rawBody);
-
     const expected = this.computeSlackSignature(
       signingSecret,
       timestamp,
-      normalizedBody,
+      rawBody,
     );
 
     // Compare signatures as strings (both are "v0=hex" format)
