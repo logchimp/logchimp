@@ -17,27 +17,15 @@ if (config.trustProxy === true) {
   app.set("trust proxy", 1);
 }
 
-const rawBytesEndpoint = new Set([]);
-const jsonParser = express.json();
-app.use(
-  (
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction,
-  ): void => {
-    if (rawBytesEndpoint.has(req.originalUrl)) {
-      next();
-    } else {
-      jsonParser(req, res, next);
-    }
-  },
-);
-
 // enable all CORS requests
 app.use(cors());
 
 // baseline rate limit for every API request
 app.use("/api", rateLimit(apiRateLimiter));
+
+// Register third-party integration routes before parsing req.body to JSON
+
+app.use(express.json());
 
 // import all routes
 app.use(routes);
