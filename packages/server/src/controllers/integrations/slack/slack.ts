@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 
-import { getSlackRawBody } from "./utils";
+import { getRawRequestBody } from "../../../helpers";
 import { parsePayload } from "./schema";
 
 /*
@@ -8,7 +8,7 @@ import { parsePayload } from "./schema";
  * don't handle is acknowledged with 200 rather than failed.
  */
 export function slackInteractions(req: Request, res: Response) {
-  const payload = parsePayload(getSlackRawBody(req));
+  const payload = parsePayload(getRawRequestBody(req));
   if (!payload) {
     res.status(400).send({
       message: "Invalid Slack interaction payload",
