@@ -1,8 +1,4 @@
-import express, {
-  type NextFunction,
-  type Request,
-  type Response,
-} from "express";
+import type { NextFunction, Request, Response } from "express";
 
 import { SlackSignatureService } from "../../services/integrations/slack/signature.service";
 import { configManager } from "../../utils/logchimpConfig";
