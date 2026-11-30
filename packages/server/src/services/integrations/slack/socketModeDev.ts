@@ -30,10 +30,8 @@ export function startLocalSlackSocketMode() {
     try {
       if (!body.success || !body.output?.trigger_id) {
         await slackClient.chat.postEphemeral({
-          // @ts-expect-error
-          channel: body.output.channel_id,
-          // @ts-expect-error
-          user: body.output.user_id,
+          channel: _body.channel_id,
+          user: _body.user_id,
           text: GENERIC_ERROR,
         });
         return;
