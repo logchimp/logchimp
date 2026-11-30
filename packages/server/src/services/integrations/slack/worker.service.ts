@@ -1,6 +1,9 @@
 import * as v from "valibot";
 
-import type { CreatePostJobData } from "../../../worker/tasks/slack";
+import type {
+  CreatePostJobData,
+  SlackDirectMessageJobData,
+} from "../../../worker/tasks/slack";
 import database from "../../../database";
 import { slackClient } from "./client.service";
 import { getUserByEmail, getUserById } from "../../../repository/user";
@@ -13,6 +16,7 @@ import { createPostRequestBodySchema } from "../../../controllers/post/schema";
 import { PostService } from "../../posts/post.service";
 import { config } from "../../../utils/logchimpConfig";
 import { PostRepository } from "../../../repository/posts";
+import { notifySlackUser } from "./utils";
 
 /**
  * Turn a submitted form into a post.
@@ -123,12 +127,23 @@ export async function createPostFromSlackForm(data: CreatePostJobData) {
   // and can never create the post a second time.
   const webUrl = config.webUrl?.trim().replace(/\/+$/, "");
 
+  const text = webUrl
+    ? `:white_check_mark: Your feedback was submitted. <${webUrl}/posts/${post.slug}|View post>`
+    : ":white_check_mark: Your feedback was submitted.";
+
+  await notifySlackUser(
+    {
+      workspaceId: data.teamId,
+      externalUserId: data.slackUserId,
+    },
+    text,
+  );
+}
+
+export async function sendDirectMessage(data: SlackDirectMessageJobData) {
   await slackClient.chat.postMessage({
-    unfurl_links: false,
     channel: data.slackUserId,
-    text: webUrl
-      ? `:white_check_mark: Your feedback was submitted. <${webUrl}/posts/${post.slug}|View post>`
-      : ":white_check_mark: Your feedback was submitted.",
+    text: data.text,
   });
 }
 
