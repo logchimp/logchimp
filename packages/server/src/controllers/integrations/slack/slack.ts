@@ -2,7 +2,8 @@ import type { Request, Response } from "express";
 import * as v from "valibot";
 
 import { getRawRequestBody } from "../../../helpers";
-import { commandBodySchema, parsePayload } from "./schema";
+import { parsePayload } from "./schema";
+import { commandBodySchema } from "../../../services/integrations/slack/schema";
 import { slackClient } from "../../../services/integrations/slack/client.service";
 import { GENERIC_ERROR } from "../../../services/integrations/slack/utils";
 import { FeedbackFormService } from "../../../services/integrations/slack/feedbackForm.service";
