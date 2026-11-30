@@ -2,20 +2,18 @@ import { type ConnectionOptions, type Job, Worker } from "bullmq";
 import logger from "../../utils/logger";
 
 import { slackQueueName } from "../tasks/slack";
-import { SlackWorkerService } from "../../services/integrations/slack/worker.service";
+import * as ceWorkerService from "../../services/integrations/slack/worker.service";
 
 type SlackJobHandler = (data: unknown) => Promise<unknown>;
 
 class SlackWorker {
   private workerInstance: Worker;
-  readonly ceWorkerService: SlackWorkerService;
 
   private readonly workerName: string;
   isRunning: boolean = false;
 
   constructor(name: string) {
     this.workerName = name;
-    this.ceWorkerService = new SlackWorkerService();
   }
 
   async run(connection: ConnectionOptions) {
@@ -52,7 +50,7 @@ class SlackWorker {
   }
 
   private getHandlers(): Record<string, SlackJobHandler> {
-    return Object.assign(Object.create(null), this.ceWorkerService);
+    return Object.assign(Object.create(null), ceWorkerService);
   }
 
   private handler = async (job: Job) => {
