@@ -22,6 +22,13 @@ export interface CreatePostJobData extends SlackJobFailureTarget {
   description: string;
 }
 
+/** Delivered to the user as a Slack DM from the LogChimp app. */
+export interface SlackDirectMessageJobData {
+  /** Slack user ID; `chat.postMessage` treats it as a DM channel. */
+  slackUserId: string;
+  text: string;
+}
+
 export const slackQueueName = "slack";
 export class SlackQueue {
   protected queueInstance: Queue | null = null;
@@ -50,6 +57,10 @@ export class SlackQueue {
     return this.queueInstance.add("createPostFromSlackForm", payload, {
       jobId: slackFormViewJobId(payload.viewId),
     });
+  }
+
+  sendDirectMessage(payload: SlackDirectMessageJobData) {
+    return this.queueInstance.add("sendDirectMessage", payload);
   }
 }
 
