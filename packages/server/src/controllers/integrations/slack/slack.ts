@@ -7,6 +7,7 @@ import { commandBodySchema } from "../../../services/integrations/slack/schema";
 import { slackClient } from "../../../services/integrations/slack/client.service";
 import { GENERIC_ERROR } from "../../../services/integrations/slack/utils";
 import { FeedbackFormService } from "../../../services/integrations/slack/feedbackForm.service";
+import logger from "../../../utils/logger";
 
 const feedbackFormService = new FeedbackFormService();
 
@@ -47,17 +48,34 @@ export async function slackCommands(req: Request, res: Response) {
     return;
   }
 
-  if (!body.output?.trigger_id) {
+  if (body.output.trigger_id) {
+    try {
+      await feedbackFormService.open({ triggerId: body.output.trigger_id });
+      res.status(200).send();
+      return;
+    } catch (error) {
+      logger.error({
+        code: "SLACK_VIEW_OPEN_FAILED",
+        message: "Failed to open Slack feedback form",
+        error,
+      });
+    }
+  }
+
+  try {
     await slackClient.chat.postEphemeral({
       // @ts-expect-error
       channel: body.output.channel_id,
       user: body.output.user_id,
       text: GENERIC_ERROR,
     });
-    res.sendStatus(400);
-    return;
+  } catch (error) {
+    logger.error({
+      code: "SLACK_POST_EPHEMERAL_FAILED",
+      message: "Failed to post ephemeral message to Slack",
+      error,
+    });
   }
 
-  await feedbackFormService.open({ triggerId: body.output.trigger_id });
-  res.status(200).send();
+  res.sendStatus(400);
 }
