@@ -17,6 +17,8 @@ import { PostService } from "../../posts/post.service";
 import { config } from "../../../utils/logchimpConfig";
 import { PostRepository } from "../../../repository/posts";
 import { notifySlackUser } from "./utils";
+import { validEmail } from "../../../helpers";
+import { InvalidEmailError } from "../../auth/errors";
 
 /**
  * Turn a submitted form into a post.
@@ -41,15 +43,25 @@ export async function createPostFromSlackForm(data: CreatePostJobData) {
   }
   if (submission.status === "completed") return;
 
-  const slackUserProfile = await getSlackUserProfile(submission.slack_user_id);
-  const email = slackUserProfile.email;
+  const slackUser = await getSlackUser(submission.slack_user_id);
+
+  // Filter out bots and guests - silently skip instead of erroring
+  if (slackUser.is_bot || slackUser.profile.bot_id) {
+    return;
+  }
+  if (slackUser.is_restricted || slackUser.is_ultra_restricted) {
+    return;
+  }
+
+  const email = slackUser.profile.email;
+  if (!validEmail(email)) {
+    throw new InvalidEmailError();
+  }
 
   let lcUser = await getUserByEmail(database, email);
 
-  // if ("userId" in lcUser) {
-
   if (!lcUser) {
-    const name = slackUserProfile.display_name || slackUserProfile.first_name;
+    const name = slackUser.profile.display_name || slackUser.profile.first_name;
     const authService = new AuthService();
     const newUser = await authService.CreateUser(email, {
       user: {
@@ -147,7 +159,7 @@ export async function sendDirectMessage(data: SlackDirectMessageJobData) {
   });
 }
 
-async function getSlackUserProfile(userId: string) {
+async function getSlackUser(userId: string) {
   const res = await slackClient.users.info({ user: userId });
-  return res.user.profile;
+  return res.user;
 }
