@@ -12,7 +12,7 @@ export function startLocalSlackSocketMode() {
   const appToken = process.env.LOGCHIMP_SLACK_APP_TOKEN; // starts with xapp-
   if (!appToken) {
     throw new Error(
-      "SLACK_APP_LEVEL_TOKEN is required when USE_SLACK_SOCKET_MODE=true",
+      "SLACK_APP_LEVEL_TOKEN is required when LOGCHIMP_SLACK_SOCKET_MODE_DEV=true",
     );
   }
 
