@@ -20,6 +20,13 @@ const host = config.serverHost || "0.0.0.0";
 (async () => {
   await routesReady;
 
+  if (process.env.LOGCHIMP_SLACK_SOCKET_MODE_DEV === "true") {
+    const { startLocalSlackSocketMode } = await import(
+      "./services/integrations/slack/socketModeDev"
+    );
+    startLocalSlackSocketMode();
+  }
+
   // Run background worker
   const connection = await createWorkerClient();
   const queues = await Queues;

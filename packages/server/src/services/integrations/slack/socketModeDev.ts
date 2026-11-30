@@ -1,19 +1,17 @@
 import { SocketModeClient } from "@slack/socket-mode";
 import { SlackCommandService } from "./command.service";
 import { slackClient } from "./client.service";
+import logger from "../../../utils/logger";
 
 const slackCommandService = new SlackCommandService();
 
 export function startLocalSlackSocketMode() {
-  if (process.env.LOGCHIMP_SLACK_SOCKET_MODE_DEV !== "true") {
-    return null;
-  }
-
   const appToken = process.env.LOGCHIMP_SLACK_APP_TOKEN; // starts with xapp-
   if (!appToken) {
-    throw new Error(
+    logger.error(
       "SLACK_APP_LEVEL_TOKEN is required when LOGCHIMP_SLACK_SOCKET_MODE_DEV=true",
     );
+    return null;
   }
 
   const client = new SocketModeClient({ appToken });
@@ -55,9 +53,12 @@ export function startLocalSlackSocketMode() {
     }
   });
 
-  client.start().then(() => {
-    console.log("Slack Socket Mode connected for local dev");
-  });
+  client
+    .start()
+    .then(() => {
+      console.log("Slack Socket Mode connected for local dev");
+    })
+    .catch((err) => logger.error(err));
 
   return client;
 }
