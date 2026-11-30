@@ -64,11 +64,7 @@ class SlackWorker {
 
     const handler = handlers[name];
 
-    try {
-      await handler(data);
-    } catch (e) {
-      logger.error("Slack worker error:", e);
-    }
+    await handler(data);
   };
 }
 
