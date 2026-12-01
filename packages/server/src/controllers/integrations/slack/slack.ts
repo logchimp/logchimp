@@ -6,7 +6,10 @@ import { parsePayload } from "./schema";
 import { commandBodySchema } from "../../../services/integrations/slack/schema";
 import { slackClient } from "../../../services/integrations/slack/client.service";
 import { GENERIC_ERROR } from "../../../services/integrations/slack/utils";
-import { FeedbackFormService } from "../../../services/integrations/slack/feedbackForm.service";
+import {
+  FEEDBACK_FORM,
+  FeedbackFormService,
+} from "../../../services/integrations/slack/feedbackForm.service";
 import logger from "../../../utils/logger";
 
 const feedbackFormService = new FeedbackFormService();
@@ -27,7 +30,22 @@ export async function slackInteractions(req: Request, res: Response) {
 
   switch (payload.type) {
     case "view_submission": {
-      const feedbackFormResponse = await feedbackFormService.onSubmit(payload);
+      let feedbackFormResponse: Awaited<
+        ReturnType<FeedbackFormService["onSubmit"]>
+      >;
+      try {
+        feedbackFormResponse = await feedbackFormService.onSubmit(payload);
+      } catch (error) {
+        logger.error({
+          code: "SLACK_VIEW_SUBMISSION_FAILED",
+          message: "Failed to process Slack interaction type 'view_submission'",
+          error,
+        });
+        feedbackFormResponse = {
+          response_action: "errors",
+          errors: { [FEEDBACK_FORM.titleBlock]: GENERIC_ERROR },
+        };
+      }
       res.status(200).send(feedbackFormResponse);
       return;
     }
