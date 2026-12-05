@@ -916,8 +916,9 @@ describeEE("POST /api/v1/boards", () => {
           expect(res.body.errors).toEqual(
             expect.arrayContaining([
               expect.objectContaining({
-                type: "boolean",
-                code: expect.stringContaining("Expected boolean"),
+                field: "display",
+                message: "Boolean value expected",
+                code: expect.stringContaining("BOOLEAN_EXPECTED"),
               }),
             ]),
           );
