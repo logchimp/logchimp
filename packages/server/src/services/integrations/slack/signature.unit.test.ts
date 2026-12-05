@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
 import { SlackSignatureService } from "./signature.service";
@@ -123,14 +125,17 @@ describe("SlackSignatureService", () => {
       // Decoding this body to a string and re-encoding it would replace the
       // invalid bytes and change the HMAC input, so the raw bytes must be used.
       const binaryBody = Buffer.from([0xff, 0xfe, 0x80, 0x61, 0x3d, 0x31]);
-      // @ts-expect-error - accessing private method for testing
-      const sig = service.computeSlackSignature(
-        signingSecret,
-        timestamp,
-        binaryBody,
-      );
+      // Compute the expected digest independently of the service so this test
+      // fails if the implementation re-encodes the body. Deriving it from
+      // computeSlackSignature would normalize both sides identically and always
+      // match, even under the old behaviour.
+      const expected = `v0=${crypto
+        .createHmac("sha256", signingSecret)
+        .update(`v0:${timestamp}:`)
+        .update(binaryBody)
+        .digest("hex")}`;
 
-      expect(verify({ rawBody: binaryBody, signature: sig })).toEqual({
+      expect(verify({ rawBody: binaryBody, signature: expected })).toEqual({
         valid: true,
       });
     });
