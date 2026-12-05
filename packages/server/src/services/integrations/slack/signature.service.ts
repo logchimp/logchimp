@@ -58,10 +58,9 @@ export class SlackSignatureService {
       rawBody,
     );
 
-    // Compare signatures as strings (both are "v0=hex" format)
     // `timingSafeEqual` throws on different lengths, which is itself a mismatch
     if (
-      expected !== signature ||
+      expected.length !== signature.length ||
       !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
     ) {
       return { valid: false, reason: "signature_mismatch" };
