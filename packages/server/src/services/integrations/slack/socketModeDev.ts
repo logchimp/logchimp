@@ -43,13 +43,16 @@ export function startLocalSlackSocketMode() {
     }
   });
 
-  client.on("interactive", async ({ ack, payload }) => {
-    await ack();
-    try {
-      console.log("Received interaction:", payload);
-      // await handleInteraction(payload);
-    } catch (err) {
-      console.error("Local Socket Mode interaction error:", err);
+  client.on("interactive", async ({ ack, body }) => {
+    switch (body.type) {
+      case "view_submission": {
+        const res = await feedbackFormService.onSubmit(body);
+        await ack(res);
+        break;
+      }
+      default:
+        await ack();
+        break;
     }
   });
 

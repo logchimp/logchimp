@@ -47,3 +47,77 @@ describe("Slack feedback form", () => {
     expect(feedbackFormService.form()).toEqual(feedbackFormService.form());
   });
 });
+
+describe("validateFeedbackValues", () => {
+  const feedbackFormService = new FeedbackFormService();
+  const valid = { title: "A title", description: "", boardId: null };
+
+  it("accepts a title with no description", () => {
+    expect(feedbackFormService.validateFeedbackValues(valid)).toEqual({});
+  });
+
+  it.each(["", "   ", "\n\t "])("rejects a blank title %j", (title) => {
+    expect(
+      feedbackFormService.validateFeedbackValues({ ...valid, title }),
+    ).toEqual({
+      feedback_title: "Please enter a title.",
+    });
+  });
+
+  it("accepts a title of exactly 100 characters", () => {
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        ...valid,
+        title: "a".repeat(100),
+      }),
+    ).toEqual({});
+  });
+
+  it("rejects a title of 101 characters", () => {
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        ...valid,
+        title: "a".repeat(101),
+      }),
+    ).toHaveProperty("feedback_title");
+  });
+
+  it("measures the trimmed title, as the server stores it", () => {
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        ...valid,
+        title: `  ${"a".repeat(100)}  `,
+      }),
+    ).toEqual({});
+  });
+
+  it("accepts a description of exactly 3000 characters, rejects 3001", () => {
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        ...valid,
+        description: "a".repeat(3000),
+      }),
+    ).toEqual({});
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        ...valid,
+        description: "a".repeat(3001),
+      }),
+    ).toHaveProperty("feedback_description");
+  });
+
+  it("reports every problem at once", () => {
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        title: "",
+        description: "a".repeat(3001),
+      }),
+    ).toHaveProperty("feedback_title");
+    expect(
+      feedbackFormService.validateFeedbackValues({
+        title: "",
+        description: "a".repeat(3001),
+      }),
+    ).toHaveProperty("feedback_description");
+  });
+});
