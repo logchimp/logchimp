@@ -38,7 +38,7 @@ export class SlackSignatureService {
     rawBody,
     now = Date.now(),
   }: VerifySlackSignatureArgs): SlackSignatureResult {
-    if (!signingSecret)
+    if (!signingSecret?.trim())
       return { valid: false, reason: "missing_signing_secret" };
     if (!signature) return { valid: false, reason: "missing_signature" };
     if (!timestamp) return { valid: false, reason: "missing_timestamp" };
