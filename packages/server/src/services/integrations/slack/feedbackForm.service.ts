@@ -64,7 +64,7 @@ export class FeedbackFormService {
       return { response_action: "errors", errors };
     }
 
-    const isNew = await this.createSubmission({
+    const isNew = await this.createSubmissionWithStatusCheck({
       viewId,
       teamId,
       slackUserId,
@@ -88,9 +88,9 @@ export class FeedbackFormService {
         message: `Could not queue a Slack submission: ${(err as Error)?.message}`,
       });
 
-      // forget it so pressing Submit again can work
+      // fail it so pressing Submit again can work
       try {
-        await this.deleteSubmission(viewId);
+        await this.failSubmission(viewId);
       } catch (err) {
         logger.error({
           code: "SLACK_SUBMISSION_DELETE_FAILED",
@@ -110,23 +110,50 @@ export class FeedbackFormService {
     return { response_action: "clear" };
   }
 
-  private async createSubmission({ viewId, teamId, slackUserId }) {
-    const inserted = await database("slack_submissions")
-      .insert({
-        id: crypto.randomUUID(),
-        view_id: viewId,
-        team_id: teamId,
-        slack_user_id: slackUserId,
-      })
-      .onConflict("view_id")
-      .ignore()
-      .returning("id");
+  private async createSubmissionWithStatusCheck({
+    viewId,
+    teamId,
+    slackUserId,
+  }) {
+    const trx = await database.transaction();
 
-    return inserted.length > 0;
+    try {
+      const existing = await trx("slack_submissions")
+        .where({ view_id: viewId })
+        .first();
+
+      if (!existing) {
+        await trx("slack_submissions").insert({
+          id: crypto.randomUUID(),
+          view_id: viewId,
+          team_id: teamId,
+          slack_user_id: slackUserId,
+        });
+        await trx.commit();
+        return true;
+      }
+
+      if (existing.status === "failed") {
+        await trx("slack_submissions")
+          .where({ id: existing.id })
+          .update({ status: "processing", updated_at: new Date() });
+        await trx.commit();
+        return true;
+      }
+
+      // completed, or still processing: nothing new to queue
+      await trx.commit();
+      return false;
+    } catch (err) {
+      await trx.rollback();
+      throw err;
+    }
   }
 
-  private deleteSubmission(viewId: string) {
-    return database("slack_submissions").where({ view_id: viewId }).delete();
+  private failSubmission(viewId: string) {
+    return database("slack_submissions")
+      .where({ view_id: viewId, status: "processing" })
+      .update({ status: "failed", updated_at: new Date() });
   }
 
   /** Read the submitted fields out of a `view_submission` payload's state. */
