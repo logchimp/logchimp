@@ -1,7 +1,12 @@
 import type { Request, Response } from "express";
+import * as v from "valibot";
 
+import { ephemeral } from "./utils";
 import { getRawRequestBody } from "../../../helpers";
-import { parsePayload } from "./schema";
+import { commandBodySchema, parsePayload } from "./schema";
+import { SlackCommandService } from "../../../services/integrations/slack/command.service";
+
+const slackCommandService = new SlackCommandService();
 
 /*
  * Dispatches on the payload type. Slack retries on non-2xx, so anything we
@@ -21,4 +26,37 @@ export function slackInteractions(req: Request, res: Response) {
   // feedback form) arrive in later PRs, `message_action` in a later phase.
   // Every other type, e.g. `view_closed`, is acknowledged and ignored.
   res.status(200).send();
+}
+
+/**
+ * Slash commands arrive as a flat form body, not a `payload` field. Slack
+ * shows our HTTP response to the caller, so it must come within 3 seconds.
+ */
+export async function slackCommands(req: Request, res: Response) {
+  const body = v.safeParse(
+    commandBodySchema,
+    Object.fromEntries(new URLSearchParams(getRawRequestBody(req))),
+  );
+  if (!body.success) {
+    res.status(400).send({
+      message: "Invalid slash command body",
+      code: "SLACK_INVALID_COMMAND",
+    });
+    return;
+  }
+
+  const parsed = slackCommandService.parse(body.output.text);
+
+  if (parsed.kind === "unknown") {
+    res
+      .status(200)
+      .send(
+        ephemeral(
+          `Unknown command \`${parsed.input}\`.\n\n${slackCommandService.buildHelpText()}`,
+        ),
+      );
+    return;
+  }
+
+  res.status(200).send(ephemeral(slackCommandService.buildHelpText()));
 }

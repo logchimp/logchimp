@@ -26,6 +26,7 @@ app.use("/api", rateLimit(apiRateLimiter));
 // Register third-party integration routes before parsing req.body to JSON
 const slackRawBody = express.raw({ type: () => true, limit: "512kb" });
 app.use("/api/v1/integrations/slack/interactions", slackRawBody);
+app.use("/api/v1/integrations/slack/commands", slackRawBody);
 
 app.use(express.json());
 

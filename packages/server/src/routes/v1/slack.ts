@@ -11,5 +11,10 @@ router.post(
   verifySlackRequest,
   slack.slackInteractions,
 );
+router.post(
+  `${SLACK_ROUTE_PREFIX}/commands`,
+  verifySlackRequest,
+  slack.slackCommands,
+);
 
 export default router;
