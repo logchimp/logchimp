@@ -26,3 +26,11 @@ export function parsePayload(rawBody: string): SlackInteractionPayload | null {
   const result = v.safeParse(interactionPayloadSchema, json);
   return result.success ? result.output : null;
 }
+
+export const commandBodySchema = v.object({
+  command: v.pipe(v.string(), v.nonEmpty()),
+  user_id: v.pipe(v.string(), v.nonEmpty()),
+  team_id: v.pipe(v.string(), v.nonEmpty()),
+  text: v.optional(v.string(), ""),
+  trigger_id: v.optional(v.string()),
+});
