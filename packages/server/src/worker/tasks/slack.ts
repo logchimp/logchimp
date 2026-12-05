@@ -56,6 +56,11 @@ export class SlackQueue {
     // one job per submitted modal, so a double submit queues one job
     return this.queueInstance.add("createPostFromSlackForm", payload, {
       jobId: slackFormViewJobId(payload.viewId),
+      attempts: 2,
+      backoff: {
+        type: "exponential",
+        delay: 1000 * 60 * 5, // 5 minutes
+      },
     });
   }
 
