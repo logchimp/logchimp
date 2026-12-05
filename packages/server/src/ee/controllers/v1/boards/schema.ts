@@ -11,5 +11,5 @@ export const createBoardEERequestBodySchema = v.object({
       ),
     ),
   ),
-  display: v.optional(v.boolean()),
+  display: v.optional(v.boolean("BOOLEAN_EXPECTED")),
 });
