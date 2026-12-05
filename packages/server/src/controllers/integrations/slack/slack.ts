@@ -32,7 +32,15 @@ export async function slackInteractions(req: Request, res: Response) {
 
   switch (payload.type) {
     case "shortcut": {
-      await feedbackShortcutService.onShortcut(payload);
+      try {
+        await feedbackShortcutService.onShortcut(payload);
+      } catch (error) {
+        logger.error({
+          code: "SLACK_INTERACTION_FAILED",
+          message: "Failed to process Slack interaction type 'shortcut'",
+          error,
+        });
+      }
       res.status(200).send();
       break;
     }
