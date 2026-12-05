@@ -58,11 +58,11 @@ class SlackWorker {
     const data = job.data;
 
     const handlers = this.getHandlers();
-    const handler = handlers[name];
-
-    if (!handler) {
+    if (!(name in handlers)) {
       throw new Error(`Unsupported slack job name: '${job.name}'`);
     }
+
+    const handler = handlers[name];
 
     await handler(data);
   };

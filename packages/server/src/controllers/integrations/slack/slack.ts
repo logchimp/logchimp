@@ -6,7 +6,10 @@ import { parsePayload } from "./schema";
 import { commandBodySchema } from "../../../services/integrations/slack/schema";
 import { slackClient } from "../../../services/integrations/slack/client.service";
 import { GENERIC_ERROR } from "../../../services/integrations/slack/utils";
-import { FeedbackFormService } from "../../../services/integrations/slack/feedbackForm.service";
+import {
+  FEEDBACK_FORM,
+  FeedbackFormService,
+} from "../../../services/integrations/slack/feedbackForm.service";
 import logger from "../../../utils/logger";
 
 const feedbackFormService = new FeedbackFormService();
@@ -15,7 +18,7 @@ const feedbackFormService = new FeedbackFormService();
  * Dispatches on the payload type. Slack retries on non-2xx, so anything we
  * don't handle is acknowledged with 200 rather than failed.
  */
-export function slackInteractions(req: Request, res: Response) {
+export async function slackInteractions(req: Request, res: Response) {
   const payload = parsePayload(getRawRequestBody(req));
   if (!payload) {
     res.status(400).send({
@@ -25,10 +28,31 @@ export function slackInteractions(req: Request, res: Response) {
     return;
   }
 
-  // Handlers for `shortcut`, `view_submission` and `block_actions` (the
-  // feedback form) arrive in later PRs, `message_action` in a later phase.
-  // Every other type, e.g. `view_closed`, is acknowledged and ignored.
-  res.status(200).send();
+  switch (payload.type) {
+    case "view_submission": {
+      let feedbackFormResponse: Awaited<
+        ReturnType<FeedbackFormService["onSubmit"]>
+      >;
+      try {
+        feedbackFormResponse = await feedbackFormService.onSubmit(payload);
+      } catch (error) {
+        logger.error({
+          code: "SLACK_VIEW_SUBMISSION_FAILED",
+          message: "Failed to process Slack interaction type 'view_submission'",
+          error,
+        });
+        feedbackFormResponse = {
+          response_action: "errors",
+          errors: { [FEEDBACK_FORM.titleBlock]: GENERIC_ERROR },
+        };
+      }
+      res.status(200).send(feedbackFormResponse);
+      return;
+    }
+    default:
+      res.status(200).send();
+      break;
+  }
 }
 
 /**
