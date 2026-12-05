@@ -135,7 +135,7 @@ export class FeedbackFormService {
 
       if (existing.status === "failed") {
         await trx("slack_submissions")
-          .where({ id: existing.id })
+          .where({ id: existing.id, status: "failed" })
           .update({ status: "processing", updated_at: new Date() });
         await trx.commit();
         return true;
