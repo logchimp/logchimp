@@ -44,3 +44,10 @@ export const viewSubmissionPayloadSchema = v.looseObject({
     ),
   }),
 });
+
+export const viewShortcutPayloadSchema = v.looseObject({
+  ...slackInteractiveBodyBase.entries,
+  type: v.literal("shortcut"),
+  callback_id: v.pipe(v.string(), v.nonEmpty()),
+  trigger_id: v.pipe(v.string(), v.nonEmpty()),
+});

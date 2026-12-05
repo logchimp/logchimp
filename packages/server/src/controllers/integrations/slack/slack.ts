@@ -10,9 +10,11 @@ import {
   FEEDBACK_FORM,
   FeedbackFormService,
 } from "../../../services/integrations/slack/feedbackForm.service";
+import { FeedbackShortcutService } from "../../../services/integrations/slack/feedbackShortcut.service";
 import logger from "../../../utils/logger";
 
 const feedbackFormService = new FeedbackFormService();
+const feedbackShortcutService = new FeedbackShortcutService();
 
 /*
  * Dispatches on the payload type. Slack retries on non-2xx, so anything we
@@ -29,6 +31,11 @@ export async function slackInteractions(req: Request, res: Response) {
   }
 
   switch (payload.type) {
+    case "shortcut": {
+      await feedbackShortcutService.onShortcut(payload);
+      res.status(200).send();
+      break;
+    }
     case "view_submission": {
       let feedbackFormResponse: Awaited<
         ReturnType<FeedbackFormService["onSubmit"]>
