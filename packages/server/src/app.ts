@@ -17,14 +17,15 @@ if (config.trustProxy === true) {
   app.set("trust proxy", 1);
 }
 
-// contains key-value pairs of data submitted in the request body
-app.use(express.json());
-
 // enable all CORS requests
 app.use(cors());
 
 // baseline rate limit for every API request
 app.use("/api", rateLimit(apiRateLimiter));
+
+// Register third-party integration routes before parsing req.body to JSON
+
+app.use(express.json());
 
 // import all routes
 app.use(routes);
