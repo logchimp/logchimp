@@ -3,6 +3,7 @@ export const LOGCHIMP_FALLBACK_BRAND_COLOR = "#484d7c";
 // 8 digits
 export const OFFSET_PAGINATION_UPPER_LIMIT = 99999999;
 
+export const POST_TITLE_MAX_LENGTH = 100;
 export const GET_USERS_FILTER_COUNT = 10;
 export const GET_POSTS_FILTER_COUNT = 10;
 export const GET_POST_VOTES_COUNT = 20;

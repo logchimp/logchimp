@@ -1,12 +1,15 @@
 import type { Request, Response } from "express";
 import * as v from "valibot";
 
-import { ephemeral } from "./utils";
 import { getRawRequestBody } from "../../../helpers";
-import { commandBodySchema, parsePayload } from "./schema";
-import { SlackCommandService } from "../../../services/integrations/slack/command.service";
+import { parsePayload } from "./schema";
+import { commandBodySchema } from "../../../services/integrations/slack/schema";
+import { slackClient } from "../../../services/integrations/slack/client.service";
+import { GENERIC_ERROR } from "../../../services/integrations/slack/utils";
+import { FeedbackFormService } from "../../../services/integrations/slack/feedbackForm.service";
+import logger from "../../../utils/logger";
 
-const slackCommandService = new SlackCommandService();
+const feedbackFormService = new FeedbackFormService();
 
 /*
  * Dispatches on the payload type. Slack retries on non-2xx, so anything we
@@ -45,18 +48,34 @@ export async function slackCommands(req: Request, res: Response) {
     return;
   }
 
-  const parsed = slackCommandService.parse(body.output.text);
-
-  if (parsed.kind === "unknown") {
-    res
-      .status(200)
-      .send(
-        ephemeral(
-          `Unknown command \`${parsed.input}\`.\n\n${slackCommandService.buildHelpText()}`,
-        ),
-      );
-    return;
+  if (body.output.trigger_id) {
+    try {
+      await feedbackFormService.open({ triggerId: body.output.trigger_id });
+      res.status(200).send();
+      return;
+    } catch (error) {
+      logger.error({
+        code: "SLACK_VIEW_OPEN_FAILED",
+        message: "Failed to open Slack feedback form",
+        error,
+      });
+    }
   }
 
-  res.status(200).send(ephemeral(slackCommandService.buildHelpText()));
+  try {
+    await slackClient.chat.postEphemeral({
+      // @ts-expect-error
+      channel: body.output.channel_id,
+      user: body.output.user_id,
+      text: GENERIC_ERROR,
+    });
+  } catch (error) {
+    logger.error({
+      code: "SLACK_POST_EPHEMERAL_FAILED",
+      message: "Failed to post ephemeral message to Slack",
+      error,
+    });
+  }
+
+  res.sendStatus(400);
 }
