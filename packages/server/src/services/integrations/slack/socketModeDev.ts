@@ -5,8 +5,10 @@ import { FeedbackFormService } from "./feedbackForm.service";
 import { slackClient } from "./client.service";
 import logger from "../../../utils/logger";
 import { GENERIC_ERROR } from "./utils";
+import { FeedbackShortcutService } from "./feedbackShortcut.service";
 
 const feedbackFormService = new FeedbackFormService();
+const feedbackShortcutService = new FeedbackShortcutService();
 
 export function startLocalSlackSocketMode() {
   const appToken = process.env.LOGCHIMP_SLACK_APP_TOKEN; // starts with xapp-
@@ -45,6 +47,11 @@ export function startLocalSlackSocketMode() {
 
   client.on("interactive", async ({ ack, body }) => {
     switch (body.type) {
+      case "shortcut": {
+        await ack();
+        await feedbackShortcutService.onShortcut(body);
+        break;
+      }
       case "view_submission": {
         const res = await feedbackFormService.onSubmit(body);
         await ack(res);

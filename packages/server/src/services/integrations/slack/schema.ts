@@ -4,6 +4,7 @@ export type SlackCommandContext = v.InferOutput<typeof commandBodySchema>;
 
 export const commandBodySchema = v.object({
   command: v.pipe(v.string(), v.nonEmpty()),
+  channel_id: v.optional(v.pipe(v.string(), v.nonEmpty())),
   user_id: v.pipe(v.string(), v.nonEmpty()),
   team_id: v.pipe(v.string(), v.nonEmpty()),
   text: v.optional(v.string(), ""),
@@ -43,4 +44,11 @@ export const viewSubmissionPayloadSchema = v.looseObject({
       }),
     ),
   }),
+});
+
+export const viewShortcutPayloadSchema = v.looseObject({
+  ...slackInteractiveBodyBase.entries,
+  type: v.literal("shortcut"),
+  callback_id: v.pipe(v.string(), v.nonEmpty()),
+  trigger_id: v.pipe(v.string(), v.nonEmpty()),
 });
