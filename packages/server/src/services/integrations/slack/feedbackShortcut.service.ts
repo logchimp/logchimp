@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { viewShortcutPayloadSchema } from "./schema";
 import { FeedbackFormService } from "./feedbackForm.service";
+import logger from "../../../utils/logger";
 
 export class FeedbackShortcutService {
   readonly ID = "logchimp_feedback_shortcut";
@@ -15,8 +16,16 @@ export class FeedbackShortcutService {
     if (body.callback_id !== this.ID) return;
 
     const feedbackFormService = new FeedbackFormService();
-    await feedbackFormService.open({
-      triggerId: body.trigger_id,
-    });
+    try {
+      await feedbackFormService.open({
+        triggerId: body.trigger_id,
+      });
+    } catch (error) {
+      logger.error({
+        code: "SLACK_SHORTCUT_FAILED",
+        message: "Failed to open feedback form from Slack shortcut",
+        error,
+      });
+    }
   }
 }
