@@ -1,0 +1,26 @@
+name: "LogChimp-Dev"
+
+services:
+  # Cloudflare quick tunnel, exposing the local Traefik proxy to the internet
+  # on a temporary *.trycloudflare.com URL. The URL is printed in the logs:
+  #   docker compose logs -f api-tunnel
+  #
+  # The Host header and SNI are rewritten to `api.logchimp.dev` so Traefik's Host(...) routers match the request.
+  # Without this, Traefik receives the *.trycloudflare.com hostname, matches no router and returns 404.
+  # `--no-tls-verify` is required because the mkcert CA is not trusted inside the cloudflared container.
+  api-tunnel:
+    image: cloudflare/cloudflared:latest
+    command:
+      - "tunnel"
+      - "--no-autoupdate"
+      - "--url"
+      - "https://traefik:443"
+      - "--origin-server-name"
+      - "api.logchimp.dev"
+      - "--http-host-header"
+      - "api.logchimp.dev"
+      - "--no-tls-verify"
+    depends_on:
+      - traefik
+    networks:
+      - logchimp-dev-network
