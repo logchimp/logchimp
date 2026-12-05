@@ -1,5 +1,8 @@
 name: "LogChimp-Dev"
 
+# Run the tunnel services alongside the main Docker compose file.
+# docker compose -f docker-compose.yml -f docker-compose.tunnel.dev.yml up -d
+
 services:
   # Cloudflare quick tunnel, exposing the local Traefik proxy to the internet
   # on a temporary *.trycloudflare.com URL. The URL is printed in the logs:
