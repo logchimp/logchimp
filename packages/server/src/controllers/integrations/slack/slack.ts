@@ -107,18 +107,20 @@ export async function slackCommands(req: Request, res: Response) {
     }
   }
 
-  try {
-    await slackClient.chat.postEphemeral({
-      channel: channel_id,
-      user: user_id,
-      text: GENERIC_ERROR,
-    });
-  } catch (error) {
-    logger.error({
-      code: "SLACK_POST_EPHEMERAL_FAILED",
-      message: "Failed to post ephemeral message to Slack",
-      error,
-    });
+  if (channel_id) {
+    try {
+      await slackClient.chat.postEphemeral({
+        channel: channel_id,
+        user: user_id,
+        text: GENERIC_ERROR,
+      });
+    } catch (error) {
+      logger.error({
+        code: "SLACK_POST_EPHEMERAL_FAILED",
+        message: "Failed to post ephemeral message to Slack",
+        error,
+      });
+    }
   }
 
   res.status(200).send();
