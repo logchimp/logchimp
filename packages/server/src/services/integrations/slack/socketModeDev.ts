@@ -48,8 +48,8 @@ export function startLocalSlackSocketMode() {
   client.on("interactive", async ({ ack, body }) => {
     switch (body.type) {
       case "shortcut": {
-        await feedbackShortcutService.onShortcut(body);
         await ack();
+        await feedbackShortcutService.onShortcut(body);
         break;
       }
       case "view_submission": {
