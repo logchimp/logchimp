@@ -27,6 +27,7 @@ const boardRepository = new BoardRepository(database, valkey);
 const createBoardSchemaBodyErrorMap = {
   NAME_MIN_LENGTH: "Board name cannot be empty.",
   NAME_MAX_LENGTH: "Board name cannot exceed 50 characters.",
+  INVALID_HEX_COLOR_CODE: error.general.invalidHexColorCode,
   BOOLEAN_EXPECTED: error.general.booleanValue,
 };
 
