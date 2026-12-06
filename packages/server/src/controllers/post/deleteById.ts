@@ -40,7 +40,14 @@ export async function deleteById(
       postId: id,
     });
 
-    await invalidateBoardCache([post?.boardId]);
+    try {
+      await invalidateBoardCache([post?.boardId]);
+    } catch (error) {
+      logger.error({
+        message: "failed to invalidate board cache",
+        error,
+      });
+    }
 
     res.sendStatus(204);
   } catch (err) {

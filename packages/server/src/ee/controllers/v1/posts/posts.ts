@@ -490,8 +490,6 @@ export async function createPost(
 
     const post = createPost[0];
 
-    await invalidateBoardCache([post.boardId]);
-
     await database
       .insert({
         voteId: uuidv4(),
@@ -499,6 +497,15 @@ export async function createPost(
         postId: post.postId,
       })
       .into("votes");
+
+    try {
+      await invalidateBoardCache([post.boardId]);
+    } catch (error) {
+      logger.error({
+        message: "failed to invalidate board cache",
+        error,
+      });
+    }
 
     res.status(201).send({
       post: {
