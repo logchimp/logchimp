@@ -53,6 +53,10 @@ interface Config {
   oidcClientId: string | undefined;
   oidcClientSecret: string | undefined;
   oidcIssuer: string | undefined;
+
+  // Slack
+  slackBotToken: string | undefined;
+  slackSigningSecret: string | undefined;
 }
 
 class ConfigManager {
@@ -170,6 +174,10 @@ class ConfigManager {
       oidcClientSecret: this.envString(config.oidc?.clientSecret),
       oidcIssuer: this.envString(config.oidc?.issuer),
 
+      // Slack
+      slackBotToken: this.envString(config.slack?.botToken),
+      slackSigningSecret: this.envString(config.slack?.signingSecret),
+
       version: this.envString(""),
     };
   }
@@ -236,6 +244,12 @@ class ConfigManager {
       oidcClientId: this.envString(process.env.LOGCHIMP_OIDC_CLIENT_ID),
       oidcClientSecret: this.envString(process.env.LOGCHIMP_OIDC_CLIENT_SECRET),
       oidcIssuer: this.envString(process.env.LOGCHIMP_OIDC_ISSUER),
+
+      // Slack
+      slackBotToken: this.envString(process.env.LOGCHIMP_SLACK_BOT_TOKEN),
+      slackSigningSecret: this.envString(
+        process.env.LOGCHIMP_SLACK_SIGNING_SECRET,
+      ),
 
       version: this.envString(""),
     };
