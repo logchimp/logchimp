@@ -1,4 +1,4 @@
-FROM node:24-alpine AS build-stage
+FROM node:24.23.0-alpine AS build-stage
 
 WORKDIR /app
 
