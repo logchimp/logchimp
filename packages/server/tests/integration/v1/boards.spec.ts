@@ -1531,106 +1531,74 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.board.url).toBe(base);
   });
 
-  itEE("should update board with 3-character hex color code", async () => {
-    const { user: authUser } = await createUser({ isVerified: true });
-    await createRoleWithPermissions(authUser.userId, ["board:update"], {
-      roleName: "Board Patcher",
-    });
-
-    const board = await generateBoards({}, true);
-    const shortColor = "0af"; // 3-character hex color code
-
-    const response = await supertest(app)
-      .patch("/api/v1/boards")
-      .set("Authorization", `Bearer ${authUser.authToken}`)
-      .send({
-        boardId: board.boardId,
-        name: board.name,
-        url: board.url,
-        color: shortColor,
-      });
-
-    expect(response.headers["content-type"]).toContain("application/json");
-    expect(response.status).toBe(200);
-
-    const updated = response.body.board;
-    expect(updated.boardId).toBe(board.boardId);
-    expect(updated.color).toBe(shortColor);
-  });
-
-  itEE(
-    "should update board with various valid 3-character hex color codes",
-    async () => {
+  itEE.each([
+    { color: "0af", description: "lowercase with digits" },
+    { color: "fff", description: "white" },
+    { color: "000", description: "black" },
+    { color: "f00", description: "red" },
+    { color: "0f0", description: "green" },
+    { color: "00f", description: "blue" },
+    { color: "abc", description: "lowercase" },
+    { color: "ABC", description: "uppercase" },
+    { color: "AbC", description: "mixed case" },
+  ])(
+    "should update board with 3-character hex color: '$color' ($description)",
+    async ({ color }) => {
       const { user: authUser } = await createUser({ isVerified: true });
       await createRoleWithPermissions(authUser.userId, ["board:update"], {
         roleName: "Board Patcher",
       });
 
-      const testCases = [
-        { color: "fff", description: "white" },
-        { color: "000", description: "black" },
-        { color: "f00", description: "red" },
-        { color: "0f0", description: "green" },
-        { color: "00f", description: "blue" },
-        { color: "abc", description: "mixed" },
-        { color: "ABC", description: "uppercase" },
-        { color: "AbC", description: "mixed case" },
-      ];
+      const board = await generateBoards({}, true);
 
-      for (const testCase of testCases) {
-        const board = await generateBoards({}, true);
+      const response = await supertest(app)
+        .patch("/api/v1/boards")
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          boardId: board.boardId,
+          name: board.name,
+          url: board.url,
+          color,
+        });
 
-        const response = await supertest(app)
-          .patch("/api/v1/boards")
-          .set("Authorization", `Bearer ${authUser.authToken}`)
-          .send({
-            boardId: board.boardId,
-            name: board.name,
-            url: board.url,
-            color: testCase.color,
-          });
-
-        expect(response.status).toBe(200);
-        expect(response.body.board.color).toBe(testCase.color);
-      }
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(200);
+      expect(response.body.board.color).toBe(color);
     },
   );
 
-  itEE(
-    "should update board with various valid 6-character hex color codes",
-    async () => {
+  itEE.each([
+    { color: "ffffff", description: "white" },
+    { color: "000000", description: "black" },
+    { color: "ff0000", description: "red" },
+    { color: "00ff00", description: "green" },
+    { color: "0000ff", description: "blue" },
+    { color: "ff00ff", description: "magenta" },
+    { color: "ABCDEF", description: "uppercase" },
+    { color: "aBcDeF", description: "mixed case" },
+  ])(
+    "should update board with 6-character hex color: '$color' ($description)",
+    async ({ color }) => {
       const { user: authUser } = await createUser({ isVerified: true });
       await createRoleWithPermissions(authUser.userId, ["board:update"], {
         roleName: "Board Patcher",
       });
 
-      const testCases = [
-        { color: "ffffff", description: "white" },
-        { color: "000000", description: "black" },
-        { color: "ff0000", description: "red" },
-        { color: "00ff00", description: "green" },
-        { color: "0000ff", description: "blue" },
-        { color: "ff00ff", description: "magenta" },
-        { color: "ABCDEF", description: "uppercase" },
-        { color: "aBcDeF", description: "mixed case" },
-      ];
+      const board = await generateBoards({}, true);
 
-      for (const testCase of testCases) {
-        const board = await generateBoards({}, true);
+      const response = await supertest(app)
+        .patch("/api/v1/boards")
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          boardId: board.boardId,
+          name: board.name,
+          url: board.url,
+          color,
+        });
 
-        const response = await supertest(app)
-          .patch("/api/v1/boards")
-          .set("Authorization", `Bearer ${authUser.authToken}`)
-          .send({
-            boardId: board.boardId,
-            name: board.name,
-            url: board.url,
-            color: testCase.color,
-          });
-
-        expect(response.status).toBe(200);
-        expect(response.body.board.color).toBe(testCase.color);
-      }
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(200);
+      expect(response.body.board.color).toBe(color);
     },
   );
 });
