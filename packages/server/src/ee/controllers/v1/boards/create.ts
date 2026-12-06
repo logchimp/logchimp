@@ -69,15 +69,33 @@ export async function create(
   }
 
   const boardId = uuidv4();
+  const { name, url, color, view_voters, display } = body.output;
+
+  if (url) {
+    const urlExists = await database("boards")
+      .select("boardId")
+      .where({
+        url,
+      })
+      .first();
+    if (urlExists?.boardId) {
+      res.status(409).send({
+        message: error.api.boards.urlExists,
+        code: "BOARD_URL_EXISTS",
+      });
+      return;
+    }
+  }
 
   try {
     await database
       .insert({
         boardId,
-        name: body.output.name || "new board",
-        url: `new-board-${nanoid(10)}`,
-        color: generateHexColor(),
-        display: body.output.display,
+        name: name || "new board",
+        url: url || `new-board-${nanoid(10)}`,
+        color: color || generateHexColor(),
+        view_voters,
+        display,
       })
       .into("boards");
 

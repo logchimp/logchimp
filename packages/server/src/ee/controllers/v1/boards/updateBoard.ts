@@ -9,39 +9,14 @@ import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
 import { BoardRepository } from "../../../repository/board";
 import { valkey } from "../../../../cache";
-import {
-  dateToISOString,
-  isHexColorWithoutHash,
-  sanitiseURL,
-} from "../../../../helpers";
+import { dateToISOString } from "../../../../helpers";
+import { updateBoardEERequestBodySchema } from "./schema";
 
 type ResponseBody =
   | components["schemas"]["UpdateBoardResponseBody"]
   | components["schemas"]["GenericAPIErrorResponseBody"];
 
 const boardRepository = new BoardRepository(database, valkey);
-
-const bodySchema = v.object({
-  name: v.message(
-    v.pipe(v.optional(v.string(), ""), v.trim(), v.nonEmpty()),
-    "BOARD_NAME_MISSING",
-  ),
-  url: v.message(
-    v.pipe(v.optional(v.string(), ""), v.transform(sanitiseURL), v.nonEmpty()),
-    "BOARD_URL_MISSING",
-  ),
-  color: v.optional(
-    v.pipe(
-      v.string(),
-      v.check(
-        (value) => isHexColorWithoutHash(value),
-        "INVALID_HEX_COLOR_CODE",
-      ),
-    ),
-  ),
-  view_voters: v.optional(v.boolean("BOOLEAN_EXPECTED")),
-  display: v.optional(v.boolean("BOOLEAN_EXPECTED")),
-});
 
 const schemaBodyErrorMap = {
   BOARD_NAME_MISSING: error.api.boards.nameMissing,
@@ -72,7 +47,7 @@ export async function updateBoard(
     return;
   }
 
-  const body = v.safeParse(bodySchema, req.body);
+  const body = v.safeParse(updateBoardEERequestBodySchema, req.body);
   if (!body.success) {
     res.status(400).json({
       code: "VALIDATION_ERROR",
