@@ -7,7 +7,11 @@ import * as v from "valibot";
 import database from "../../../../database";
 
 // utils
-import { dateToISOString, generateHexColor } from "../../../../helpers";
+import {
+  dateToISOString,
+  generateHexColor,
+  generateNanoID as nanoid,
+} from "../../../../helpers";
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
 import { BoardRepository } from "../../../repository/board";
@@ -88,7 +92,7 @@ export async function create(
       .insert({
         boardId,
         name: name || "new board",
-        url,
+        url: url || `new-board-${nanoid(10)}`,
         color: color || generateHexColor(),
         view_voters,
         display,

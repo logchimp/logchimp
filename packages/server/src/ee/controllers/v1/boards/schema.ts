@@ -3,10 +3,6 @@ import { isHexColorWithoutHash, sanitiseURL } from "../../../../helpers";
 import { BOARD_NAME_MAX_LENGTH } from "../../../constants";
 
 const upsertBoardEERequestBodySchema = v.object({
-  url: v.message(
-    v.pipe(v.optional(v.string(), ""), v.transform(sanitiseURL), v.nonEmpty()),
-    "BOARD_URL_MISSING",
-  ),
   color: v.optional(
     v.pipe(
       v.string(),
@@ -31,6 +27,13 @@ export const createBoardEERequestBodySchema = v.object({
       ),
     ),
   ),
+  url: v.optional(
+    v.pipe(
+      v.string(),
+      v.transform(sanitiseURL),
+      v.nonEmpty("BOARD_URL_MISSING"),
+    ),
+  ),
   ...upsertBoardEERequestBodySchema.entries,
 });
 
@@ -43,6 +46,10 @@ export const updateBoardEERequestBodySchema = v.object({
       v.maxCodePoints(BOARD_NAME_MAX_LENGTH, "NAME_MAX_LENGTH"),
     ),
     "BOARD_NAME_MISSING",
+  ),
+  url: v.message(
+    v.pipe(v.string(), v.transform(sanitiseURL), v.nonEmpty()),
+    "BOARD_URL_MISSING",
   ),
   ...upsertBoardEERequestBodySchema.entries,
 });
