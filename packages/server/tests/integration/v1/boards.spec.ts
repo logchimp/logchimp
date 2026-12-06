@@ -855,6 +855,140 @@ describeEE("POST /api/v1/boards", () => {
       },
     );
 
+    itEE("should create a board with all supported fields", async () => {
+      const suffix = faker.string.alphanumeric(8).toLowerCase();
+      const name = `Full Board ${suffix}`;
+      const input = {
+        name,
+        url: `Full-Board ${suffix}`,
+        color: "a1b2c3",
+        view_voters: false,
+        display: true,
+      };
+
+      const res = await supertest(app)
+        .post("/api/v1/boards")
+        .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+        .send(input);
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(201);
+
+      const board = res.body.board;
+      expect(board.name).toBe(name);
+      expect(board.url).toBe(`full-board-${suffix}`);
+      expect(board.color).toBe(input.color);
+      expect(board.view_voters).toBe(input.view_voters);
+      expect(board.display).toBe(input.display);
+    });
+
+    itEE("should generate a fallback url when 'url' is omitted", async () => {
+      const res = await supertest(app)
+        .post("/api/v1/boards")
+        .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+        .send({ name: `Board ${faker.string.alphanumeric(8)}` });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(201);
+      expect(res.body.board.url).toMatch(/^new-board-[0-9a-z]{10}$/);
+    });
+
+    itEE("should generate a hex color when 'color' is omitted", async () => {
+      const res = await supertest(app)
+        .post("/api/v1/boards")
+        .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+        .send({ name: `Board ${faker.string.alphanumeric(8)}` });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(201);
+      expect(res.body.board.color).toMatch(/^[0-9a-f]{6}$/);
+    });
+
+    itEE(
+      "should use database defaults when 'display' and 'view_voters' are omitted",
+      async () => {
+        const res = await supertest(app)
+          .post("/api/v1/boards")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: `Board ${faker.string.alphanumeric(8)}` });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+        expect(res.body.board.display).toBe(false);
+        expect(res.body.board.view_voters).toBe(true);
+      },
+    );
+
+    itEE.each([
+      { color: "0af", description: "3-character" },
+      { color: "a1b2c3", description: "6-character" },
+      { color: "ABC", description: "uppercase 3-character" },
+      { color: "ABCDEF", description: "uppercase 6-character" },
+    ])(
+      "should create board with $description hex color: '$color'",
+      async ({ color }) => {
+        const res = await supertest(app)
+          .post("/api/v1/boards")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: `Board ${faker.string.alphanumeric(8)}`, color });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+        expect(res.body.board.color).toBe(color);
+      },
+    );
+
+    const slugCreateCases = [
+      { input: "Feature Requests", expected: "feature-requests" },
+      { input: "board+with+plus", expected: "board-with-plus" },
+      { input: "a@@@@@@@@", expected: "a" },
+      { input: "बोर्ड", expected: "" },
+      { input: "😀️😈️", expected: "" },
+      { input: "../...", expected: "" },
+      { input: "Hello World!!!", expected: "hello-world" },
+      { input: "  multiple   spaces  ", expected: "multiple-spaces" },
+      { input: "UPPERCASE-SLUG", expected: "uppercase-slug" },
+    ];
+
+    itEE.each(slugCreateCases)(
+      "should sanitise board url '$input' on create",
+      async ({ input, expected }) => {
+        const base = faker.string.alphanumeric(8).toLowerCase();
+        const url = `${base} ${input}`;
+
+        const res = await supertest(app)
+          .post("/api/v1/boards")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: `Board ${faker.string.alphanumeric(8)}`, url });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+        expect(res.body.board.url).toBe(
+          expected === "" ? base : `${base}-${expected}`,
+        );
+      },
+    );
+
+    itEE(
+      "should throw 'BOARD_URL_EXISTS' when creating a board with an existing URL",
+      async () => {
+        const existingUrl = `existing-${faker.string.alphanumeric(8).toLowerCase()}`;
+        await generateBoards({ url: existingUrl }, true);
+
+        for (const url of [existingUrl, existingUrl.toUpperCase()]) {
+          const res = await supertest(app)
+            .post("/api/v1/boards")
+            .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+            .send({ name: `Board ${faker.string.alphanumeric(8)}`, url });
+
+          expect(res.headers["content-type"]).toContain("application/json");
+          expect(res.status).toBe(409);
+          expect(res.body.message).toBe("Board url already exists");
+          expect(res.body.code).toBe("BOARD_URL_EXISTS");
+        }
+      },
+    );
+
     describeEE("Validation Errors", () => {
       const validationTestCases = [
         // {
@@ -871,6 +1005,94 @@ describeEE("POST /api/v1/boards", () => {
           expectedError: {
             message: "Board name cannot exceed 50 characters.",
             code: "NAME_MAX_LENGTH",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on invalid hex characters",
+          body: {
+            name: "feature requests",
+            color: "gggggg",
+            display: true,
+          },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on color with hash prefix",
+          body: {
+            name: "feature requests",
+            color: "#00aaff",
+            display: true,
+          },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on non-hex string",
+          body: {
+            name: "feature requests",
+            color: "not-a-hex-code",
+            display: true,
+          },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on too short color",
+          body: { name: "feature requests", color: "ab", display: true },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on too long color",
+          body: {
+            name: "feature requests",
+            color: "aabbccdd",
+            display: true,
+          },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "BOOLEAN_EXPECTED on display='true'",
+          body: { name: "feature requests", display: "true" },
+          expectedError: {
+            message: "Boolean value expected",
+            code: "BOOLEAN_EXPECTED",
+          },
+        },
+        {
+          testName: "BOOLEAN_EXPECTED on display=1",
+          body: { name: "feature requests", display: 1 },
+          expectedError: {
+            message: "Boolean value expected",
+            code: "BOOLEAN_EXPECTED",
+          },
+        },
+        {
+          testName: "BOOLEAN_EXPECTED on view_voters='true'",
+          body: { name: "feature requests", view_voters: "true" },
+          expectedError: {
+            message: "Boolean value expected",
+            code: "BOOLEAN_EXPECTED",
+          },
+        },
+        {
+          testName: "BOOLEAN_EXPECTED on view_voters=0",
+          body: { name: "feature requests", view_voters: 0 },
+          expectedError: {
+            message: "Boolean value expected",
+            code: "BOOLEAN_EXPECTED",
           },
         },
       ];
@@ -897,37 +1119,11 @@ describeEE("POST /api/v1/boards", () => {
           );
         },
       );
-
-      itEE.each([
-        { testName: "display='true'", display: "true" },
-        { testName: "display=1", display: 1 },
-      ])(
-        "should throw 'VALIDATION_ERROR' error for non-boolean $testName",
-        async ({ display }) => {
-          const res = await supertest(app)
-            .post("/api/v1/boards")
-            .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-            .send({ name: "feature requests", display });
-
-          expect(res.headers["content-type"]).toContain("application/json");
-          expect(res.status).toBe(400);
-          expect(res.body.code).toBe("VALIDATION_ERROR");
-          expect(res.body.message).toBe("Invalid body parameters");
-          expect(res.body.errors).toEqual(
-            expect.arrayContaining([
-              expect.objectContaining({
-                field: "display",
-                message: "Boolean value expected",
-                code: expect.stringContaining("BOOLEAN_EXPECTED"),
-              }),
-            ]),
-          );
-        },
-      );
     });
   });
 });
 
+// Update board
 describeEE("PATCH /api/v1/boards", () => {
   itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).patch("/api/v1/boards");
@@ -1194,7 +1390,7 @@ describeEE("PATCH /api/v1/boards", () => {
   });
 
   itEE(
-    "should throw error 'BOARD_URL_EXISTS' for updating same board URL",
+    "should throw error 'BOARD_URL_EXISTS' for updating exiting board URL",
     async () => {
       const { user: authUser } = await createUser();
       const preExistingBoard = await generateBoards({}, true);
