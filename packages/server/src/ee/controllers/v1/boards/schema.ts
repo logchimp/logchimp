@@ -1,26 +1,8 @@
 import * as v from "valibot";
-import { BOARD_NAME_MAX_LENGTH } from "../../../constants";
 import { isHexColorWithoutHash, sanitiseURL } from "../../../../helpers";
+import { BOARD_NAME_MAX_LENGTH } from "../../../constants";
 
-export const createBoardEERequestBodySchema = v.object({
-  name: v.optional(
-    v.nullable(
-      v.pipe(
-        v.string(),
-        v.trim(),
-        // v.minLength(1, "NAME_MIN_LENGTH"),
-        v.maxCodePoints(BOARD_NAME_MAX_LENGTH, "NAME_MAX_LENGTH"),
-      ),
-    ),
-  ),
-  display: v.optional(v.boolean("BOOLEAN_EXPECTED")),
-});
-
-export const updateBoardEERequestBodySchema = v.object({
-  name: v.message(
-    v.pipe(v.optional(v.string(), ""), v.trim(), v.nonEmpty()),
-    "BOARD_NAME_MISSING",
-  ),
+const upsertBoardEERequestBodySchema = v.object({
   url: v.message(
     v.pipe(v.optional(v.string(), ""), v.transform(sanitiseURL), v.nonEmpty()),
     "BOARD_URL_MISSING",
@@ -36,4 +18,31 @@ export const updateBoardEERequestBodySchema = v.object({
   ),
   view_voters: v.optional(v.boolean("BOOLEAN_EXPECTED")),
   display: v.optional(v.boolean("BOOLEAN_EXPECTED")),
+});
+
+export const createBoardEERequestBodySchema = v.object({
+  name: v.optional(
+    v.nullable(
+      v.pipe(
+        v.string(),
+        v.trim(),
+        // v.minLength(1, "NAME_MIN_LENGTH"),
+        v.maxCodePoints(BOARD_NAME_MAX_LENGTH, "NAME_MAX_LENGTH"),
+      ),
+    ),
+  ),
+  ...upsertBoardEERequestBodySchema.entries,
+});
+
+export const updateBoardEERequestBodySchema = v.object({
+  name: v.message(
+    v.pipe(
+      v.optional(v.string(), ""),
+      v.trim(),
+      v.nonEmpty(),
+      v.maxCodePoints(BOARD_NAME_MAX_LENGTH, "NAME_MAX_LENGTH"),
+    ),
+    "BOARD_NAME_MISSING",
+  ),
+  ...upsertBoardEERequestBodySchema.entries,
 });
