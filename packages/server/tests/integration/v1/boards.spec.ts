@@ -835,106 +835,120 @@ describeEE("POST /api/v1/boards", () => {
       },
     );
 
-    itEE.each([
-      { input: "a".repeat(50), expected: "a".repeat(50) },
-      // 50 characters, 100 UTF-16 code units
-      { input: "😀".repeat(50), expected: "😀".repeat(50) },
-      // the name is trimmed before the length check
-      { input: `  ${"b".repeat(50)}  `, expected: "b".repeat(50) },
-    ])(
-      "should create board with 50 character name: '$input'",
-      async ({ input, expected }) => {
-        const res = await supertest(app)
-          .post("/api/v1/boards")
-          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-          .send({ name: input });
-
-        expect(res.headers["content-type"]).toContain("application/json");
-        expect(res.status).toBe(201);
-        expect(res.body.board.name).toBe(expected);
+    const fullBoardSuffix = faker.string.alphanumeric(8).toLowerCase();
+    const createBoardCases = [
+      {
+        description: "all supported fields",
+        body: {
+          name: `Full Board ${fullBoardSuffix}`,
+          url: `Full-Board ${fullBoardSuffix}`,
+          color: "a1b2c3",
+          view_voters: false,
+          display: true,
+        },
+        expected: {
+          name: `Full Board ${fullBoardSuffix}`,
+          url: `full-board-${fullBoardSuffix}`,
+          color: "a1b2c3",
+          view_voters: false,
+          display: true,
+        },
       },
-    );
-
-    itEE("should create a board with all supported fields", async () => {
-      const suffix = faker.string.alphanumeric(8).toLowerCase();
-      const name = `Full Board ${suffix}`;
-      const input = {
-        name,
-        url: `Full-Board ${suffix}`,
-        color: "a1b2c3",
-        view_voters: false,
-        display: true,
-      };
-
-      const res = await supertest(app)
-        .post("/api/v1/boards")
-        .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-        .send(input);
-
-      expect(res.headers["content-type"]).toContain("application/json");
-      expect(res.status).toBe(201);
-
-      const board = res.body.board;
-      expect(board.name).toBe(name);
-      expect(board.url).toBe(`full-board-${suffix}`);
-      expect(board.color).toBe(input.color);
-      expect(board.view_voters).toBe(input.view_voters);
-      expect(board.display).toBe(input.display);
-    });
-
-    itEE("should generate a fallback url when 'url' is omitted", async () => {
-      const res = await supertest(app)
-        .post("/api/v1/boards")
-        .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-        .send({ name: `Board ${faker.string.alphanumeric(8)}` });
-
-      expect(res.headers["content-type"]).toContain("application/json");
-      expect(res.status).toBe(201);
-      expect(res.body.board.url).toMatch(/^new-board-[0-9a-z]{10}$/);
-    });
-
-    itEE("should generate a hex color when 'color' is omitted", async () => {
-      const res = await supertest(app)
-        .post("/api/v1/boards")
-        .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-        .send({ name: `Board ${faker.string.alphanumeric(8)}` });
-
-      expect(res.headers["content-type"]).toContain("application/json");
-      expect(res.status).toBe(201);
-      expect(res.body.board.color).toMatch(/^[0-9a-f]{6}$/);
-    });
-
-    itEE(
-      "should use database defaults when 'display' and 'view_voters' are omitted",
-      async () => {
-        const res = await supertest(app)
-          .post("/api/v1/boards")
-          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-          .send({ name: `Board ${faker.string.alphanumeric(8)}` });
-
-        expect(res.headers["content-type"]).toContain("application/json");
-        expect(res.status).toBe(201);
-        expect(res.body.board.display).toBe(false);
-        expect(res.body.board.view_voters).toBe(true);
+      {
+        description: "50 characters long name",
+        body: {
+          name: "a".repeat(50),
+        },
+        expected: {
+          name: "a".repeat(50),
+        },
       },
-    );
+      {
+        description: "50 characters, 100 UTF-16 code units",
+        body: {
+          name: "😀".repeat(50),
+        },
+        expected: {
+          name: "😀".repeat(50),
+        },
+      },
+      {
+        description: "the name is trimmed before the length check",
+        body: {
+          name: `  ${"b".repeat(50)}   `,
+        },
+        expected: {
+          name: "b".repeat(50),
+        },
+      },
+      {
+        description: "a fallback url when 'url' is omitted",
+        body: { name: `Board ${faker.string.alphanumeric(8)}` },
+        expected: { url: /^new-board-[0-9a-z]{10}$/ },
+      },
+      {
+        description: "a fallback url when 'url' is null",
+        body: { name: `Board ${faker.string.alphanumeric(8)}`, url: null },
+        expected: { url: /^new-board-[0-9a-z]{10}$/ },
+      },
+      {
+        description: "a hex color when 'color' is omitted",
+        body: { name: `Board ${faker.string.alphanumeric(8)}` },
+        expected: { color: /^[0-9a-f]{6}$/ },
+      },
+      {
+        description:
+          "database defaults when 'display' and 'view_voters' are omitted",
+        body: { name: `Board ${faker.string.alphanumeric(8)}` },
+        expected: { display: false, view_voters: true },
+      },
+      {
+        description: "3-character color '0af'",
+        body: { name: `Board ${faker.string.alphanumeric(8)}`, color: "0af" },
+        expected: { color: "0af" },
+      },
+      {
+        description: "6-character color 'a1b2c3'",
+        body: {
+          name: `Board ${faker.string.alphanumeric(8)}`,
+          color: "a1b2c3",
+        },
+        expected: { color: "a1b2c3" },
+      },
+      {
+        description: "uppercase 3-character color 'ABC'",
+        body: { name: `Board ${faker.string.alphanumeric(8)}`, color: "ABC" },
+        expected: { color: "ABC" },
+      },
+      {
+        description: "uppercase 6-character color 'ABCDEF'",
+        body: {
+          name: `Board ${faker.string.alphanumeric(8)}`,
+          color: "ABCDEF",
+        },
+        expected: { color: "ABCDEF" },
+      },
+    ];
 
-    itEE.each([
-      { color: "0af", description: "3-character" },
-      { color: "a1b2c3", description: "6-character" },
-      { color: "ABC", description: "uppercase 3-character" },
-      { color: "ABCDEF", description: "uppercase 6-character" },
-    ])(
-      "should create board with $description hex color: '$color'",
-      async ({ color }) => {
+    itEE.each(createBoardCases)(
+      "should create a board with $description",
+      async ({ body, expected }) => {
         const res = await supertest(app)
           .post("/api/v1/boards")
           .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-          .send({ name: `Board ${faker.string.alphanumeric(8)}`, color });
+          .send(body);
 
         expect(res.headers["content-type"]).toContain("application/json");
         expect(res.status).toBe(201);
-        expect(res.body.board.color).toBe(color);
+
+        const board = res.body.board;
+        for (const [field, value] of Object.entries(expected)) {
+          if (value instanceof RegExp) {
+            expect(board[field]).toMatch(value);
+          } else {
+            expect(board[field]).toBe(value);
+          }
+        }
       },
     );
 
