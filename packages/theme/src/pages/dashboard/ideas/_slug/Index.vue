@@ -119,6 +119,6 @@ useHead({
 });
 
 defineOptions({
-  name: "DashboardPostView",
+  name: "DashboardIdeasView",
 });
 </script>

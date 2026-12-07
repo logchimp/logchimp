@@ -1,4 +1,8 @@
-import type { NavigationGuardNext, RouteLocationNormalized } from "vue-router";
+import type {
+  NavigationGuardNext,
+  RouteLocationNormalized,
+  RouteRecordRaw,
+} from "vue-router";
 import { createRouter, createWebHistory } from "vue-router";
 
 import { useUserStore } from "./store/user";
@@ -8,7 +12,7 @@ import { onRouteChange } from "./plugins/i18n";
 
 const meAPI = new MeAPI();
 
-const routes = [
+const routes: RouteRecordRaw[] = [
   {
     path: "/",
     component: () => import("./layout/Viewer.vue"),
@@ -152,15 +156,38 @@ const routes = [
         name: "Dashboard roadmaps settings",
         component: () => import("./ee/pages/dashboard/roadmaps/Settings.vue"),
       },
+      /**
+       * This route is kept for redirecting to /dashboard/ideas page.
+       */
       {
         path: "posts",
         name: "Dashboard posts",
-        component: () => import("./pages/dashboard/posts/Index.vue"),
+        redirect: (to) => {
+          return { path: "/dashboard/ideas", query: to.query };
+        },
       },
+      /**
+       * This route is kept for redirecting to /dashboard/ideas/:slug page.
+       */
       {
         path: "posts/:slug",
         name: "Dashboard posts settings",
-        component: () => import("./pages/dashboard/posts/_slug/Index.vue"),
+        redirect: (to) => {
+          return {
+            path: `/dashboard/ideas/${to.params.slug}`,
+            query: to.query,
+          };
+        },
+      },
+      {
+        path: "ideas",
+        name: "Dashboard ideas",
+        component: () => import("./pages/dashboard/ideas/Index.vue"),
+      },
+      {
+        path: "ideas/:slug",
+        name: "Dashboard ideas settings",
+        component: () => import("./pages/dashboard/ideas/_slug/Index.vue"),
       },
       {
         path: "users",

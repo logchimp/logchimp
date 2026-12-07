@@ -2,7 +2,7 @@
   <DashboardPageHeader>
     <template #left>
       <Breadcrumbs>
-        <BreadcrumbItem>Posts</BreadcrumbItem>
+        <BreadcrumbItem>Ideas</BreadcrumbItem>
       </Breadcrumbs>
     </template>
 
@@ -12,7 +12,7 @@
       :loading="createPostButtonLoading"
       @click="createPostHandler"
     >
-      Create Post
+      Create Idea
     </Button>
   </DashboardPageHeader>
 
@@ -145,10 +145,10 @@ async function createPostHandler() {
 }
 
 useHead({
-  title: "Posts • Dashboard",
+  title: "Ideas • Dashboard",
 });
 
 defineOptions({
-  name: "DashboardPosts",
+  name: "DashboardIdeasPage",
 });
 </script>
