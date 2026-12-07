@@ -940,7 +940,7 @@ describe("POST /api/v1/posts", () => {
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(201);
     const postResponse = response.body.post;
-    expect(postResponse.title).toBe("new post");
+    expect(postResponse.title).toBe("new idea");
   });
 
   it("should create a post without a board", async () => {
@@ -1066,8 +1066,8 @@ describe("POST /api/v1/posts", () => {
       expect(response.status).toBe(201);
 
       const post = response.body.post as components["schemas"]["Post"];
-      // controller runs: xss(rawTitle) || "new post"
-      expect(post.title).toBe(xss(payload.trim()) || "new post");
+      // controller runs: xss(rawTitle) || "new idea"
+      expect(post.title).toBe(xss(payload.trim()) || "new idea");
       // sanitised output must never contain an executable script tag
       expect(post.title).not.toMatch(/<script/i);
       // slug is derived from the sanitised title, so it must stay clean too

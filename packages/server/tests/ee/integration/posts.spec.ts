@@ -32,7 +32,7 @@ describeEE("POST /api/v1/posts", () => {
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(201);
     const postResponse = response.body.post;
-    expect(postResponse.title).toBe("new post");
+    expect(postResponse.title).toBe("new idea");
     expect(postResponse.boardId).toBe(board.boardId);
   });
 

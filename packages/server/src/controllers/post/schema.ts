@@ -10,7 +10,7 @@ export const createPostRequestBodySchema = v.object({
         /**
          * @deprecated default value will be removed in next major release
          */
-        "new post",
+        "new idea",
     ),
   ),
   contentMarkdown: v.pipe(
