@@ -26,6 +26,9 @@
       "email_address_placeholder": "Enter your email address"
     }
   },
+  "ideas": {
+    "ideas_title": "Ideas"
+  },
   "posts": {
     "posts_title": "Posts",
     "post_title_label": "Title",

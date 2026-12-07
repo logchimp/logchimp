@@ -23,6 +23,14 @@
           </SidebarItem>
         </li>
         <li>
+          <SidebarItem to="/dashboard/posts">
+            <PhLightbulb :size="32" />
+            <p>
+              {{ t("ideas.ideas_title") }}
+            </p>
+          </SidebarItem>
+        </li>
+        <li>
           <SidebarItem to="/dashboard/boards">
             <board-icon />
             <p>
@@ -35,14 +43,6 @@
             <roadmap-icon />
             <p>
               {{ t("roadmaps.roadmaps_title") }}
-            </p>
-          </SidebarItem>
-        </li>
-        <li>
-          <SidebarItem to="/dashboard/posts">
-            <post-icon />
-            <p>
-              {{ t("posts.posts_title") }}
             </p>
           </SidebarItem>
         </li>
@@ -124,7 +124,6 @@
 import {
   LayoutDashboard as DashboardIcon,
   Columns as BoardIcon,
-  File as PostIcon,
   Users as UsersIcon,
   Settings as SettingsIcon,
   Shield as ShieldIcon,
@@ -132,6 +131,7 @@ import {
   ArrowUpRight as ArrowUpRightIcon,
   CreditCard as CreditCardIcon,
 } from "lucide-vue";
+import { PhLightbulb } from "@phosphor-icons/vue";
 import { useI18n } from "vue-i18n";
 
 import { useSettingStore } from "../../../store/settings";
