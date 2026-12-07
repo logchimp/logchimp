@@ -5,7 +5,7 @@ import { v4 as uuid } from "uuid";
 import xss from "xss";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../src/app";
+import app from "../../utils/app";
 import * as cache from "../../../src/cache";
 import { createUser } from "../../utils/seed/user";
 import {

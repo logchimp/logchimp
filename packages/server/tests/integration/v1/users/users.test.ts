@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import supertest from "supertest";
 
-import app from "../../../../src/app";
+import app from "../../../utils/app";
 import database from "../../../../src/database";
 import { createUser } from "../../../utils/seed/user";
 import { createToken } from "../../../../src/services/token.service";

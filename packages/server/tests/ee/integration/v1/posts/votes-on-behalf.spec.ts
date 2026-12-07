@@ -2,7 +2,7 @@ import { beforeAll, afterAll, vi, expect } from "vitest";
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 
-import app from "../../../../../src/app";
+import app from "../../../utils/app";
 import { createUser } from "../../../../utils/seed/user";
 import {
   post as generatePost,

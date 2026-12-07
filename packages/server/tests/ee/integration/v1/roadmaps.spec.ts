@@ -4,7 +4,7 @@ import { faker } from "@faker-js/faker";
 import { v4 as uuid } from "uuid";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../../src/app";
+import app from "../../utils/app";
 import { roadmap as generateRoadmap } from "../../../utils/generators";
 import database from "../../../../src/database";
 
