@@ -1,15 +1,19 @@
 // modules
 import express from "express";
-const router = express.Router();
 
 // v1 APIs
-import v1 from "./v1";
+import type { Edition } from "../types";
+import { buildV1Router } from "./v1";
 
-router.get("/api", (_, res) => {
-  res.send("👍");
-});
+export async function buildRoutes(edition: Edition): Promise<express.Router> {
+  const router = express.Router();
 
-// v1 APIs
-router.use(v1);
+  router.get("/api", (_, res) => {
+    res.send("👍");
+  });
 
-export default router;
+  // v1 APIs
+  router.use(await buildV1Router(edition));
+
+  return router;
+}
