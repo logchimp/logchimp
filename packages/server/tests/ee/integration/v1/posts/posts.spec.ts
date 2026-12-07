@@ -2,12 +2,12 @@ import { expect, it } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 
-import app from "../../../src/app";
-import * as cache from "../../../src/cache";
-import { createUser } from "../../utils/seed/user";
-import { board as generateBoard } from "../../utils/generators";
-import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import { describeEE } from "../../utils/skipEE";
+import app from "../../../../../src/app";
+import * as cache from "../../../../../src/cache";
+import { createUser } from "../../../../utils/seed/user";
+import { board as generateBoard } from "../../../../utils/generators";
+import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
+import { describeEE } from "../../../../utils/skipEE";
 
 // Create new posts
 describeEE("POST /api/v1/posts", () => {
