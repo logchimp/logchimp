@@ -1,8 +1,6 @@
 import express from "express";
-const router = express.Router();
 
-import logger from "../../utils/logger";
-import { config } from "../../utils/logchimpConfig";
+import type { Edition } from "../../types";
 
 import auth from "./auth";
 import me from "./me";
@@ -11,31 +9,24 @@ import votes from "./votes";
 import users from "./users";
 import settings from "./settings";
 
-router.use("/api/v1", me, votes, users);
+/**
+ * Build a fresh v1 router for the given edition.
+ *
+ * - `ce`: community routes (`auth`, `posts`, `settings`)
+ * - `ee`: enterprise routes. Throws if the EE module cannot be loaded, so the
+ *   caller decides whether to fall back to `ce`.
+ */
+export async function buildV1Router(edition: Edition): Promise<express.Router> {
+  const router = express.Router();
 
-let eeRoutesLoaded = false;
-export async function initialiseEERoutes() {
-  if (eeRoutesLoaded) return;
-  try {
+  router.use("/api/v1", me, votes, users);
+
+  if (edition === "ee") {
     const eeRouter = (await import("../../ee/routes/v1")).default;
     router.use("/api/v1", eeRouter);
-    logger.info("✓ Enterprise features loaded");
-    eeRoutesLoaded = true;
-  } catch (_) {
-    logger.info("Running in open source mode (EE features not available)");
-    logger.info(
-      "Upgrade to higher plan to access boards, roadmaps, and roles features.",
-    );
-    logger.info("Go to -> https://logchimp.app");
-  }
-}
-
-export const ready = (async () => {
-  config?.licenseKey ? await initialiseEERoutes() : null;
-
-  if (!eeRoutesLoaded) {
+  } else {
     router.use("/api/v1", auth, posts, settings);
   }
-})();
 
-export default router;
+  return router;
+}
