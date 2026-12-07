@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 
-import app from "../../../src/app";
+import app from "../../utils/app";
 import database from "../../../src/database";
 import { createUser } from "../../utils/seed/user";
 import {

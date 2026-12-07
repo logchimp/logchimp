@@ -1,12 +1,5 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
-const integrationTestInclude = [
-  "./tests/integration/**/*.{test,spec}.?(c|m)[jt]s?(x)",
-  "./tests/ee/integration/**/*.{test,spec}.?(c|m)[jt]s?(x)",
-];
-
-const setupFiles = ["./tests/integration/setup.ts"];
-
 // `setup.spec.ts` calls `cleanDb()`, which deletes every user. Running it
 // alongside the rest of the integration suite causes a race where a spec
 // seeds a user and then hits an auth endpoint only to find the user deleted
@@ -15,6 +8,13 @@ const setupFiles = ["./tests/integration/setup.ts"];
 // `groupOrder` to keep this guarantee.
 const setupSpec = "./tests/integration/v1/auth/setup.spec.ts";
 
+// The EE project is only available when the EE submodule is checked out.
+const includeEE = process.env.SKIP_EE_TESTS !== "true";
+
+// Each edition is a separate project: the directory decides which routes are
+// mounted (see `tests/utils/app.ts` and `tests/ee/utils/app.ts`).
+// All projects share one database, so each uses a distinct `groupOrder` to run
+// sequentially.
 export default defineConfig({
   test: {
     projects: [
@@ -23,20 +23,35 @@ export default defineConfig({
         test: {
           name: "setup",
           include: [setupSpec],
-          setupFiles,
+          setupFiles: ["./tests/integration/setup.ce.ts"],
           sequence: { groupOrder: 0 },
         },
       },
       {
         extends: "./vitest.config.base.ts",
         test: {
-          name: "integration",
-          include: integrationTestInclude,
+          name: "integration-ce",
+          include: ["./tests/integration/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
           exclude: [...configDefaults.exclude, setupSpec],
-          setupFiles,
+          setupFiles: ["./tests/integration/setup.ce.ts"],
           sequence: { groupOrder: 1 },
         },
       },
+      ...(includeEE
+        ? [
+            {
+              extends: "./vitest.config.base.ts",
+              test: {
+                name: "integration-ee",
+                include: [
+                  "./tests/ee/integration/**/*.{test,spec}.?(c|m)[jt]s?(x)",
+                ],
+                setupFiles: ["./tests/ee/integration/setup.ee.ts"],
+                sequence: { groupOrder: 2 },
+              },
+            },
+          ]
+        : []),
     ],
   },
 });

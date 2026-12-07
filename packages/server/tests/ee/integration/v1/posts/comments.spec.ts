@@ -3,7 +3,7 @@ import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuidv4 } from "uuid";
 
-import app from "../../../../../src/app";
+import app from "../../../utils/app";
 import { createUser } from "../../../../utils/seed/user";
 import * as labsService from "../../../../../src/ee/services/settings/labs";
 import {

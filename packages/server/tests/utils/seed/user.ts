@@ -3,7 +3,7 @@ import { faker } from "@faker-js/faker";
 import supertest from "supertest";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../src/app";
+import app from "../app";
 import database from "../../../src/database";
 import { hashPassword } from "../../../src/utils/password";
 import { sanitiseUsername, generateUniqueUsername } from "../../../src/helpers";

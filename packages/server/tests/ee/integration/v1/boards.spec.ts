@@ -3,7 +3,7 @@ import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../../src/app";
+import app from "../../utils/app";
 import database from "../../../../src/database";
 import {
   board as generateBoards,

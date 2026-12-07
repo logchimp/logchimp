@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 
-import app from "../../../../src/app";
+import app from "../../../utils/app";
 import { verifyToken } from "../../../../src/services/token.service";
 import { createUser } from "../../../utils/seed/user";
 import { blacklistManager } from "../../../../src/ee/middleware/domainBlacklist";
