@@ -70,7 +70,7 @@ export async function updateBoard(
 
   const { name, url, color, view_voters, display } = body.output;
 
-  if (boardUrl !== url) {
+  if (url && boardUrl !== url) {
     const urlExists = await database
       .select()
       .from("boards")

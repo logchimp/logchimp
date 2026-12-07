@@ -1232,8 +1232,11 @@ describeEE("PATCH /api/v1/boards", () => {
         expectedStatus: 400,
       },
       {
-        testName: "BOARD_URL_MISSING",
-        omitField: "url",
+        testName: "BOARD_URL_MISSING on 'null' url",
+        omitField: null,
+        overrideFields: {
+          url: null,
+        },
         expectedError: {
           message: "Board url cannot be empty",
           code: "BOARD_URL_MISSING",
@@ -1426,6 +1429,65 @@ describeEE("PATCH /api/v1/boards", () => {
       expected: exp,
     };
   }
+
+  type BoardExpectation = Record<string, unknown>;
+
+  type UpdateBoardCase = {
+    description: string;
+    body: Partial<components["schemas"]["UpdateBoardRequestBody"]>;
+    /**
+     * Omitted fields keep their current value, so the expectation can be
+     * derived from the board generated for the test.
+     */
+    expected:
+      | BoardExpectation
+      | ((board: BoardInsertRecord) => BoardExpectation);
+  };
+
+  const updateBoardCases: UpdateBoardCase[] = [
+    {
+      description: "url missing",
+      body: {
+        name: `Board ${faker.string.alphanumeric(8)}`,
+      },
+      // Omitting `url` on PATCH keeps the board's existing URL. It does not
+      // generate the `new-board-*` fallback that the create endpoint uses.
+      expected: (board) => ({ url: board.url }),
+    },
+  ];
+
+  itEE.each(updateBoardCases)(
+    "should update a board with $description",
+    async ({ body, expected }) => {
+      const createBoard = await generateBoards({}, true);
+      const { user: authUser } = await createUser();
+      await createRoleWithPermissions(authUser.userId, ["board:update"], {
+        roleName: "Board Patcher",
+      });
+
+      const res = await supertest(app)
+        .patch("/api/v1/boards")
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          ...body,
+          boardId: createBoard.boardId,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+
+      const updated = res.body.board;
+      const expectedValues =
+        typeof expected === "function" ? expected(createBoard) : expected;
+      for (const [field, value] of Object.entries(expectedValues)) {
+        if (value instanceof RegExp) {
+          expect(updated[field]).toMatch(value);
+        } else {
+          expect(updated[field]).toBe(value);
+        }
+      }
+    },
+  );
 
   const slugUpdateCases = [
     makeSlugCase("feature-requests", "feature-requests"),
