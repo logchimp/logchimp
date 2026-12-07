@@ -129,7 +129,7 @@ async function createPostHandler() {
     dashboardPosts.appendPost(postTemplate);
 
     const url = response.post.slug;
-    router.push(`/dashboard/posts/${encodeURIComponent(url)}`);
+    router.push(`/dashboard/ideas/${encodeURIComponent(url)}`);
   } catch (error) {
     const err = error as AxiosError<
       components["schemas"]["GenericAPIErrorResponseBody"]

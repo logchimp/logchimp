@@ -81,7 +81,7 @@ async function getRecentPosts() {
           {{ post.voters.votesCount }}
         </Td>
         <router-link
-          :to="`/dashboard/posts/${encodeURIComponent(post.slug)}`"
+          :to="`/dashboard/ideas/${encodeURIComponent(post.slug)}`"
           class="absolute inset-0"
           :aria-label="`View post: ${post.title}`"
         />

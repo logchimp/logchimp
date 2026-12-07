@@ -104,7 +104,7 @@ onMounted(() => {
   if (slugParam) {
     postBySlug(slugParam);
   } else {
-    router.push("/dashboard/posts");
+    router.push("/dashboard/ideas");
   }
 });
 

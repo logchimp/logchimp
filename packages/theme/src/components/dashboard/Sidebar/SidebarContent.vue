@@ -23,7 +23,7 @@
           </SidebarItem>
         </li>
         <li>
-          <SidebarItem to="/dashboard/posts">
+          <SidebarItem to="/dashboard/ideas">
             <PhLightbulb :size="32" />
             <p>
               {{ t("ideas.ideas_title") }}
