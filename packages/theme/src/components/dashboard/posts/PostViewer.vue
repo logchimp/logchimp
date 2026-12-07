@@ -2,7 +2,9 @@
   <DashboardPageHeader :mb="false">
     <template #left>
       <Breadcrumbs>
-        <BreadcrumbItem to="/dashboard/ideas">Posts</BreadcrumbItem>
+        <BreadcrumbItem to="/dashboard/ideas">
+          {{ t("ideas.ideas_title") }}
+        </BreadcrumbItem>
 
         <!-- Show divider & title once data loaded -->
         <template v-if="post.title">

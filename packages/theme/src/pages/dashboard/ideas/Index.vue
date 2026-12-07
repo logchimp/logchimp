@@ -2,7 +2,9 @@
   <DashboardPageHeader>
     <template #left>
       <Breadcrumbs>
-        <BreadcrumbItem>Ideas</BreadcrumbItem>
+        <BreadcrumbItem>
+          {{ t("ideas.ideas_title") }}
+        </BreadcrumbItem>
       </Breadcrumbs>
     </template>
 
@@ -12,7 +14,7 @@
       :loading="createPostButtonLoading"
       @click="createPostHandler"
     >
-      Create Idea
+      New Idea
     </Button>
   </DashboardPageHeader>
 
@@ -24,8 +26,8 @@
     <template v-else>
       <l-text
         v-model="dashboardPosts.searchQuery"
-        label="Search posts"
-        placeholder="Search posts by title"
+        label="Search ideas"
+        placeholder="Search ideas by title"
       />
 
       <post-item
@@ -49,6 +51,7 @@ import { computed, ref } from "vue";
 import { useHead } from "@unhead/vue";
 import type { AxiosError } from "axios";
 import type { components } from "@logchimp/api-ts-types";
+import { useI18n } from "vue-i18n";
 
 // modules
 import { useDashboardPosts } from "../../../store/dashboard/posts";
@@ -67,6 +70,7 @@ import Button from "../../../components/ui/Button.vue";
 import LicenseValidationFailed from "../../../components/LicenseValidationFailed.vue";
 import LText from "../../../components/ui/input/LText.vue";
 
+const { t } = useI18n();
 const { add: toast } = useAlertStore();
 const { permissions } = useUserStore();
 const dashboardPosts = useDashboardPosts();
