@@ -4,14 +4,14 @@ import { v4 as uuid } from "uuid";
 import { faker } from "@faker-js/faker";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../src/app";
-import database from "../../../src/database";
-import { createUser } from "../../utils/seed/user";
-import { role as generateRole } from "../../utils/generators";
-import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import { toSlug } from "../../../src/helpers";
-import { GET_ROLES_FILTER_COUNT } from "../../../src/ee/constants";
-import { describeEE, itEE } from "../../utils/skipEE";
+import app from "../../../../src/app";
+import database from "../../../../src/database";
+import { createUser } from "../../../utils/seed/user";
+import { role as generateRole } from "../../../utils/generators";
+import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
+import { toSlug } from "../../../../src/helpers";
+import { GET_ROLES_FILTER_COUNT } from "../../../../src/ee/constants";
+import { describeEE, itEE } from "../../../utils/skipEE";
 
 const roleIdSlug = toSlug(faker.commerce.productName());
 const userIdSlug = toSlug(faker.commerce.productName());
