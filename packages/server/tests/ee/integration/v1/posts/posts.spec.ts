@@ -1,13 +1,659 @@
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 
 import app from "../../../../../src/app";
 import * as cache from "../../../../../src/cache";
 import { createUser } from "../../../../utils/seed/user";
-import { board as generateBoard } from "../../../../utils/generators";
+import {
+  board as generateBoard,
+  post as generatePost,
+  roadmap as generateRoadmap,
+  vote as assignVote,
+} from "../../../../utils/generators";
 import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
-import { describeEE } from "../../../../utils/skipEE";
+import { describeEE, itEE } from "../../../../utils/skipEE";
+import type { components } from "@logchimp/api-ts-types";
+import { GET_POSTS_FILTER_COUNT } from "../../../../../src/constants";
+
+// Get posts with filters
+describeEE("POST /api/v1/posts/get", () => {
+  it("should order posts in ASC order when specified", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user: authUser } = await createUser({ isVerified: true });
+
+    // Create posts sequentially so createdAt increases
+    const post1 = await generatePost(
+      {
+        userId: authUser.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+    const post2 = await generatePost(
+      {
+        userId: authUser.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+    const post3 = await generatePost(
+      {
+        userId: authUser.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    const asc = await supertest(app)
+      .post("/api/v1/posts/get")
+      .send({ boardId: [board.boardId], userId: "", limit: "10", page: "1" })
+      .query({ created: "ASC" });
+
+    expect(asc.headers["content-type"]).toContain("application/json");
+    expect(asc.status).toBe(200);
+
+    const ascSlugs = asc.body.posts.map(
+      (p: components["schemas"]["Post"]) => p.slug,
+    );
+    // In ASC, the earliest created should appear before later ones
+    const idxA = ascSlugs.indexOf(post1.slug);
+    const idxB = ascSlugs.indexOf(post2.slug);
+    const idxC = ascSlugs.indexOf(post3.slug);
+
+    expect(idxA).toBeLessThan(idxB);
+    expect(idxB).toBeLessThan(idxC);
+
+    if (cache.isActive) {
+      // should cache the boardA by ID
+      const boardCacheStr = await cache.valkey.get(
+        `board:public:${board.boardId}`,
+      );
+      const boardCache = JSON.parse(
+        boardCacheStr,
+      ) satisfies components["schemas"]["BoardItem"];
+      expect(board).toMatchObject(boardCache);
+    }
+  });
+
+  it("should get posts with authToken have 'viewerVote' property", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user } = await createUser({ isVerified: true });
+
+    const p1 = await generatePost(
+      {
+        userId: user.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    // Seed a vote by the requesting user so viewerVote should be present
+    await assignVote(user.userId, p1.postId);
+
+    const res = await supertest(app)
+      .post("/api/v1/posts/get")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({ boardId: [board.boardId] });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(200);
+
+    const found = res.body.posts.find(
+      (p: components["schemas"]["Post"]) => p.slug === p1.slug,
+    );
+    expect(found).toBeDefined();
+    expect(found.voters).toBeDefined();
+    expect(found.voters.viewerVote).toBeDefined();
+    expect(found.voters.viewerVote.userId).toBe(user.userId);
+    expect(found.voters.viewerVote.postId).toBe(p1.postId);
+  });
+
+  it("should get posts without authToken not have 'viewerVote' property", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user } = await createUser({ isVerified: true });
+
+    const p1 = await generatePost(
+      {
+        userId: user.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    // User votes on the post, but we will fetch without Authorization
+    await assignVote(user.userId, p1.postId);
+
+    const res = await supertest(app)
+      .post("/api/v1/posts/get")
+      .send({ boardId: [board.boardId] });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(200);
+
+    const found = res.body.posts.find(
+      (p: components["schemas"]["Post"]) => p.slug === p1.slug,
+    );
+    expect(found).toBeDefined();
+    expect(found.voters).toBeDefined();
+    expect(found.voters.viewerVote).toBeUndefined();
+  });
+
+  describeEE("Offset pagination", () => {
+    itEE(
+      "should use default page=1 and default limit when no filters are provided",
+      async () => {
+        const { user: authUser } = await createUser({ isVerified: true });
+        const board = await generateBoard({}, true);
+        const roadmap = await generateRoadmap({}, true);
+
+        // Create 12 posts to exceed typical default [GET_POSTS_FILTER_COUNT]
+        const createdSlugs: string[] = [];
+        for (let i = 0; i < 12; i++) {
+          const p = await generatePost(
+            {
+              userId: authUser.userId,
+              boardId: board.boardId,
+              roadmapId: roadmap.id,
+            },
+            true,
+          );
+          createdSlugs.push(p.slug);
+        }
+
+        // Call with no filters and no pagination params
+        const resDefault = await supertest(app).post("/api/v1/posts/get");
+        expect(resDefault.headers["content-type"]).toContain(
+          "application/json",
+        );
+        expect(resDefault.status).toBe(200);
+
+        // Default page should be 1 => should return the newest posts first (DESC is default)
+        const slugsDefault: string[] = resDefault.body.posts.map(
+          (p: components["schemas"]["Post"]) => p.slug,
+        );
+        expect(Array.isArray(resDefault.body.posts)).toBeTruthy();
+        expect(resDefault.body.posts.length).toBeGreaterThan(0);
+
+        // Verify DESC: last created slug should appear at or before index of earlier ones
+        const last = createdSlugs[createdSlugs.length - 1];
+        const first = createdSlugs[0];
+        const idxLast = slugsDefault.indexOf(last);
+        const idxFirst = slugsDefault.indexOf(first);
+        if (idxLast !== -1 && idxFirst !== -1) {
+          expect(idxLast).toBeLessThan(idxFirst);
+        }
+
+        // Now request page 2 explicitly to ensure default was page 1
+        const resPage2 = await supertest(app)
+          .post("/api/v1/posts/get")
+          .send({ page: "2" });
+        expect(resPage2.headers["content-type"]).toContain("application/json");
+        expect(resPage2.status).toBe(200);
+
+        // There should be minimal overlap between default page (1) and page 2 when many posts exist
+        const setDefault = new Set(slugsDefault);
+        const slugsPage2 = resPage2.body.posts.map(
+          (p: components["schemas"]["Post"]) => p.slug,
+        );
+        const intersection = slugsPage2.filter((s: string) =>
+          setDefault.has(s),
+        );
+        expect(intersection.length).toBeLessThan(slugsPage2.length);
+      },
+    );
+
+    itEE("should coerce page=0 and page=-1 to page=1", async () => {
+      const page0 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ page: "0" });
+
+      const pageNeg1 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ page: "-1" });
+
+      const page1 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ page: "1" });
+
+      expect(page0.status).toBe(200);
+      expect(pageNeg1.status).toBe(200);
+      expect(page1.status).toBe(200);
+
+      const ids0 = page0.body.posts.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+      const idsNeg1 = pageNeg1.body.posts.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+      const ids1 = page1.body.posts.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+
+      expect(ids0).toEqual(ids1);
+      expect(idsNeg1).toEqual(ids1);
+      expect(ids1).toEqual(ids1);
+    });
+
+    itEE("should filter posts by boardId list", async () => {
+      const boardA = await generateBoard({}, true);
+      const boardB = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: authUser } = await createUser();
+
+      const post1 = await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: boardA.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+      const postA2 = await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: boardA.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+      await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: boardB.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const response = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({
+          boardId: [boardA.boardId],
+          userId: "",
+          limit: "10",
+          page: "1",
+        });
+
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(200);
+
+      const posts = response.body.posts;
+      expect(Array.isArray(posts)).toBeTruthy();
+      expect(posts.length).toBeGreaterThanOrEqual(2);
+
+      // All returned posts should belong to boardA
+      posts.forEach((p: components["schemas"]["Post"]) => {
+        expect(p.board.boardId).toBe(boardA.boardId);
+        expect(p.board).toBeDefined();
+        expect(p.roadmap).toBeDefined();
+        expect(Array.isArray(p.voters.votes)).toBeTruthy();
+      });
+
+      const slugs = posts.map((p: components["schemas"]["Post"]) => p.slug);
+      expect(slugs).toEqual(expect.arrayContaining([post1.slug, postA2.slug]));
+
+      if (cache.isActive) {
+        // should cache the boardA by ID
+        const boardACacheStr = await cache.valkey.get(
+          `board:public:${boardA.boardId}`,
+        );
+        const boardACache = JSON.parse(
+          boardACacheStr,
+        ) satisfies components["schemas"]["BoardItem"];
+        expect(boardA).toMatchObject(boardACache);
+
+        // should not have boardB cached
+        const boardBCache = await cache.valkey.get(
+          `board:public:${boardB.boardId}`,
+        );
+        expect(boardBCache).toBeNull();
+      }
+    });
+
+    itEE("should filter posts by roadmapId", async () => {
+      const board = await generateBoard({}, true);
+      const roadmapA = await generateRoadmap({}, true);
+      const roadmapB = await generateRoadmap({}, true);
+      const { user: authUser } = await createUser({ isVerified: true });
+
+      const postR1 = await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: board.boardId,
+          roadmapId: roadmapA.id,
+        },
+        true,
+      );
+      await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: board.boardId,
+          roadmapId: roadmapB.id,
+        },
+        true,
+      );
+
+      const response = await supertest(app).post("/api/v1/posts/get").send({
+        roadmapId: roadmapA.id,
+        userId: "",
+        limit: "10",
+        page: "1",
+      });
+
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(200);
+
+      const posts = response.body.posts;
+      expect(posts.length).toBeGreaterThanOrEqual(1);
+      posts.forEach((p: components["schemas"]["Post"]) => {
+        expect(p.roadmap.id).toBe(roadmapA.id);
+      });
+      expect(posts.map((p: components["schemas"]["Post"]) => p.slug)).toEqual(
+        expect.arrayContaining([postR1.slug]),
+      );
+    });
+
+    itEE("should paginate results with limit=2 and page", async () => {
+      const board = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: authUser } = await createUser({ isVerified: true });
+
+      // Create 3 posts
+      const post1 = await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+      const post2 = await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+      const post3 = await generatePost(
+        {
+          userId: authUser.userId,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const page0 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId], userId: "", limit: "2", page: "1" });
+      const page1 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId], userId: "", limit: "2", page: "2" });
+
+      expect(page0.status).toBe(200);
+      expect(page1.status).toBe(200);
+
+      expect(page0.headers["content-type"]).toContain("application/json");
+      expect(page1.headers["content-type"]).toContain("application/json");
+
+      expect(page0.body.posts.length).toBeLessThanOrEqual(2);
+      expect(page1.body.posts.length).toBeLessThanOrEqual(2);
+
+      // Ensure no overlap between pages when there are at least 3 posts
+      const slugs0 = new Set(
+        page0.body.posts.map((p: components["schemas"]["Post"]) => p.slug),
+      );
+      const slugs1 = new Set(
+        page1.body.posts.map((p: components["schemas"]["Post"]) => p.slug),
+      );
+      const intersection = [...Array.from(slugs0)].filter((key) =>
+        slugs1.has(key),
+      );
+      expect(intersection.length).toBe(0);
+
+      // Ensure union contains created slugs
+      const union = new Set([...Array.from(slugs0), ...Array.from(slugs1)]);
+      const createdSlugs = [post1.slug, post2.slug, post3.slug];
+      const foundCount = createdSlugs.filter((s) => union.has(s)).length;
+      expect(foundCount).toBeGreaterThanOrEqual(3);
+
+      if (cache.isActive) {
+        // should cache the boardA by ID
+        const boardCacheStr = await cache.valkey.get(
+          `board:public:${board.boardId}`,
+        );
+        const boardCache = JSON.parse(
+          boardCacheStr,
+        ) satisfies components["schemas"]["BoardItem"];
+        expect(board).toMatchObject(boardCache);
+      }
+    });
+  });
+
+  describeEE("Cursor Pagination", () => {
+    let authUser: any;
+    let board: any;
+    let roadmap: any;
+
+    beforeAll(async () => {
+      const userData = await createUser({ isVerified: true });
+      authUser = userData.user;
+      board = await generateBoard({}, true);
+      roadmap = await generateRoadmap({}, true);
+
+      // Generate 15 posts for pagination
+      for (let i = 0; i < 15; i++) {
+        await generatePost(
+          {
+            userId: authUser.userId,
+            boardId: board.boardId,
+            roadmapId: roadmap.id,
+          },
+          true,
+        );
+      }
+    });
+
+    it("should return default first page (no after param)", async () => {
+      const res = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ created: "DESC" });
+
+      expect(res.status).toBe(200);
+      expect(res.headers["content-type"]).toContain("application/json");
+
+      const posts: components["schemas"]["Post"][] = res.body.posts;
+      expect(Array.isArray(posts)).toBeTruthy();
+      expect(posts.length).toBeGreaterThan(0);
+
+      const pageInfo = res.body.page_info;
+      expect(pageInfo).toBeDefined();
+      expect(typeof pageInfo.start_cursor).toBe("string");
+      expect(typeof pageInfo.end_cursor).toBe("string");
+      expect(typeof pageInfo.has_next_page).toBe("boolean");
+      expect(typeof pageInfo.current_page).toBe("number");
+    });
+
+    it("should default to cursor pagination return default list when no '?first=' param", async () => {
+      const res = await supertest(app).post("/api/v1/posts/get");
+
+      const firstItem: components["schemas"]["Post"] = res.body.posts[0];
+      const lastItem: components["schemas"]["Post"] =
+        res.body.posts[res.body.posts.length - 1];
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+
+      expect(res.body.results).toHaveLength(GET_POSTS_FILTER_COUNT);
+      expect(res.body.posts).toHaveLength(GET_POSTS_FILTER_COUNT);
+      expect(Array.isArray(res.body.results)).toBeTruthy();
+      expect(Array.isArray(res.body.posts)).toBeTruthy();
+
+      expect(res.body.page_info).toBeDefined();
+      expect(typeof res.body.page_info.count).toBe("number");
+      expect(typeof res.body.page_info.current_page).toBe("number");
+      expect(typeof res.body.page_info.has_next_page).toBe("boolean");
+
+      // start_cursor and end_cursor are either string (uuid) or null when no data
+      const { start_cursor, end_cursor } = res.body.page_info;
+
+      expect(typeof start_cursor).toBe("string");
+      expect(typeof end_cursor).toBe("string");
+
+      expect(res.body.page_info.start_cursor).toBe(firstItem.postId);
+      expect(res.body.page_info.end_cursor).toBe(lastItem.postId);
+
+      // total_count and total_pages should be present in cursor mode
+      expect(typeof res.body.total_count).toBe("number");
+    });
+
+    it("should paginate using 'after' param and increase current_page", async () => {
+      const firstPage = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 5, created: "ASC" });
+
+      expect(firstPage.status).toBe(200);
+      expect(firstPage.body.page_info).toBeDefined();
+      expect(firstPage.body.page_info.count).toBeLessThanOrEqual(5);
+
+      const endCursor = firstPage.body.page_info.end_cursor;
+      const firstPageId = firstPage.body.posts.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+
+      const secondPage = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 5, after: endCursor, created: "ASC" });
+
+      expect(secondPage.status).toBe(200);
+      expect(secondPage.body.page_info).toBeDefined();
+      expect(secondPage.body.page_info.current_page).toBeGreaterThanOrEqual(2);
+
+      const secondPageId = secondPage.body.posts.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+
+      const overlap = secondPageId.filter((s) => firstPageId.includes(s));
+      expect(overlap.length).toBe(0);
+
+      expect(secondPage.body.page_info.current_page).toBeGreaterThanOrEqual(2);
+    });
+
+    it("should compute has_next_page correctly for small first value", async () => {
+      const res = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 3, created: "DESC" });
+
+      expect(res.status).toBe(200);
+      expect(res.body.page_info).toBeDefined();
+      expect(res.body.page_info.count).toBeLessThanOrEqual(3);
+      expect(res.body.page_info.has_next_page).toBe(true);
+    });
+
+    it("should throw VALIDATION_ERROR for invalid 'after' param", async () => {
+      const res = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 5, after: "not-a-uuid" });
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+    });
+
+    it("should sort posts by 'created' ASC and DESC", async () => {
+      const ascRes = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 5, created: "ASC" });
+
+      const descRes = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 5, created: "DESC" });
+
+      expect(ascRes.status).toBe(200);
+      expect(descRes.status).toBe(200);
+
+      const ascDates = ascRes.body.posts.map(
+        (p: components["schemas"]["Post"]) => new Date(p.createdAt),
+      );
+      const descDates = descRes.body.posts.map(
+        (p: components["schemas"]["Post"]) => new Date(p.createdAt),
+      );
+
+      for (let i = 0; i < ascDates.length - 1; i++) {
+        expect(ascDates[i].getTime()).toBeLessThanOrEqual(
+          ascDates[i + 1].getTime(),
+        );
+      }
+      for (let i = 0; i < descDates.length - 1; i++) {
+        expect(descDates[i].getTime()).toBeGreaterThanOrEqual(
+          descDates[i + 1].getTime(),
+        );
+      }
+    });
+
+    it("should handle empty '?after=' param gracefully", async () => {
+      const res = await supertest(app).post("/api/v1/posts/get").query({
+        after: "",
+      });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(400);
+
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+      expect(res.body.message).toBe("Invalid query parameters");
+      expect(res.body.errors?.[0]?.message).toMatch("Invalid cursor value");
+    });
+
+    it("should handle cursor pagination correctly", async () => {
+      const res1 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({ first: 3 });
+
+      expect(res1.headers["content-type"]).toContain("application/json");
+      const lastId = res1.body.results[2].postId;
+
+      const res2 = await supertest(app)
+        .post("/api/v1/posts/get")
+        .send({ boardId: [board.boardId] })
+        .query({
+          first: 3,
+          after: lastId,
+        });
+
+      expect(res2.headers["content-type"]).toContain("application/json");
+      expect(res2.status).toBe(200);
+
+      expect(res2.body.results).toHaveLength(3);
+      expect(res2.body.page_info.end_cursor).toBeTypeOf("string");
+      expect(res2.body.page_info.start_cursor).toBeTypeOf("string");
+
+      const ids1 = res1.body.results.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+      const ids2 = res2.body.results.map(
+        (p: components["schemas"]["Post"]) => p.postId,
+      );
+      expect(ids1.some((id: string) => ids2.includes(id))).toBe(false);
+    });
+  });
+});
 
 // Create new posts
 describeEE("POST /api/v1/posts", () => {

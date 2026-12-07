@@ -2,15 +2,15 @@ import { beforeAll, afterAll, vi, expect } from "vitest";
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 
-import app from "../../../src/app";
-import { createUser } from "../../utils/seed/user";
+import app from "../../../../../src/app";
+import { createUser } from "../../../../utils/seed/user";
 import {
   post as generatePost,
   vote as assignVote,
-} from "../../utils/generators";
-import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import * as labsService from "../../../src/ee/services/settings/labs";
-import { describeEE, itEE } from "../../utils/skipEE";
+} from "../../../../utils/generators";
+import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
+import * as labsService from "../../../../../src/ee/services/settings/labs";
+import { describeEE, itEE } from "../../../../utils/skipEE";
 
 const voteOnBehalfRoute = (postId: string, userId: string) =>
   `/api/v1/posts/${postId}/votes/${userId}`;
