@@ -1,5 +1,7 @@
-import { beforeAll, expect, it } from "vitest";
+import { beforeAll, expect, it, vi } from "vitest";
+import type { components } from "@logchimp/api-ts-types";
 import supertest from "supertest";
+import { v4 as uuid } from "uuid";
 import { faker } from "@faker-js/faker";
 
 import app from "../../../utils/app";
@@ -13,8 +15,9 @@ import {
 } from "../../../../utils/generators";
 import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
 import { describeEE, itEE } from "../../../../utils/skipEE";
-import type { components } from "@logchimp/api-ts-types";
 import { GET_POSTS_FILTER_COUNT } from "../../../../../src/constants";
+import { createToken } from "../../../../../src/services/token.service";
+import logger from "../../../../../src/utils/logger";
 
 // Get posts with filters
 describeEE("POST /api/v1/posts/get", () => {
@@ -777,5 +780,168 @@ describeEE("POST /api/v1/posts", () => {
         expect(await cache.valkey.get(newBoardKey)).toBeNull();
       },
     );
+  });
+});
+
+// Get post by slug
+describeEE("POST /api/v1/posts/slug", () => {
+  it("should get post with matching slug", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user: authUser } = await createUser({
+      isVerified: true,
+    });
+    const post = await generatePost(
+      {
+        userId: authUser.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    const response = await supertest(app).post("/api/v1/posts/slug").send({
+      slug: post.slug,
+      // only slug is required to get a post
+      userId: "",
+    });
+
+    const body = response.body.post;
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(200);
+    expect(body.slug).toBe(post.slug);
+    expect(body.board.boardId).toBe(board.boardId);
+    expect(body.roadmap.id).toBe(roadmap.id);
+    expect(body.author.userId).toBe(authUser.userId);
+  });
+
+  it("should get posts with authToken have 'viewerVote' property", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user } = await createUser({ isVerified: true });
+
+    const p1 = await generatePost(
+      {
+        userId: user.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    await assignVote(user.userId, p1.postId);
+
+    const res = await supertest(app)
+      .post("/api/v1/posts/slug")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({ slug: p1.slug });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(200);
+
+    const post = res.body.post as components["schemas"]["Post"];
+    expect(post.voters).toBeDefined();
+    expect(post.voters.viewerVote).toBeDefined();
+    expect(post.voters.viewerVote.userId).toBe(user.userId);
+    expect(post.voters.viewerVote.postId).toBe(p1.postId);
+  });
+
+  it("should get posts without authToken not have 'viewerVote' property", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user } = await createUser({ isVerified: true });
+
+    const p1 = await generatePost(
+      {
+        userId: user.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    await assignVote(user.userId, p1.postId);
+
+    const res = await supertest(app)
+      .post("/api/v1/posts/slug")
+      .send({ slug: p1.slug });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(200);
+
+    const post = res.body.post as components["schemas"]["Post"];
+    expect(post.voters.viewerVote).toBeUndefined();
+  });
+
+  it("should ignore a token carrying a 'type' claim", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user } = await createUser({ isVerified: true });
+
+    const p1 = await generatePost(
+      {
+        userId: user.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    await assignVote(user.userId, p1.postId);
+
+    // Password reset / email verification tokens share the session secret
+    const token = createToken(
+      { userId: user.userId, email: user.email, type: "resetPassword" },
+      { expiresIn: "2h" },
+    );
+
+    const res = await supertest(app)
+      .post("/api/v1/posts/slug")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ slug: p1.slug });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(200);
+
+    const post = res.body.post as components["schemas"]["Post"];
+    expect(post.voters.viewerVote).toBeUndefined();
+  });
+
+  it("should not look up a user for a valid token without 'userId'", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user } = await createUser({ isVerified: true });
+
+    const p1 = await generatePost(
+      {
+        userId: user.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    const token = createToken({ email: user.email }, { expiresIn: "1h" });
+    const loggerErrorSpy = vi.spyOn(logger, "error");
+
+    try {
+      const res = await supertest(app)
+        .post("/api/v1/posts/slug")
+        .set("Authorization", `Bearer ${token}`)
+        .send({ slug: p1.slug });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+
+      const post = res.body.post as components["schemas"]["Post"];
+      expect(post.voters.viewerVote).toBeUndefined();
+      // The response is the same before/after the fix: reaching
+      // `getUserInfoWithRoles(undefined)` is only observable through the
+      // swallowed query error that gets logged
+      expect(loggerErrorSpy).not.toHaveBeenCalled();
+    } finally {
+      loggerErrorSpy.mockRestore();
+    }
   });
 });
