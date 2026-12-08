@@ -941,8 +941,9 @@ describe("DELETE /api/v1/posts", () => {
 
 // Get post by slug
 describe("POST /api/v1/posts/slug", () => {
-  ["dolores-ipsa-mKTAvagnq3xaZYaag2pU", uuid(), undefined, null].map((value) =>
-    it(`should throw error "POST_NOT_FOUND" for "${value}" value`, async () => {
+  it.each(["dolores-ipsa-mKTAvagnq3xaZYaag2pU", uuid(), undefined, null])(
+    `should throw error "POST_NOT_FOUND" for "%s" value`,
+    async (value) => {
       const response = await supertest(app).post("/api/v1/posts/slug").send({
         slug: value,
         // only slug is required to get a post
@@ -952,7 +953,7 @@ describe("POST /api/v1/posts/slug", () => {
       expect(response.headers["content-type"]).toContain("application/json");
       expect(response.status).toBe(404);
       expect(response.body.code).toBe("POST_NOT_FOUND");
-    }),
+    },
   );
 
   it("should get post with matching slug", async () => {
