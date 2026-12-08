@@ -11,10 +11,9 @@ import {
 } from "../../../utils/generators";
 import { createUser } from "../../../utils/seed/user";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
-import { describeEE, itEE } from "../../../utils/skipEE";
 
 // Get all boards
-describeEE("GET /api/v1/boards", () => {
+describe("GET /api/v1/boards", () => {
   beforeAll(async () => {
     const requiredBoards = 20;
     const existingBoardsCountResult = await database("boards")
@@ -44,7 +43,7 @@ describeEE("GET /api/v1/boards", () => {
     }
   });
 
-  itEE("should get an Array of boards", async () => {
+  it("should get an Array of boards", async () => {
     const response = await supertest(app).get("/api/v1/boards");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -52,7 +51,7 @@ describeEE("GET /api/v1/boards", () => {
     expect(response.body.boards).toBeInstanceOf(Array);
   });
 
-  itEE("should get filtered boards in default filter values", async () => {
+  it("should get filtered boards in default filter values", async () => {
     const filterQuery = {
       // default page num is 0
       // page: 0,
@@ -85,7 +84,7 @@ describeEE("GET /api/v1/boards", () => {
     }
   });
 
-  itEE("should get 5 filtered boards, in page 3, 'DESC' order", async () => {
+  it("should get 5 filtered boards, in page 3, 'DESC' order", async () => {
     const response = await supertest(app).get("/api/v1/boards").query({
       page: 2,
       limit: 5,
@@ -111,60 +110,52 @@ describeEE("GET /api/v1/boards", () => {
     }
   });
 
-  describeEE("Offset pagination", () => {
-    describeEE("'?page=' param", () => {
-      itEE(
-        "should coerce page=0 and page=-1 to page=1 in offset mode",
-        async () => {
-          const page0 = await supertest(app)
-            .get("/api/v1/boards")
-            .query({ first: 5, page: 0, created: "ASC" });
+  describe("Offset pagination", () => {
+    describe("'?page=' param", () => {
+      it("should coerce page=0 and page=-1 to page=1 in offset mode", async () => {
+        const page0 = await supertest(app)
+          .get("/api/v1/boards")
+          .query({ first: 5, page: 0, created: "ASC" });
 
-          const pageNeg1 = await supertest(app)
-            .get("/api/v1/boards")
-            .query({ first: 5, page: -1, created: "ASC" });
+        const pageNeg1 = await supertest(app)
+          .get("/api/v1/boards")
+          .query({ first: 5, page: -1, created: "ASC" });
 
-          const page1 = await supertest(app)
-            .get("/api/v1/boards")
-            .query({ first: 5, page: 1, created: "ASC" });
+        const page1 = await supertest(app)
+          .get("/api/v1/boards")
+          .query({ first: 5, page: 1, created: "ASC" });
 
-          const ids0 = page0.body.boards.map(
-            (b: components["schemas"]["BoardDetail"]) => b.boardId,
-          );
-          const idsNeg1 = pageNeg1.body.boards.map(
-            (b: components["schemas"]["BoardDetail"]) => b.boardId,
-          );
-          const ids1 = page1.body.boards.map(
-            (b: components["schemas"]["BoardDetail"]) => b.boardId,
-          );
+        const ids0 = page0.body.boards.map(
+          (b: components["schemas"]["BoardDetail"]) => b.boardId,
+        );
+        const idsNeg1 = pageNeg1.body.boards.map(
+          (b: components["schemas"]["BoardDetail"]) => b.boardId,
+        );
+        const ids1 = page1.body.boards.map(
+          (b: components["schemas"]["BoardDetail"]) => b.boardId,
+        );
 
-          expect(ids0).toEqual(ids1);
-          expect(idsNeg1).toEqual(ids1);
-        },
-      );
+        expect(ids0).toEqual(ids1);
+        expect(idsNeg1).toEqual(ids1);
+      });
 
-      itEE(
-        "should get an empty boards Array for large '?page=1000'",
-        async () => {
-          const response = await supertest(app).get("/api/v1/boards").query({
-            page: 1000,
-            created: "DESC",
-          });
+      it("should get an empty boards Array for large '?page=1000'", async () => {
+        const response = await supertest(app).get("/api/v1/boards").query({
+          page: 1000,
+          created: "DESC",
+        });
 
-          const responseBoards: components["schemas"]["BoardDetail"][] =
-            response.body.boards;
+        const responseBoards: components["schemas"]["BoardDetail"][] =
+          response.body.boards;
 
-          expect(response.headers["content-type"]).toContain(
-            "application/json",
-          );
-          expect(response.status).toBe(200);
-          expect(responseBoards).toHaveLength(0);
-        },
-      );
+        expect(response.headers["content-type"]).toContain("application/json");
+        expect(response.status).toBe(200);
+        expect(responseBoards).toHaveLength(0);
+      });
     });
 
-    describeEE("'?created=' param", () => {
-      itEE("should get filtered boards in 'DESC' order", async () => {
+    describe("'?created=' param", () => {
+      it("should get filtered boards in 'DESC' order", async () => {
         const response = await supertest(app).get("/api/v1/boards").query({
           page: 1,
           created: "DESC",
@@ -190,8 +181,8 @@ describeEE("GET /api/v1/boards", () => {
       });
     });
 
-    describeEE("'?limit=' param", () => {
-      itEE("should get 2 filtered boards in 'DESC' order", async () => {
+    describe("'?limit=' param", () => {
+      it("should get 2 filtered boards in 'DESC' order", async () => {
         const response = await supertest(app).get("/api/v1/boards").query({
           page: 1,
           limit: 2,
@@ -217,42 +208,37 @@ describeEE("GET /api/v1/boards", () => {
         }
       });
 
-      itEE(
-        "should get 15 boards, fallback to cap value of 10 boards in 'ASC' order",
-        async () => {
-          const response = await supertest(app).get("/api/v1/boards").query({
-            page: 1,
-            limit: 15,
-            created: "ASC",
-          });
+      it("should get 15 boards, fallback to cap value of 10 boards in 'ASC' order", async () => {
+        const response = await supertest(app).get("/api/v1/boards").query({
+          page: 1,
+          limit: 15,
+          created: "ASC",
+        });
 
-          const responseBoards = response.body
-            .boards as components["schemas"]["FilterBoardResponseBody"]["boards"];
+        const responseBoards = response.body
+          .boards as components["schemas"]["FilterBoardResponseBody"]["boards"];
 
-          expect(response.headers["content-type"]).toContain(
-            "application/json",
-          );
-          expect(response.status).toBe(200);
-          expect(responseBoards).toHaveLength(10);
+        expect(response.headers["content-type"]).toContain("application/json");
+        expect(response.status).toBe(200);
+        expect(responseBoards).toHaveLength(10);
 
-          const boardCreationDates = responseBoards.map(
-            (board: components["schemas"]["BoardDetail"]) =>
-              new Date(board.createdAt),
-          );
+        const boardCreationDates = responseBoards.map(
+          (board: components["schemas"]["BoardDetail"]) =>
+            new Date(board.createdAt),
+        );
 
-          for (let i = 0; i < boardCreationDates.length - 1; i++) {
-            const curr = boardCreationDates[i].getTime();
-            const next = boardCreationDates[i + 1].getTime();
-            expect(curr).to.be.at.most(next);
-          }
-        },
-      );
+        for (let i = 0; i < boardCreationDates.length - 1; i++) {
+          const curr = boardCreationDates[i].getTime();
+          const next = boardCreationDates[i + 1].getTime();
+          expect(curr).to.be.at.most(next);
+        }
+      });
     });
   });
 
-  describeEE("Cursor pagination", () => {
-    describeEE("'?first=' param", () => {
-      itEE("should return default list when no '?first=' param", async () => {
+  describe("Cursor pagination", () => {
+    describe("'?first=' param", () => {
+      it("should return default list when no '?first=' param", async () => {
         const res = await supertest(app).get("/api/v1/boards");
 
         const firstItem: components["schemas"]["BoardPrivate"] =
@@ -282,7 +268,7 @@ describeEE("GET /api/v1/boards", () => {
         // expect(res.body.total_count).toBe(15);
       });
 
-      itEE("should return 5 items per page with '?first=5'", async () => {
+      it("should return 5 items per page with '?first=5'", async () => {
         const res = await supertest(app)
           .get("/api/v1/boards")
           .query({ first: 5 });
@@ -314,38 +300,35 @@ describeEE("GET /api/v1/boards", () => {
         // expect(res.body.total_count).toBe(10);
       });
 
-      itEE(
-        "should cap the '?first=' param value with 20 max items",
-        async () => {
-          const res = await supertest(app)
-            .get("/api/v1/boards")
-            .query({ first: 25 });
+      it("should cap the '?first=' param value with 20 max items", async () => {
+        const res = await supertest(app)
+          .get("/api/v1/boards")
+          .query({ first: 25 });
 
-          const firstItem: components["schemas"]["BoardPrivate"] =
-            res.body.results[0];
-          const lastItem: components["schemas"]["BoardPrivate"] =
-            res.body.results[res.body.results.length - 1];
+        const firstItem: components["schemas"]["BoardPrivate"] =
+          res.body.results[0];
+        const lastItem: components["schemas"]["BoardPrivate"] =
+          res.body.results[res.body.results.length - 1];
 
-          expect(res.headers["content-type"]).toContain("application/json");
-          expect(res.status).toBe(200);
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(200);
 
-          expect(res.body.results).toHaveLength(10);
-          expect(res.body.boards).toHaveLength(10);
-          expect(Array.isArray(res.body.results)).toBeTruthy();
-          expect(Array.isArray(res.body.boards)).toBeTruthy();
+        expect(res.body.results).toHaveLength(10);
+        expect(res.body.boards).toHaveLength(10);
+        expect(Array.isArray(res.body.results)).toBeTruthy();
+        expect(Array.isArray(res.body.boards)).toBeTruthy();
 
-          expect(res.body.page_info.start_cursor).toBe(firstItem.boardId);
-          expect(res.body.page_info.end_cursor).toBe(lastItem.boardId);
-          expect(res.body.page_info.start_cursor).toBeTypeOf("string");
-          expect(res.body.page_info.end_cursor).toBeTypeOf("string");
-          expect(res.body.page_info.has_next_page).toBe(true);
-          expect(res.body.page_info.end_cursor).not.toBe(
-            res.body.page_info.start_cursor,
-          );
-        },
-      );
+        expect(res.body.page_info.start_cursor).toBe(firstItem.boardId);
+        expect(res.body.page_info.end_cursor).toBe(lastItem.boardId);
+        expect(res.body.page_info.start_cursor).toBeTypeOf("string");
+        expect(res.body.page_info.end_cursor).toBeTypeOf("string");
+        expect(res.body.page_info.has_next_page).toBe(true);
+        expect(res.body.page_info.end_cursor).not.toBe(
+          res.body.page_info.start_cursor,
+        );
+      });
 
-      itEE("should throw 'VALIDATION_ERROR' error on '?first=0'", async () => {
+      it("should throw 'VALIDATION_ERROR' error on '?first=0'", async () => {
         const response = await supertest(app)
           .get("/api/v1/boards")
           .query({ first: 0 });
@@ -365,8 +348,8 @@ describeEE("GET /api/v1/boards", () => {
       });
     });
 
-    describeEE("'?after=' param", () => {
-      itEE("should handle cursor pagination correctly", async () => {
+    describe("'?after=' param", () => {
+      it("should handle cursor pagination correctly", async () => {
         const res1 = await supertest(app)
           .get("/api/v1/boards")
           .query({ first: 3 });
@@ -396,21 +379,18 @@ describeEE("GET /api/v1/boards", () => {
         expect(ids1.some((id: string) => ids2.includes(id))).toBe(false);
       });
 
-      itEE(
-        "should throw 'VALIDATION_ERROR' error for invalid '?after=' param",
-        async () => {
-          const res = await supertest(app).get("/api/v1/boards").query({
-            after: "invalid-uuid",
-          });
+      it("should throw 'VALIDATION_ERROR' error for invalid '?after=' param", async () => {
+        const res = await supertest(app).get("/api/v1/boards").query({
+          after: "invalid-uuid",
+        });
 
-          expect(res.headers["content-type"]).toContain("application/json");
-          expect(res.status).toBe(400);
-          expect(res.body.code).toBe("VALIDATION_ERROR");
-          expect(res.body.errors).toBeDefined();
-        },
-      );
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(400);
+        expect(res.body.code).toBe("VALIDATION_ERROR");
+        expect(res.body.errors).toBeDefined();
+      });
 
-      itEE("should handle empty '?after=' param gracefully", async () => {
+      it("should handle empty '?after=' param gracefully", async () => {
         const res = await supertest(app).get("/api/v1/boards").query({
           after: "",
         });
@@ -433,7 +413,7 @@ describeEE("GET /api/v1/boards", () => {
 });
 
 // Get boards by URL
-describeEE("GET /boards/:url", () => {
+describe("GET /boards/:url", () => {
   const testCasesArr = [
     "BOARD_NOT_FOUND",
     "undefined",
@@ -451,7 +431,7 @@ describeEE("GET /boards/:url", () => {
     "😀️😇️",
   ];
 
-  itEE.each(testCasesArr)(
+  it.each(testCasesArr)(
     "should throw error \"BOARD_NOT_FOUND\" for '%s'",
     async (name) => {
       const res = await supertest(app).get(`/api/v1/boards/${name}`);
@@ -462,18 +442,15 @@ describeEE("GET /boards/:url", () => {
   );
 
   ["*&^(*&$%&*^&%&^%*"].map((name) =>
-    itEE(
-      `should throw error "DECODE_URI_ERROR" for '${name}' board`,
-      async () => {
-        const res = await supertest(app).get(`/api/v1/boards/${name}`);
-        expect(res.headers["content-type"]).toContain("application/json");
-        expect(res.status).toBe(400);
-        expect(res.body.code).toBe("DECODE_URI_ERROR");
-      },
-    ),
+    it(`should throw error "DECODE_URI_ERROR" for '${name}' board`, async () => {
+      const res = await supertest(app).get(`/api/v1/boards/${name}`);
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("DECODE_URI_ERROR");
+    }),
   );
 
-  itEE("should get public board by url [unauth]", async () => {
+  it("should get public board by url [unauth]", async () => {
     const board: BoardInsertRecord = await generateBoards(
       {
         display: true,
@@ -493,7 +470,7 @@ describeEE("GET /boards/:url", () => {
     });
   });
 
-  itEE("should not get private board by url [unauth]", async () => {
+  it("should not get private board by url [unauth]", async () => {
     const board: BoardInsertRecord = await generateBoards(
       {
         display: false,
@@ -508,7 +485,7 @@ describeEE("GET /boards/:url", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should get private board by url [auth with board:read]", async () => {
+  it("should get private board by url [auth with board:read]", async () => {
     const board: BoardInsertRecord = await generateBoards(
       { display: false },
       true,
@@ -529,8 +506,8 @@ describeEE("GET /boards/:url", () => {
 });
 
 // Search board by name
-describeEE("GET /boards/search/:name", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("GET /boards/search/:name", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get("/api/v1/boards/search/name");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -538,7 +515,7 @@ describeEE("GET /boards/search/:name", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should throw error not having 'board:read' permission", async () => {
+  it("should throw error not having 'board:read' permission", async () => {
     const { user: authUser } = await createUser();
 
     const response = await supertest(app)
@@ -561,7 +538,7 @@ describeEE("GET /boards/search/:name", () => {
     "a@@@@@@@@",
   ];
 
-  itEE.each(zeroSearchResultsArr)(
+  it.each(zeroSearchResultsArr)(
     `should return 0 search results for '%s' boards`,
     async (name) => {
       const { user: authUser } = await createUser();
@@ -585,7 +562,7 @@ describeEE("GET /boards/search/:name", () => {
   );
 
   ["*&^(*&$%&*^&%&^%*"].map((name) =>
-    itEE(`should return 0 search results for '${name}' boards`, async () => {
+    it(`should return 0 search results for '${name}' boards`, async () => {
       const { user: authUser } = await createUser();
       await createRoleWithPermissions(authUser.userId, ["board:read"], {
         roleName: "Board Reader",
@@ -607,7 +584,7 @@ describeEE("GET /boards/search/:name", () => {
     .replace(/[^a-z0-9]+/g, "-")
     .substring(0, 50)
     .replace(/^-+|-+$/g, "");
-  itEE(`should show 2 "${boardName}" matching boards`, async () => {
+  it(`should show 2 "${boardName}" matching boards`, async () => {
     const board1 = await generateBoards(
       {
         name: `${boardName}_one`,
@@ -670,7 +647,7 @@ describeEE("GET /boards/search/:name", () => {
     { name: "board\\with\\backslash", searchTerm: "\\" },
   ];
 
-  itEE.each(searchSpecialCases)(
+  it.each(searchSpecialCases)(
     "should find board named '$name' when searching for '$searchTerm'",
     async ({ name, searchTerm }) => {
       const board = await generateBoards({ name, display: true }, true);
@@ -709,7 +686,7 @@ describeEE("GET /boards/search/:name", () => {
     },
   );
 
-  itEE("should search board by URL", async () => {
+  it("should search board by URL", async () => {
     const urlSuffix = faker.string.alphanumeric(8).toLowerCase();
     const url = faker.string.alphanumeric(5).toLowerCase() + urlSuffix;
     const board = await generateBoards(
@@ -741,8 +718,8 @@ describeEE("GET /boards/search/:name", () => {
 });
 
 // Create new boards
-describeEE("POST /api/v1/boards", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("POST /api/v1/boards", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).post("/api/v1/boards");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -750,7 +727,7 @@ describeEE("POST /api/v1/boards", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should throw error 'INVALID_AUTH_HEADER_FORMAT'", async () => {
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT'", async () => {
     const { user: authUser } = await createUser();
 
     const response = await supertest(app)
@@ -762,7 +739,7 @@ describeEE("POST /api/v1/boards", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
   });
 
-  itEE("should throw error not having 'board:create' permission", async () => {
+  it("should throw error not having 'board:create' permission", async () => {
     const { user: authUser } = await createUser();
 
     const response = await supertest(app)
@@ -774,7 +751,7 @@ describeEE("POST /api/v1/boards", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  describeEE("", () => {
+  describe("", () => {
     let createUserResponse:
       | components["schemas"]["LoginResponseBody"]
       | undefined;
@@ -811,7 +788,7 @@ describeEE("POST /api/v1/boards", () => {
       { input: "😀️😈️", expected: "😀️😈️" },
     ];
 
-    itEE.each(testCasesArr)(
+    it.each(testCasesArr)(
       `should create with name: '$input'`,
       async ({ input, expected }) => {
         const unique = `${input ?? "empty"}-${faker.string.alphanumeric(8)}`;
@@ -930,7 +907,7 @@ describeEE("POST /api/v1/boards", () => {
       },
     ];
 
-    itEE.each(createBoardCases)(
+    it.each(createBoardCases)(
       "should create a board with $description",
       async ({ body, expected }) => {
         const res = await supertest(app)
@@ -964,7 +941,7 @@ describeEE("POST /api/v1/boards", () => {
       { input: "UPPERCASE-SLUG", expected: "uppercase-slug" },
     ];
 
-    itEE.each(slugCreateCases)(
+    it.each(slugCreateCases)(
       "should sanitise board url '$input' on create",
       async ({ input, expected }) => {
         const base = faker.string.alphanumeric(8).toLowerCase();
@@ -983,27 +960,24 @@ describeEE("POST /api/v1/boards", () => {
       },
     );
 
-    itEE(
-      "should throw 'BOARD_URL_EXISTS' when creating a board with an existing URL",
-      async () => {
-        const existingUrl = `existing-${faker.string.alphanumeric(8).toLowerCase()}`;
-        await generateBoards({ url: existingUrl }, true);
+    it("should throw 'BOARD_URL_EXISTS' when creating a board with an existing URL", async () => {
+      const existingUrl = `existing-${faker.string.alphanumeric(8).toLowerCase()}`;
+      await generateBoards({ url: existingUrl }, true);
 
-        for (const url of [existingUrl, existingUrl.toUpperCase()]) {
-          const res = await supertest(app)
-            .post("/api/v1/boards")
-            .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
-            .send({ name: `Board ${faker.string.alphanumeric(8)}`, url });
+      for (const url of [existingUrl, existingUrl.toUpperCase()]) {
+        const res = await supertest(app)
+          .post("/api/v1/boards")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: `Board ${faker.string.alphanumeric(8)}`, url });
 
-          expect(res.headers["content-type"]).toContain("application/json");
-          expect(res.status).toBe(409);
-          expect(res.body.message).toBe("Board url already exists");
-          expect(res.body.code).toBe("BOARD_URL_EXISTS");
-        }
-      },
-    );
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(409);
+        expect(res.body.message).toBe("Board url already exists");
+        expect(res.body.code).toBe("BOARD_URL_EXISTS");
+      }
+    });
 
-    describeEE("Validation Errors", () => {
+    describe("Validation Errors", () => {
       const validationTestCases = [
         // {
         //   testName: "NAME_MIN_LENGTH on empty name",
@@ -1111,7 +1085,7 @@ describeEE("POST /api/v1/boards", () => {
         },
       ];
 
-      itEE.each(validationTestCases)(
+      it.each(validationTestCases)(
         "should throw error $testName",
         async ({ body, expectedError }) => {
           const res = await supertest(app)
@@ -1138,8 +1112,8 @@ describeEE("POST /api/v1/boards", () => {
 });
 
 // Update board
-describeEE("PATCH /api/v1/boards", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("PATCH /api/v1/boards", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).patch("/api/v1/boards");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -1147,7 +1121,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should throw error 'INVALID_AUTH_HEADER_FORMAT'", async () => {
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT'", async () => {
     const { user: authUser } = await createUser();
 
     const response = await supertest(app)
@@ -1159,7 +1133,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
   });
 
-  itEE("should throw error 'BOARD_NOT_FOUND'", async () => {
+  it("should throw error 'BOARD_NOT_FOUND'", async () => {
     const { user: authUser } = await createUser();
 
     await createRoleWithPermissions(authUser.userId, ["board:update"], {
@@ -1178,7 +1152,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.code).toBe("BOARD_NOT_FOUND");
   });
 
-  itEE("should throw error not having 'board:update' permission", async () => {
+  it("should throw error not having 'board:update' permission", async () => {
     const board: BoardInsertRecord = await generateBoards({}, true);
     const { user: authUser } = await createUser();
 
@@ -1194,7 +1168,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should throw error 'BOARD_ID_OR_URL_MISSING'", async () => {
+  it("should throw error 'BOARD_ID_OR_URL_MISSING'", async () => {
     const { user: authUser } = await createUser();
     await createRoleWithPermissions(authUser.userId, ["board:update"], {
       roleName: "Board Patcher",
@@ -1210,7 +1184,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.code).toBe("BOARD_ID_OR_URL_MISSING");
   });
 
-  describeEE("Validation Errors", () => {
+  describe("Validation Errors", () => {
     const testCases = [
       {
         testName: "BOARD_NAME_MISSING on empty name",
@@ -1349,7 +1323,7 @@ describeEE("PATCH /api/v1/boards", () => {
       },
     ];
 
-    itEE.each(testCases)(
+    it.each(testCases)(
       "should throw error $testName",
       async ({ omitField, overrideFields, expectedError, expectedStatus }) => {
         const board = await generateBoards({}, true);
@@ -1406,34 +1380,31 @@ describeEE("PATCH /api/v1/boards", () => {
     );
   });
 
-  itEE(
-    "should throw error 'BOARD_URL_EXISTS' for updating exiting board URL",
-    async () => {
-      const { user: authUser } = await createUser();
-      const preExistingBoard = await generateBoards({}, true);
-      const board = await generateBoards({}, true);
+  it("should throw error 'BOARD_URL_EXISTS' for updating exiting board URL", async () => {
+    const { user: authUser } = await createUser();
+    const preExistingBoard = await generateBoards({}, true);
+    const board = await generateBoards({}, true);
 
-      await createRoleWithPermissions(authUser.userId, ["board:update"], {
-        roleName: "Board Patcher",
+    await createRoleWithPermissions(authUser.userId, ["board:update"], {
+      roleName: "Board Patcher",
+    });
+
+    const response = await supertest(app)
+      .patch("/api/v1/boards")
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        boardId: board.boardId,
+        name: board.name,
+        color: board.color,
+        view_voters: board.view_voters,
+        display: board.display,
+        url: preExistingBoard.url,
       });
 
-      const response = await supertest(app)
-        .patch("/api/v1/boards")
-        .set("Authorization", `Bearer ${authUser.authToken}`)
-        .send({
-          boardId: board.boardId,
-          name: board.name,
-          color: board.color,
-          view_voters: board.view_voters,
-          display: board.display,
-          url: preExistingBoard.url,
-        });
-
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(409);
-      expect(response.body.code).toBe("BOARD_URL_EXISTS");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("BOARD_URL_EXISTS");
+  });
 
   function makeSlugCase(input: string, expected: string) {
     const base = faker.string.alphanumeric(8).toLowerCase();
@@ -1470,7 +1441,7 @@ describeEE("PATCH /api/v1/boards", () => {
     },
   ];
 
-  itEE.each(updateBoardCases)(
+  it.each(updateBoardCases)(
     "should update a board with $description",
     async ({ body, expected }) => {
       const createBoard = await generateBoards({}, true);
@@ -1519,7 +1490,7 @@ describeEE("PATCH /api/v1/boards", () => {
     makeSlugCase("UPPERCASE-SLUG", "uppercase-slug"),
   ];
 
-  itEE.each(slugUpdateCases)(
+  it.each(slugUpdateCases)(
     "should update board url to '$url' → '$expected'",
     async ({ url, expected }) => {
       const board = await generateBoards({}, true);
@@ -1549,7 +1520,7 @@ describeEE("PATCH /api/v1/boards", () => {
     },
   );
 
-  itEE("should UPDATE board", async () => {
+  it("should UPDATE board", async () => {
     const board: BoardInsertRecord = await generateBoards({}, true);
     const newBoard: BoardInsertRecord = await generateBoards({}, false);
     const { user: authUser } = await createUser();
@@ -1582,7 +1553,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(responseBoard.display).toBe(newBoard.display);
   });
 
-  itEE("should trim leading dashes from the updated board url", async () => {
+  it("should trim leading dashes from the updated board url", async () => {
     const base = faker.string.alphanumeric(8).toLowerCase();
     const board = await generateBoards({}, true);
     const { user: authUser } = await createUser();
@@ -1607,7 +1578,7 @@ describeEE("PATCH /api/v1/boards", () => {
     expect(response.body.board.url).toBe(base);
   });
 
-  itEE.each([
+  it.each([
     { color: "0af", description: "lowercase with digits" },
     { color: "fff", description: "white" },
     { color: "000", description: "black" },
@@ -1643,7 +1614,7 @@ describeEE("PATCH /api/v1/boards", () => {
     },
   );
 
-  itEE.each([
+  it.each([
     { color: "ffffff", description: "white" },
     { color: "000000", description: "black" },
     { color: "ff0000", description: "red" },
@@ -1680,8 +1651,8 @@ describeEE("PATCH /api/v1/boards", () => {
 });
 
 // Delete boards by id
-describeEE("DELETE /api/v1/boards", () => {
-  itEE("should throw error 'NOT_ENOUGH_PERMISSION'", async () => {
+describe("DELETE /api/v1/boards", () => {
+  it("should throw error 'NOT_ENOUGH_PERMISSION'", async () => {
     const board = await generateBoards({}, true);
     const { user: authUser } = await createUser();
 
@@ -1697,7 +1668,7 @@ describeEE("DELETE /api/v1/boards", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should delete the board", async () => {
+  it("should delete the board", async () => {
     const board = await generateBoards({}, true);
     const { user: authUser } = await createUser();
 
@@ -1719,8 +1690,8 @@ describeEE("DELETE /api/v1/boards", () => {
 });
 
 // Check if a boardUrl exists
-describeEE("POST /api/v1/boards/check-slug", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("POST /api/v1/boards/check-slug", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).post("/api/v1/boards/check-slug");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -1728,7 +1699,7 @@ describeEE("POST /api/v1/boards/check-slug", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should throw error 'INVALID_AUTH_HEADER_FORMAT'", async () => {
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT'", async () => {
     const { user: authUser } = await createUser();
 
     const response = await supertest(app)
@@ -1740,7 +1711,7 @@ describeEE("POST /api/v1/boards/check-slug", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
   });
 
-  itEE("should throw error 'NOT_ENOUGH_PERMISSION'", async () => {
+  it("should throw error 'NOT_ENOUGH_PERMISSION'", async () => {
     const { user: authUser } = await createUser();
 
     const response = await supertest(app)
@@ -1752,7 +1723,7 @@ describeEE("POST /api/v1/boards/check-slug", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should throw error 'BOARD_URL_MISSING'", async () => {
+  it("should throw error 'BOARD_URL_MISSING'", async () => {
     const { user: authUser } = await createUser();
 
     await createRoleWithPermissions(
@@ -1772,32 +1743,29 @@ describeEE("POST /api/v1/boards/check-slug", () => {
     expect(response.body.code).toBe("BOARD_URL_MISSING");
   });
 
-  itEE(
-    "should return '{ available: false}' for board url that already exists",
-    async () => {
-      const { user: authUser } = await createUser();
+  it("should return '{ available: false}' for board url that already exists", async () => {
+    const { user: authUser } = await createUser();
 
-      await createRoleWithPermissions(
-        authUser.userId,
-        ["board:create", "board:update"],
-        {
-          roleName: "Board contributor",
-        },
-      );
+    await createRoleWithPermissions(
+      authUser.userId,
+      ["board:create", "board:update"],
+      {
+        roleName: "Board contributor",
+      },
+    );
 
-      const board = await generateBoards({}, true);
-      const response = await supertest(app)
-        .post("/api/v1/boards/check-slug")
-        .set("Authorization", `Bearer ${authUser.authToken}`)
-        .send({
-          url: board.url,
-        });
+    const board = await generateBoards({}, true);
+    const response = await supertest(app)
+      .post("/api/v1/boards/check-slug")
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        url: board.url,
+      });
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(200);
-      expect(response.body.available).toBeFalsy();
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(200);
+    expect(response.body.available).toBeFalsy();
+  });
 
   it.skip("should return '{ available: true}' for board url that doesn't exists", async () => {
     const { user: authUser } = await createUser();
