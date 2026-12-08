@@ -10,10 +10,9 @@ import database from "../../../../src/database";
 
 import { createUser } from "../../../utils/seed/user";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
-import { describeEE, itEE } from "../../../utils/skipEE";
 
 // Get all roadmaps
-describeEE("GET /api/v1/roadmaps", () => {
+describe("GET /api/v1/roadmaps", () => {
   beforeAll(async () => {
     await database.transaction(async (trx) => {
       // Seed 100 roadmaps with ascending indices: 50 public, 50 private
@@ -34,7 +33,7 @@ describeEE("GET /api/v1/roadmaps", () => {
     expect(response.body.roadmaps).toHaveLength(0);
   });
 
-  itEE.skip("should return correct data for last page", async () => {
+  it.skip("should return correct data for last page", async () => {
     const res = await supertest(app)
       .get("/api/v1/roadmaps")
       .query({ first: 20 });
@@ -49,8 +48,8 @@ describeEE("GET /api/v1/roadmaps", () => {
     expect(res.body.total_count).toBe(10);
   });
 
-  describeEE("'?first=' param", () => {
-    itEE("should return default list when no '?first=' param", async () => {
+  describe("'?first=' param", () => {
+    it("should return default list when no '?first=' param", async () => {
       const res = await supertest(app).get("/api/v1/roadmaps");
 
       const firstItem: components["schemas"]["RoadmapPrivate"] =
@@ -80,7 +79,7 @@ describeEE("GET /api/v1/roadmaps", () => {
       // expect(res.body.total_count).toBe(15);
     });
 
-    itEE("should return 5 items per page with '?first=5'", async () => {
+    it("should return 5 items per page with '?first=5'", async () => {
       const res = await supertest(app)
         .get("/api/v1/roadmaps")
         .query({ first: 5 });
@@ -112,7 +111,7 @@ describeEE("GET /api/v1/roadmaps", () => {
       // expect(res.body.total_count).toBe(10);
     });
 
-    itEE("should cap the '?first=' param value with 20 max items", async () => {
+    it("should cap the '?first=' param value with 20 max items", async () => {
       const res = await supertest(app)
         .get("/api/v1/roadmaps")
         .query({ first: 25 });
@@ -140,7 +139,7 @@ describeEE("GET /api/v1/roadmaps", () => {
       );
     });
 
-    itEE("should throw 'VALIDATION_ERROR' error on '?first=0'", async () => {
+    it("should throw 'VALIDATION_ERROR' error on '?first=0'", async () => {
       const response = await supertest(app)
         .get("/api/v1/roadmaps")
         .query({ first: 0 });
@@ -160,8 +159,8 @@ describeEE("GET /api/v1/roadmaps", () => {
     });
   });
 
-  describeEE("'?after=' param", () => {
-    itEE("should handle cursor pagination correctly", async () => {
+  describe("'?after=' param", () => {
+    it("should handle cursor pagination correctly", async () => {
       const res1 = await supertest(app)
         .get("/api/v1/roadmaps")
         .query({ first: 3 });
@@ -187,21 +186,18 @@ describeEE("GET /api/v1/roadmaps", () => {
       expect(ids1.some((id: string) => ids2.includes(id))).toBe(false);
     });
 
-    itEE(
-      "should throw 'VALIDATION_ERROR' error for invalid '?after=' param",
-      async () => {
-        const res = await supertest(app).get("/api/v1/roadmaps").query({
-          after: "invalid-uuid",
-        });
+    it("should throw 'VALIDATION_ERROR' error for invalid '?after=' param", async () => {
+      const res = await supertest(app).get("/api/v1/roadmaps").query({
+        after: "invalid-uuid",
+      });
 
-        expect(res.headers["content-type"]).toContain("application/json");
-        expect(res.status).toBe(400);
-        expect(res.body.code).toBe("VALIDATION_ERROR");
-        expect(res.body.errors).toBeDefined();
-      },
-    );
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+      expect(res.body.errors).toBeDefined();
+    });
 
-    itEE("should handle empty '?after=' param gracefully", async () => {
+    it("should handle empty '?after=' param gracefully", async () => {
       const res = await supertest(app).get("/api/v1/roadmaps").query({
         after: "",
       });
@@ -221,149 +217,133 @@ describeEE("GET /api/v1/roadmaps", () => {
     });
   });
 
-  describeEE("'?visibility=' param", () => {
-    itEE(
-      "should set default '?visibility=public' without permission",
-      async () => {
-        const resPrivate = await supertest(app).get("/api/v1/roadmaps").query({
-          visibility: "private",
-          first: 10,
-        });
+  describe("'?visibility=' param", () => {
+    it("should set default '?visibility=public' without permission", async () => {
+      const resPrivate = await supertest(app).get("/api/v1/roadmaps").query({
+        visibility: "private",
+        first: 10,
+      });
 
-        expect(resPrivate.headers["content-type"]).toContain(
-          "application/json",
-        );
-        expect(resPrivate.status).toBe(200);
+      expect(resPrivate.headers["content-type"]).toContain("application/json");
+      expect(resPrivate.status).toBe(200);
 
-        expect(Array.isArray(resPrivate.body.results)).toBeTruthy();
-        expect(resPrivate.body.total_count).toBeGreaterThanOrEqual(
-          resPrivate.body.results.length,
-        );
+      expect(Array.isArray(resPrivate.body.results)).toBeTruthy();
+      expect(resPrivate.body.total_count).toBeGreaterThanOrEqual(
+        resPrivate.body.results.length,
+      );
 
-        expect(
-          resPrivate.body.results.every(
-            (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
-          ),
-        ).toBeTruthy();
+      expect(
+        resPrivate.body.results.every(
+          (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
+        ),
+      ).toBeTruthy();
 
-        // expect(resPrivate.body.total_count).toBe(10);
-        // expect(resPrivate.body.page_info.has_next_page).toBe(false);
+      // expect(resPrivate.body.total_count).toBe(10);
+      // expect(resPrivate.body.page_info.has_next_page).toBe(false);
 
-        const resBoth = await supertest(app).get("/api/v1/roadmaps").query({
-          visibility: "public",
-          first: 10,
-        });
-        expect(resBoth.headers["content-type"]).toContain("application/json");
-        expect(resBoth.status).toBe(200);
+      const resBoth = await supertest(app).get("/api/v1/roadmaps").query({
+        visibility: "public",
+        first: 10,
+      });
+      expect(resBoth.headers["content-type"]).toContain("application/json");
+      expect(resBoth.status).toBe(200);
 
-        expect(
-          resBoth.body.results.every(
-            (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
-          ),
-        ).toBeTruthy();
+      expect(
+        resBoth.body.results.every(
+          (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
+        ),
+      ).toBeTruthy();
 
-        // expect(resBoth.body.total_count).toBe(10);
-      },
-    );
+      // expect(resBoth.body.total_count).toBe(10);
+    });
 
-    itEE(
-      "should get roadmaps '?visibility=public' without permission",
-      async () => {
-        const res = await supertest(app)
-          .get("/api/v1/roadmaps")
-          .query({ visibility: "public" });
-        expect(res.headers["content-type"]).toContain("application/json");
-        expect(res.status).toBe(200);
-        // expect(res.body.total_count).toBe(10);
-        expect(
-          res.body.results.every(
-            (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
-          ),
-        ).toBeTruthy();
-      },
-    );
+    it("should get roadmaps '?visibility=public' without permission", async () => {
+      const res = await supertest(app)
+        .get("/api/v1/roadmaps")
+        .query({ visibility: "public" });
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      // expect(res.body.total_count).toBe(10);
+      expect(
+        res.body.results.every(
+          (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
+        ),
+      ).toBeTruthy();
+    });
 
-    itEE(
-      "should apply '?visibility=private' filter with permission",
-      async () => {
-        const { user } = await createUser({ isVerified: true });
-        await createRoleWithPermissions(user.userId, ["roadmap:read"], {
-          roleName: "Roadmap Reader",
-        });
+    it("should apply '?visibility=private' filter with permission", async () => {
+      const { user } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(user.userId, ["roadmap:read"], {
+        roleName: "Roadmap Reader",
+      });
 
-        const resPrivate = await supertest(app)
-          .get("/api/v1/roadmaps")
-          .set("Authorization", `Bearer ${user.authToken}`)
-          .query({ visibility: "private" });
+      const resPrivate = await supertest(app)
+        .get("/api/v1/roadmaps")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .query({ visibility: "private" });
 
-        expect(resPrivate.headers["content-type"]).toContain(
-          "application/json",
-        );
-        expect(resPrivate.status).toBe(200);
-        // expect(resPrivate.body.total_count).toBe(5);
-        expect(
-          resPrivate.body.results.every(
-            (r: components["schemas"]["RoadmapPrivate"]) => r.display === false,
-          ),
-        ).toBeTruthy();
+      expect(resPrivate.headers["content-type"]).toContain("application/json");
+      expect(resPrivate.status).toBe(200);
+      // expect(resPrivate.body.total_count).toBe(5);
+      expect(
+        resPrivate.body.results.every(
+          (r: components["schemas"]["RoadmapPrivate"]) => r.display === false,
+        ),
+      ).toBeTruthy();
 
-        const resPublic = await supertest(app)
-          .get("/api/v1/roadmaps")
-          .set("Authorization", `Bearer ${user.authToken}`)
-          .query({ visibility: "public" });
+      const resPublic = await supertest(app)
+        .get("/api/v1/roadmaps")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .query({ visibility: "public" });
 
-        expect(resPublic.headers["content-type"]).toContain("application/json");
-        expect(resPublic.status).toBe(200);
-        // expect(resPublic.body.total_count).toBe(10);
-        expect(
-          resPublic.body.results.every(
-            (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
-          ),
-        ).toBeTruthy();
+      expect(resPublic.headers["content-type"]).toContain("application/json");
+      expect(resPublic.status).toBe(200);
+      // expect(resPublic.body.total_count).toBe(10);
+      expect(
+        resPublic.body.results.every(
+          (r: components["schemas"]["RoadmapPrivate"]) => r.display === true,
+        ),
+      ).toBeTruthy();
 
-        const resBoth = await supertest(app)
-          .get("/api/v1/roadmaps")
-          .set("Authorization", `Bearer ${user.authToken}`)
-          .query({ visibility: "public,private" });
+      const resBoth = await supertest(app)
+        .get("/api/v1/roadmaps")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .query({ visibility: "public,private" });
 
-        expect(resBoth.headers["content-type"]).toContain("application/json");
-        expect(resBoth.status).toBe(200);
-        // expect(resBoth.body.total_count).toBe(15);
-      },
-    );
+      expect(resBoth.headers["content-type"]).toContain("application/json");
+      expect(resBoth.status).toBe(200);
+      // expect(resBoth.body.total_count).toBe(15);
+    });
 
-    itEE(
-      "should calculate 'has_next_page' correctly with '?visibility=' filters",
-      async () => {
-        // Page 1
-        const page1 = await supertest(app).get("/api/v1/roadmaps").query({
-          first: 6,
-        });
+    it("should calculate 'has_next_page' correctly with '?visibility=' filters", async () => {
+      // Page 1
+      const page1 = await supertest(app).get("/api/v1/roadmaps").query({
+        first: 6,
+      });
 
-        expect(page1.headers["content-type"]).toContain("application/json");
-        expect(page1.status).toBe(200);
-        expect(page1.body.page_info.count).toBe(6);
-        expect(page1.body.page_info.has_next_page).toBe(true);
+      expect(page1.headers["content-type"]).toContain("application/json");
+      expect(page1.status).toBe(200);
+      expect(page1.body.page_info.count).toBe(6);
+      expect(page1.body.page_info.has_next_page).toBe(true);
 
-        // Page 2
-        const after = page1.body.page_info.end_cursor;
-        const page2 = await supertest(app).get("/api/v1/roadmaps").query({
-          first: 6,
-          after,
-        });
+      // Page 2
+      const after = page1.body.page_info.end_cursor;
+      const page2 = await supertest(app).get("/api/v1/roadmaps").query({
+        first: 6,
+        after,
+      });
 
-        expect(page2.headers["content-type"]).toContain("application/json");
-        expect(page2.status).toBe(200);
-        // remaining 4 public
-        // expect(page2.body.page_info.count).toBe(4);
-        // expect(page2.body.page_info.has_next_page).toBe(false);
-      },
-    );
+      expect(page2.headers["content-type"]).toContain("application/json");
+      expect(page2.status).toBe(200);
+      // remaining 4 public
+      // expect(page2.body.page_info.count).toBe(4);
+      // expect(page2.body.page_info.has_next_page).toBe(false);
+    });
   });
 });
 
 // Get roadmaps by URL
-describeEE("GET /api/v1/roadmaps/:url", () => {
+describe("GET /api/v1/roadmaps/:url", () => {
   const testCasesArr = [
     "ROADMAP_NOT_FOUND",
     "undefined",
@@ -381,7 +361,7 @@ describeEE("GET /api/v1/roadmaps/:url", () => {
     "😀️😇️",
   ];
 
-  itEE.each(testCasesArr)(
+  it.each(testCasesArr)(
     `should throw error "ROADMAP_NOT_FOUND" for '%s'`,
     async (name) => {
       const res = await supertest(app).get(`/api/v1/roadmaps/${name}`);
@@ -393,29 +373,26 @@ describeEE("GET /api/v1/roadmaps/:url", () => {
   );
 
   ["*&^(*&$%&*^&%&^%*"].map((name) =>
-    itEE(
-      `should throw error "DECODE_URI_ERROR" for '${name}' roadmap`,
-      async () => {
-        const { user } = await createUser({
-          isVerified: true,
-        });
-        await createRoleWithPermissions(user.userId, ["roadmap:read"], {
-          roleName: "Roadmap Reader",
-        });
+    it(`should throw error "DECODE_URI_ERROR" for '${name}' roadmap`, async () => {
+      const { user } = await createUser({
+        isVerified: true,
+      });
+      await createRoleWithPermissions(user.userId, ["roadmap:read"], {
+        roleName: "Roadmap Reader",
+      });
 
-        const response = await supertest(app)
-          .get(`/api/v1/roadmaps/search/${name}`)
-          .set("Authorization", `Bearer ${user.authToken}`);
+      const response = await supertest(app)
+        .get(`/api/v1/roadmaps/search/${name}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
 
-        expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.headers["content-type"]).toContain("application/json");
 
-        expect(response.status).toBe(400);
-        expect(response.body.code).toBe("DECODE_URI_ERROR");
-      },
-    ),
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("DECODE_URI_ERROR");
+    }),
   );
 
-  itEE("should get roadmap by url", async () => {
+  it("should get roadmap by url", async () => {
     const roadmapUrl = faker.commerce
       .productName()
       .toLowerCase()
@@ -452,8 +429,8 @@ describeEE("GET /api/v1/roadmaps/:url", () => {
 });
 
 // Search roadmaps by name
-describeEE("GET /api/v1/roadmaps/search/:name", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("GET /api/v1/roadmaps/search/:name", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get(
       "/api/v1/roadmaps/search/completed",
     );
@@ -463,7 +440,7 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should throw error not having 'roadmap:read' permission", async () => {
+  it("should throw error not having 'roadmap:read' permission", async () => {
     const { user: authUser } = await createUser({
       isVerified: true,
     });
@@ -488,7 +465,7 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
     "a@@@@@@@@",
   ];
 
-  itEE.each(zeroSearchResultsArr)(
+  it.each(zeroSearchResultsArr)(
     `should get 0 search results for "%s" roadmaps`,
     async (name) => {
       const { user } = await createUser({
@@ -516,7 +493,7 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
   );
 
   ["*&^(*&$%&*^&%&^%*"].map((name) =>
-    itEE(`should get 0 search results for "${name}" roadmaps`, async () => {
+    it(`should get 0 search results for "${name}" roadmaps`, async () => {
       const { user } = await createUser({
         isVerified: true,
       });
@@ -540,7 +517,7 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
     .replace(/[^a-z0-9]+/g, "-")
     .substring(0, 20)
     .replace(/^-+|-+$/g, "")}-${faker.string.alphanumeric(8).toLowerCase()}`;
-  itEE(`should show 2 "${roadmapName}" matching roadmaps`, async () => {
+  it(`should show 2 "${roadmapName}" matching roadmaps`, async () => {
     const r1 = await generateRoadmap(
       {
         name: `${roadmapName}_first`,
@@ -607,7 +584,7 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
     { name: "roadmap\\with\\backslash", searchTerm: "\\" },
   ];
 
-  itEE.each(searchSpecialCases)(
+  it.each(searchSpecialCases)(
     "should find roadmap named '$name' when searching for '$searchTerm'",
     async ({ name, searchTerm }) => {
       const roadmap = await generateRoadmap({ name, display: true }, true);
@@ -646,7 +623,7 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
     },
   );
 
-  itEE("should search roadmap by URL", async () => {
+  it("should search roadmap by URL", async () => {
     const urlSuffix = faker.string.alphanumeric(8).toLowerCase();
     const url = faker.string.alphanumeric(5).toLowerCase() + urlSuffix;
     const roadmap = await generateRoadmap(
@@ -678,32 +655,29 @@ describeEE("GET /api/v1/roadmaps/search/:name", () => {
 });
 
 // Create new roadmaps
-describeEE("POST /api/v1/roadmaps", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("POST /api/v1/roadmaps", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).post("/api/v1/roadmaps");
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error not having 'roadmap:create' permission",
-    async () => {
-      const { user: authUser } = await createUser({
-        isVerified: true,
-      });
+  it("should throw error not having 'roadmap:create' permission", async () => {
+    const { user: authUser } = await createUser({
+      isVerified: true,
+    });
 
-      const response = await supertest(app)
-        .post("/api/v1/roadmaps")
-        .set("Authorization", `Bearer ${authUser.authToken}`);
+    const response = await supertest(app)
+      .post("/api/v1/roadmaps")
+      .set("Authorization", `Bearer ${authUser.authToken}`);
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(403);
-      expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
+  });
 
-  itEE("should create private roadmap with default values", async () => {
+  it("should create private roadmap with default values", async () => {
     const { user } = await createUser({
       isVerified: true,
     });
@@ -730,7 +704,7 @@ describeEE("POST /api/v1/roadmaps", () => {
     expect(roadmap.created_at).toBeDefined();
   });
 
-  describeEE("", () => {
+  describe("", () => {
     let createUserResponse:
       | components["schemas"]["LoginResponseBody"]
       | undefined;
@@ -771,7 +745,7 @@ describeEE("POST /api/v1/roadmaps", () => {
       { input: "😀️😈️", expected: "😀️😈️" },
     ];
 
-    itEE.each(testCasesArr)(
+    it.each(testCasesArr)(
       `should create with name: '$input'`,
       async ({ input, expected }) => {
         const unique = `${input ?? "empty"}-${faker.string.alphanumeric(8)}`;
@@ -794,7 +768,7 @@ describeEE("POST /api/v1/roadmaps", () => {
       },
     );
 
-    itEE.each([
+    it.each([
       "a".repeat(5000), // 5000 characters
       "a".repeat(51),
     ])(
@@ -822,7 +796,7 @@ describeEE("POST /api/v1/roadmaps", () => {
       },
     );
 
-    itEE.each([
+    it.each([
       { input: "a".repeat(50), expected: "a".repeat(50) },
       // 50 characters, 100 UTF-16 code units
       { input: "😀".repeat(50), expected: "😀".repeat(50) },
@@ -845,36 +819,33 @@ describeEE("POST /api/v1/roadmaps", () => {
 });
 
 // Update roadmaps
-describeEE("PATCH /api/v1/roadmaps", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("PATCH /api/v1/roadmaps", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).patch("/api/v1/roadmaps");
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error not having 'roadmap:update' permission",
-    async () => {
-      const { user: authUser } = await createUser({
-        isVerified: true,
+  it("should throw error not having 'roadmap:update' permission", async () => {
+    const { user: authUser } = await createUser({
+      isVerified: true,
+    });
+    const r1 = await generateRoadmap({}, true);
+
+    const response = await supertest(app)
+      .patch("/api/v1/roadmaps")
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        id: r1.id,
       });
-      const r1 = await generateRoadmap({}, true);
 
-      const response = await supertest(app)
-        .patch("/api/v1/roadmaps")
-        .set("Authorization", `Bearer ${authUser.authToken}`)
-        .send({
-          id: r1.id,
-        });
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toEqual("NOT_ENOUGH_PERMISSION");
+  });
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(403);
-      expect(response.body.code).toEqual("NOT_ENOUGH_PERMISSION");
-    },
-  );
-
-  itEE("should throw error 'ROADMAP_ID_OR_URL_MISSING'", async () => {
+  it("should throw error 'ROADMAP_ID_OR_URL_MISSING'", async () => {
     const { user: authUser } = await createUser({
       isVerified: true,
     });
@@ -892,7 +863,7 @@ describeEE("PATCH /api/v1/roadmaps", () => {
     expect(response.body.code).toEqual("ROADMAP_ID_OR_URL_MISSING");
   });
 
-  describeEE("Validation Errors", () => {
+  describe("Validation Errors", () => {
     const testCases = [
       {
         // testName:
@@ -1009,7 +980,7 @@ describeEE("PATCH /api/v1/roadmaps", () => {
       },
     ];
 
-    itEE.each(testCases)(
+    it.each(testCases)(
       "should throw error $testName",
       async ({ omitField, overrideFields, expectedError, expectedStatus }) => {
         const { user } = await createUser({
@@ -1091,7 +1062,7 @@ describeEE("PATCH /api/v1/roadmaps", () => {
     makeSlugCase("UPPERCASE-SLUG", "uppercase-slug"),
   ];
 
-  itEE.each(slugUpdateCases)(
+  it.each(slugUpdateCases)(
     "should update roadmap url to '$url' → '$expected'",
     async ({ url, expected }) => {
       const roadmap = await generateRoadmap({}, true);
@@ -1120,7 +1091,7 @@ describeEE("PATCH /api/v1/roadmaps", () => {
     },
   );
 
-  itEE("should update roadmap", async () => {
+  it("should update roadmap", async () => {
     const { user } = await createUser({
       isVerified: true,
     });
@@ -1153,7 +1124,7 @@ describeEE("PATCH /api/v1/roadmaps", () => {
     expect(roadmap.created_at).toBe(r1.created_at);
   });
 
-  itEE("should trim leading dashes from the updated roadmap url", async () => {
+  it("should trim leading dashes from the updated roadmap url", async () => {
     const base = faker.string.alphanumeric(8).toLowerCase();
     const roadmap = await generateRoadmap({}, true);
     const { user: authUser } = await createUser();
@@ -1177,7 +1148,7 @@ describeEE("PATCH /api/v1/roadmaps", () => {
     expect(response.body.roadmap.url).toBe(base);
   });
 
-  itEE("should update roadmap with 3-character hex color code", async () => {
+  it("should update roadmap with 3-character hex color code", async () => {
     const { user: authUser } = await createUser({ isVerified: true });
     await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
       roleName: "Roadmap Patcher",
@@ -1204,114 +1175,105 @@ describeEE("PATCH /api/v1/roadmaps", () => {
     expect(updated.color).toBe(shortColor);
   });
 
-  itEE(
-    "should update roadmap with various valid 3-character hex color codes",
-    async () => {
-      const { user: authUser } = await createUser({ isVerified: true });
-      await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
-        roleName: "Roadmap Patcher",
-      });
+  it("should update roadmap with various valid 3-character hex color codes", async () => {
+    const { user: authUser } = await createUser({ isVerified: true });
+    await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
+      roleName: "Roadmap Patcher",
+    });
 
-      const testCases = [
-        { color: "fff", description: "white" },
-        { color: "000", description: "black" },
-        { color: "f00", description: "red" },
-        { color: "0f0", description: "green" },
-        { color: "00f", description: "blue" },
-        { color: "abc", description: "mixed" },
-        { color: "ABC", description: "uppercase" },
-        { color: "AbC", description: "mixed case" },
-      ];
+    const testCases = [
+      { color: "fff", description: "white" },
+      { color: "000", description: "black" },
+      { color: "f00", description: "red" },
+      { color: "0f0", description: "green" },
+      { color: "00f", description: "blue" },
+      { color: "abc", description: "mixed" },
+      { color: "ABC", description: "uppercase" },
+      { color: "AbC", description: "mixed case" },
+    ];
 
-      for (const testCase of testCases) {
-        const roadmap = await generateRoadmap({}, true);
+    for (const testCase of testCases) {
+      const roadmap = await generateRoadmap({}, true);
 
-        const response = await supertest(app)
-          .patch("/api/v1/roadmaps")
-          .set("Authorization", `Bearer ${authUser.authToken}`)
-          .send({
-            id: roadmap.id,
-            name: roadmap.name,
-            url: roadmap.url,
-            color: testCase.color,
-          });
+      const response = await supertest(app)
+        .patch("/api/v1/roadmaps")
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          id: roadmap.id,
+          name: roadmap.name,
+          url: roadmap.url,
+          color: testCase.color,
+        });
 
-        expect(response.status).toBe(200);
-        expect(response.body.roadmap.color).toBe(testCase.color);
-      }
-    },
-  );
+      expect(response.status).toBe(200);
+      expect(response.body.roadmap.color).toBe(testCase.color);
+    }
+  });
 
-  itEE(
-    "should update roadmap with various valid 6-character hex color codes",
-    async () => {
-      const { user: authUser } = await createUser({ isVerified: true });
-      await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
-        roleName: "Roadmap Patcher",
-      });
+  it("should update roadmap with various valid 6-character hex color codes", async () => {
+    const { user: authUser } = await createUser({ isVerified: true });
+    await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
+      roleName: "Roadmap Patcher",
+    });
 
-      const testCases = [
-        { color: "ffffff", description: "white" },
-        { color: "000000", description: "black" },
-        { color: "ff0000", description: "red" },
-        { color: "00ff00", description: "green" },
-        { color: "0000ff", description: "blue" },
-        { color: "ff00ff", description: "magenta" },
-        { color: "ABCDEF", description: "uppercase" },
-        { color: "aBcDeF", description: "mixed case" },
-      ];
+    const testCases = [
+      { color: "ffffff", description: "white" },
+      { color: "000000", description: "black" },
+      { color: "ff0000", description: "red" },
+      { color: "00ff00", description: "green" },
+      { color: "0000ff", description: "blue" },
+      { color: "ff00ff", description: "magenta" },
+      { color: "ABCDEF", description: "uppercase" },
+      { color: "aBcDeF", description: "mixed case" },
+    ];
 
-      for (const testCase of testCases) {
-        const roadmap = await generateRoadmap({}, true);
+    for (const testCase of testCases) {
+      const roadmap = await generateRoadmap({}, true);
 
-        const response = await supertest(app)
-          .patch("/api/v1/roadmaps")
-          .set("Authorization", `Bearer ${authUser.authToken}`)
-          .send({
-            id: roadmap.id,
-            name: roadmap.name,
-            url: roadmap.url,
-            color: testCase.color,
-          });
+      const response = await supertest(app)
+        .patch("/api/v1/roadmaps")
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          id: roadmap.id,
+          name: roadmap.name,
+          url: roadmap.url,
+          color: testCase.color,
+        });
 
-        expect(response.status).toBe(200);
-        expect(response.body.roadmap.color).toBe(testCase.color);
-      }
-    },
-  );
+      expect(response.status).toBe(200);
+      expect(response.body.roadmap.color).toBe(testCase.color);
+    }
+  });
 });
 
 // Delete roadmaps
-describeEE("DELETE /api/v1/roadmaps/", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("DELETE /api/v1/roadmaps/", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).delete("/api/v1/roadmaps");
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error not having 'roadmap:destroy' permission",
-    async () => {
-      const { user: authUser } = await createUser({
-        isVerified: true,
+  it("should throw error not having 'roadmap:destroy' permission", async () => {
+    const { user: authUser } = await createUser({
+      isVerified: true,
+    });
+    const r1 = await generateRoadmap({}, true);
+
+    const response = await supertest(app)
+      .delete("/api/v1/roadmaps")
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        id: r1.id,
       });
-      const r1 = await generateRoadmap({}, true);
 
-      const response = await supertest(app)
-        .delete("/api/v1/roadmaps")
-        .set("Authorization", `Bearer ${authUser.authToken}`)
-        .send({
-          id: r1.id,
-        });
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
+  });
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(403);
-      expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
-    },
-  );
-
-  itEE('should throw error "ROADMAP_NOT_FOUND"', async () => {
+  it('should throw error "ROADMAP_NOT_FOUND"', async () => {
     const { user } = await createUser({
       isVerified: true,
     });
@@ -1328,7 +1290,7 @@ describeEE("DELETE /api/v1/roadmaps/", () => {
     expect(response.body.code).toBe("ROADMAP_NOT_FOUND");
   });
 
-  itEE("should delete roadmap", async () => {
+  it("should delete roadmap", async () => {
     const { user } = await createUser({
       isVerified: true,
     });
@@ -1349,32 +1311,29 @@ describeEE("DELETE /api/v1/roadmaps/", () => {
 });
 
 // Sort roadmaps
-describeEE("PATCH /api/v1/roadmaps/sort", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("PATCH /api/v1/roadmaps/sort", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).patch("/api/v1/roadmaps/sort");
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error for missing 'roadmap:update' permission",
-    async () => {
-      const { user } = await createUser({ isVerified: true });
-      const from = await generateRoadmap({}, true);
-      const to = await generateRoadmap({}, true);
+  it("should throw error for missing 'roadmap:update' permission", async () => {
+    const { user } = await createUser({ isVerified: true });
+    const from = await generateRoadmap({}, true);
+    const to = await generateRoadmap({}, true);
 
-      const res = await supertest(app)
-        .patch("/api/v1/roadmaps/sort")
-        .set("Authorization", `Bearer ${user.authToken}`)
-        .send({ from, to });
+    const res = await supertest(app)
+      .patch("/api/v1/roadmaps/sort")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({ from, to });
 
-      expect(res.status).toBe(403);
-      expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
-    },
-  );
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+  });
 
-  itEE("should return 204 if from.id === to.id", async () => {
+  it("should return 204 if from.id === to.id", async () => {
     const { user } = await createUser({ isVerified: true });
     await createRoleWithPermissions(user.userId, ["roadmap:update"], {
       roleName: "roadmap-sort",
@@ -1389,7 +1348,7 @@ describeEE("PATCH /api/v1/roadmaps/sort", () => {
     expect(res.status).toBe(204);
   });
 
-  itEE("should successfully swap roadmap indexes", async () => {
+  it("should successfully swap roadmap indexes", async () => {
     const { user } = await createUser({ isVerified: true });
     await createRoleWithPermissions(user.userId, ["roadmap:update"], {
       roleName: "roadmap-sort",

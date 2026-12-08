@@ -11,12 +11,12 @@ import {
   comment as generateComment,
   post as generatePost,
 } from "../../../../utils/generators";
-import { describeEE } from "../../../../utils/skipEE";
+
 import { removeRoleFromUserId } from "../../../../utils/roles";
 import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
 import { ENTERPRISE_LICENSE } from "../../../utils";
 
-describeEE("POST /api/v1/posts/:post_id/comments", () => {
+describe("POST /api/v1/posts/:post_id/comments", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(true);
     vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
@@ -217,7 +217,7 @@ describeEE("POST /api/v1/posts/:post_id/comments", () => {
   });
 });
 
-describeEE("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
+describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(true);
     vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
@@ -388,7 +388,7 @@ describeEE("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
   });
 });
 
-describeEE("DELETE /api/v1/posts/:post_id/comments/:comment_id", () => {
+describe("DELETE /api/v1/posts/:post_id/comments/:comment_id", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(true);
     vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
@@ -517,7 +517,7 @@ describeEE("DELETE /api/v1/posts/:post_id/comments/:comment_id", () => {
   });
 });
 
-describeEE("GET /api/v1/posts/:post_id/activity", () => {
+describe("GET /api/v1/posts/:post_id/activity", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(true);
     vi.spyOn(licenseService, "checkLicense").mockResolvedValue(

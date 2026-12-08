@@ -16,7 +16,6 @@ import {
   vote as assignVote,
 } from "../../utils/generators";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import { itEE } from "../../utils/skipEE";
 import { removeRoleFromUserId } from "../../utils/roles";
 import { createToken } from "../../../src/services/token.service";
 import logger from "../../../src/utils/logger";
@@ -157,7 +156,7 @@ describe("POST /api/v1/posts/get", () => {
       "*&^(*&$%&*^&%&^%*",
     ];
 
-    itEE.each(zeroSearchResultsArr)(
+    it.each(zeroSearchResultsArr)(
       `should return 0 search results for '%s' posts`,
       async (name) => {
         const response = await supertest(app)
@@ -187,7 +186,7 @@ describe("POST /api/v1/posts/get", () => {
       { title: "Mixed Case Search", searchTerm: "mIxEd cAsE" },
     ];
 
-    itEE.each(searchCases)(
+    it.each(searchCases)(
       "should find post named $title when searching for $searchTerm",
       async ({ title, searchTerm }) => {
         const unique = faker.string.alphanumeric(10);
