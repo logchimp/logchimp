@@ -85,7 +85,7 @@ describe("POST /api/v1/posts/get", () => {
     expect(response.body.posts).toHaveLength(0);
   });
 
-  describe.skip("CE: Offset pagination", () => {
+  describe("Offset pagination", () => {
     it("should not include posts with boards", async () => {
       const boardA = await generateBoard({}, true);
       const boardB = await generateBoard({}, true);
