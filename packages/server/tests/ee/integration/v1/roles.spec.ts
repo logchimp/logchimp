@@ -4,20 +4,19 @@ import { v4 as uuid } from "uuid";
 import { faker } from "@faker-js/faker";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../../src/app";
+import app from "../../utils/app";
 import database from "../../../../src/database";
 import { createUser } from "../../../utils/seed/user";
 import { role as generateRole } from "../../../utils/generators";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
 import { toSlug } from "../../../../src/helpers";
 import { GET_ROLES_FILTER_COUNT } from "../../../../src/ee/constants";
-import { describeEE, itEE } from "../../../utils/skipEE";
 
 const roleIdSlug = toSlug(faker.commerce.productName());
 const userIdSlug = toSlug(faker.commerce.productName());
 
 // Get all roles
-describeEE("GET /api/v1/roles", () => {
+describe("GET /api/v1/roles", () => {
   let authUser: components["schemas"]["AuthUser"];
   beforeAll(async () => {
     await database.transaction(async (trx) => {
@@ -38,7 +37,7 @@ describeEE("GET /api/v1/roles", () => {
     });
   });
 
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get("/api/v1/roles");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -55,7 +54,7 @@ describeEE("GET /api/v1/roles", () => {
     expect(response.body.roles).toHaveLength(0);
   });
 
-  itEE("should not have permission 'role:read'", async () => {
+  it("should not have permission 'role:read'", async () => {
     const { user } = await createUser();
 
     const response = await supertest(app)
@@ -67,8 +66,8 @@ describeEE("GET /api/v1/roles", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  describeEE("'?first=' param", () => {
-    itEE("should return default list when no '?first=' param", async () => {
+  describe("'?first=' param", () => {
+    it("should return default list when no '?first=' param", async () => {
       const res = await supertest(app)
         .get("/api/v1/roles")
         .set("Authorization", `Bearer ${authUser.authToken}`);
@@ -99,7 +98,7 @@ describeEE("GET /api/v1/roles", () => {
       // expect(res.body.total_count).toBe(15);
     });
 
-    itEE("should return 5 items per page with '?first=5'", async () => {
+    it("should return 5 items per page with '?first=5'", async () => {
       const res = await supertest(app)
         .get("/api/v1/roles")
         .query({ first: 5 })
@@ -131,7 +130,7 @@ describeEE("GET /api/v1/roles", () => {
       // expect(res.body.total_count).toBe(10);
     });
 
-    itEE("should cap the '?first=' param value with 10 max items", async () => {
+    it("should cap the '?first=' param value with 10 max items", async () => {
       const res = await supertest(app)
         .get("/api/v1/roles")
         .query({ first: 25 })
@@ -159,7 +158,7 @@ describeEE("GET /api/v1/roles", () => {
       );
     });
 
-    itEE("should throw 'VALIDATION_ERROR' error on '?first=0'", async () => {
+    it("should throw 'VALIDATION_ERROR' error on '?first=0'", async () => {
       const response = await supertest(app)
         .get("/api/v1/roles")
         .query({ first: 0 })
@@ -180,8 +179,8 @@ describeEE("GET /api/v1/roles", () => {
     });
   });
 
-  describeEE("'?after=' param", () => {
-    itEE("should handle cursor pagination correctly", async () => {
+  describe("'?after=' param", () => {
+    it("should handle cursor pagination correctly", async () => {
       const res1 = await supertest(app)
         .get("/api/v1/roles")
         .query({ first: 3 })
@@ -215,25 +214,22 @@ describeEE("GET /api/v1/roles", () => {
       expect(ids1.some((id: string) => ids2.includes(id))).toBe(false);
     });
 
-    itEE(
-      "should throw 'VALIDATION_ERROR' error for invalid '?after=' param",
-      async () => {
-        const res = await supertest(app)
-          .get("/api/v1/roles")
-          .query({
-            first: 3,
-            after: "invalid-uuid",
-          })
-          .set("Authorization", `Bearer ${authUser.authToken}`);
+    it("should throw 'VALIDATION_ERROR' error for invalid '?after=' param", async () => {
+      const res = await supertest(app)
+        .get("/api/v1/roles")
+        .query({
+          first: 3,
+          after: "invalid-uuid",
+        })
+        .set("Authorization", `Bearer ${authUser.authToken}`);
 
-        expect(res.headers["content-type"]).toContain("application/json");
-        expect(res.status).toBe(400);
-        expect(res.body.code).toBe("VALIDATION_ERROR");
-        expect(res.body.errors).toBeDefined();
-      },
-    );
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+      expect(res.body.errors).toBeDefined();
+    });
 
-    itEE("should handle empty '?after=' param gracefully", async () => {
+    it("should handle empty '?after=' param gracefully", async () => {
       const res = await supertest(app)
         .get("/api/v1/roles")
         .query({
@@ -258,8 +254,8 @@ describeEE("GET /api/v1/roles", () => {
   });
 });
 
-describeEE("POST /api/v1/roles", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("POST /api/v1/roles", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).post("/api/v1/roles");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -267,7 +263,7 @@ describeEE("POST /api/v1/roles", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should not have permission 'role:create'", async () => {
+  it("should not have permission 'role:create'", async () => {
     const { user } = await createUser();
 
     const response = await supertest(app)
@@ -279,7 +275,7 @@ describeEE("POST /api/v1/roles", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should create a role with default values", async () => {
+  it("should create a role with default values", async () => {
     const { user } = await createUser();
     await createRoleWithPermissions(user.userId, ["role:create"], {
       roleName: "Role creator",
@@ -297,8 +293,8 @@ describeEE("POST /api/v1/roles", () => {
   });
 });
 
-describeEE("PATCH /api/v1/roles", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("PATCH /api/v1/roles", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).patch("/api/v1/roles");
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -306,7 +302,7 @@ describeEE("PATCH /api/v1/roles", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE("should not have permission 'role:update'", async () => {
+  it("should not have permission 'role:update'", async () => {
     const { user } = await createUser();
     const generatedRole = await generateRole();
 
@@ -322,7 +318,7 @@ describeEE("PATCH /api/v1/roles", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE('should throw error "ROLE_NOT_FOUND"', async () => {
+  it('should throw error "ROLE_NOT_FOUND"', async () => {
     const { user } = await createUser();
 
     const response = await supertest(app)
@@ -337,7 +333,7 @@ describeEE("PATCH /api/v1/roles", () => {
     expect(response.body.code).toBe("ROLE_NOT_FOUND");
   });
 
-  itEE("should update role", async () => {
+  it("should update role", async () => {
     const { user } = await createUser();
     const role = await createRoleWithPermissions(user.userId, ["role:update"], {
       roleName: "Role update",
@@ -369,10 +365,10 @@ describeEE("PATCH /api/v1/roles", () => {
 });
 
 // TODO: implement this API first
-// describeEE("DELETE /api/v1/roles", () => {});
+// describe("DELETE /api/v1/roles", () => {});
 
-describeEE("GET /api/v1/roles/:id", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("GET /api/v1/roles/:id", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get(`/api/v1/roles/${uuid()}`);
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -380,36 +376,30 @@ describeEE("GET /api/v1/roles/:id", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed",
-    async () => {
-      const { user: authUser } = await createUser({ isVerified: true });
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed", async () => {
+    const { user: authUser } = await createUser({ isVerified: true });
 
-      const response = await supertest(app)
-        .get(`/api/v1/roles/${uuid()}`)
-        .set("Authorization", `Beare${authUser.authToken}`);
+    const response = await supertest(app)
+      .get(`/api/v1/roles/${uuid()}`)
+      .set("Authorization", `Beare${authUser.authToken}`);
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(401);
-      expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
+  });
 
-  itEE(
-    `should throw error "DECODE_URI_ERROR" with :id as "*&^(*&$%&*^&%&^%*"`,
-    async () => {
-      const response = await supertest(app).get(
-        `/api/v1/roles/*&^(*&$%&*^&%&^%*`,
-      );
+  it(`should throw error "DECODE_URI_ERROR" with :id as "*&^(*&$%&*^&%&^%*"`, async () => {
+    const response = await supertest(app).get(
+      `/api/v1/roles/*&^(*&$%&*^&%&^%*`,
+    );
 
-      expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.headers["content-type"]).toContain("application/json");
 
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe("DECODE_URI_ERROR");
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("DECODE_URI_ERROR");
+  });
 
-  itEE('should throw error "ROLE_NOT_FOUND"', async () => {
+  it('should throw error "ROLE_NOT_FOUND"', async () => {
     const { user } = await createUser();
 
     const response = await supertest(app)
@@ -421,7 +411,7 @@ describeEE("GET /api/v1/roles/:id", () => {
     expect(response.body.code).toBe("ROLE_NOT_FOUND");
   });
 
-  itEE("should not have permission 'role:read'", async () => {
+  it("should not have permission 'role:read'", async () => {
     const { user } = await createUser();
     const generatedRole = await generateRole();
 
@@ -434,7 +424,7 @@ describeEE("GET /api/v1/roles/:id", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should get role by ID and empty permissions list", async () => {
+  it("should get role by ID and empty permissions list", async () => {
     const { user } = await createUser();
     await createRoleWithPermissions(user.userId, ["role:read"], {
       roleName: "Role reader",
@@ -455,7 +445,7 @@ describeEE("GET /api/v1/roles/:id", () => {
     expect(response.body.role.permissions).toStrictEqual([]);
   });
 
-  itEE("should get role by ID with permissions", async () => {
+  it("should get role by ID with permissions", async () => {
     const { user } = await createUser();
     const permissions: Array<components["schemas"]["Permission"]> = [
       "post:read",
@@ -490,8 +480,8 @@ describeEE("GET /api/v1/roles/:id", () => {
   });
 });
 
-describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("PUT /api/v1/roles/:role_id/users/:user_id", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).put(
       `/api/v1/roles/${uuid()}/users/${uuid()}`,
     );
@@ -501,20 +491,17 @@ describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed",
-    async () => {
-      const { user: authUser } = await createUser({ isVerified: true });
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed", async () => {
+    const { user: authUser } = await createUser({ isVerified: true });
 
-      const response = await supertest(app)
-        .put(`/api/v1/roles/${uuid()}/users/${uuid()}`)
-        .set("Authorization", `Beare${authUser.authToken}`);
+    const response = await supertest(app)
+      .put(`/api/v1/roles/${uuid()}/users/${uuid()}`)
+      .set("Authorization", `Beare${authUser.authToken}`);
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(401);
-      expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
+  });
 
   [
     undefined,
@@ -530,23 +517,20 @@ describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
 
     "%20", // Just whitespace
   ].map((value) =>
-    itEE(
-      `should throw error "INVALID_ROLE_ID" for role_id value "${value}"`,
-      async () => {
-        const { user } = await createUser();
+    it(`should throw error "INVALID_ROLE_ID" for role_id value "${value}"`, async () => {
+      const { user } = await createUser();
 
-        const response = await supertest(app)
-          .put(`/api/v1/roles/${value}/users/${uuid()}`)
-          .set("Authorization", `Bearer ${user.authToken}`);
+      const response = await supertest(app)
+        .put(`/api/v1/roles/${value}/users/${uuid()}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
 
-        expect(response.headers["content-type"]).toContain("application/json");
-        expect(response.status).toBe(400);
-        expect(response.body.code).toBe("INVALID_ROLE_ID");
-      },
-    ),
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_ROLE_ID");
+    }),
   );
 
-  itEE('should throw error "ROLE_NOT_FOUND"', async () => {
+  it('should throw error "ROLE_NOT_FOUND"', async () => {
     const { user } = await createUser();
 
     const response = await supertest(app)
@@ -572,24 +556,21 @@ describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
 
     "%20", // Just whitespace
   ].map((value) =>
-    itEE(
-      `should throw error "INVALID_USER_ID" for user_id value "${value}"`,
-      async () => {
-        const { user } = await createUser();
-        const generatedRole = await generateRole();
+    it(`should throw error "INVALID_USER_ID" for user_id value "${value}"`, async () => {
+      const { user } = await createUser();
+      const generatedRole = await generateRole();
 
-        const response = await supertest(app)
-          .put(`/api/v1/roles/${generatedRole.id}/users/${value}`)
-          .set("Authorization", `Bearer ${user.authToken}`);
+      const response = await supertest(app)
+        .put(`/api/v1/roles/${generatedRole.id}/users/${value}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
 
-        expect(response.headers["content-type"]).toContain("application/json");
-        expect(response.status).toBe(400);
-        expect(response.body.code).toBe("INVALID_USER_ID");
-      },
-    ),
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_USER_ID");
+    }),
   );
 
-  itEE('should throw error "USER_NOT_FOUND"', async () => {
+  it('should throw error "USER_NOT_FOUND"', async () => {
     const { user } = await createUser();
     const generatedRole = await generateRole();
 
@@ -602,20 +583,17 @@ describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.code).toBe("USER_NOT_FOUND");
   });
 
-  itEE(
-    `should throw error "DECODE_URI_ERROR" with :userId & :roleId as "*&^(*&$%&*^&%&^%*"`,
-    async () => {
-      const response = await supertest(app).put(
-        `/api/v1/roles/*&^(*&$%&*^&%&^%*/users/*&^(*&$%&*^&%&^%*`,
-      );
+  it(`should throw error "DECODE_URI_ERROR" with :userId & :roleId as "*&^(*&$%&*^&%&^%*"`, async () => {
+    const response = await supertest(app).put(
+      `/api/v1/roles/*&^(*&$%&*^&%&^%*/users/*&^(*&$%&*^&%&^%*`,
+    );
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe("DECODE_URI_ERROR");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("DECODE_URI_ERROR");
+  });
 
-  itEE("should not have 'role:assign' permission", async () => {
+  it("should not have 'role:assign' permission", async () => {
     const { user } = await createUser();
     const generatedRole = await generateRole();
 
@@ -628,7 +606,7 @@ describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should assign role to new user", async () => {
+  it("should assign role to new user", async () => {
     const { user } = await createUser();
     await createRoleWithPermissions(user.userId, ["role:assign"], {
       roleName: "Role assigner",
@@ -647,32 +625,29 @@ describeEE("PUT /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.name).toBe(generatedRole.name);
   });
 
-  itEE(
-    "should throw error 'ROLE_USER_CONFLICT' on assigning role twice to same user",
-    async () => {
-      const { user } = await createUser();
-      await createRoleWithPermissions(user.userId, ["role:assign"], {
-        roleName: "Role assigner",
-      });
-      const generatedRole = await generateRole();
+  it("should throw error 'ROLE_USER_CONFLICT' on assigning role twice to same user", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:assign"], {
+      roleName: "Role assigner",
+    });
+    const generatedRole = await generateRole();
 
-      await supertest(app)
-        .put(`/api/v1/roles/${generatedRole.id}/users/${user.userId}`)
-        .set("Authorization", `Bearer ${user.authToken}`);
-      const response = await supertest(app)
-        .put(`/api/v1/roles/${generatedRole.id}/users/${user.userId}`)
-        .set("Authorization", `Bearer ${user.authToken}`);
+    await supertest(app)
+      .put(`/api/v1/roles/${generatedRole.id}/users/${user.userId}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
+    const response = await supertest(app)
+      .put(`/api/v1/roles/${generatedRole.id}/users/${user.userId}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(409);
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(409);
 
-      expect(response.body.success).toBe(0);
-    },
-  );
+    expect(response.body.success).toBe(0);
+  });
 });
 
-describeEE("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
-  itEE('should throw error "INVALID_AUTH_HEADER"', async () => {
+describe("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).delete(
       `/api/v1/roles/${uuid()}/users/${uuid()}`,
     );
@@ -682,20 +657,17 @@ describeEE("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  itEE(
-    "should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed",
-    async () => {
-      const { user: authUser } = await createUser({ isVerified: true });
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed", async () => {
+    const { user: authUser } = await createUser({ isVerified: true });
 
-      const response = await supertest(app)
-        .delete(`/api/v1/roles/${uuid()}/users/${uuid()}`)
-        .set("Authorization", `Beare${authUser.authToken}`);
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${uuid()}/users/${uuid()}`)
+      .set("Authorization", `Beare${authUser.authToken}`);
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(401);
-      expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
+  });
 
   [
     undefined,
@@ -711,23 +683,20 @@ describeEE("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
 
     "%20", // Just whitespace
   ].map((value) =>
-    itEE(
-      `should throw error "INVALID_ROLE_ID" for role_id value "${value}"`,
-      async () => {
-        const { user } = await createUser();
+    it(`should throw error "INVALID_ROLE_ID" for role_id value "${value}"`, async () => {
+      const { user } = await createUser();
 
-        const response = await supertest(app)
-          .delete(`/api/v1/roles/${value}/users/${uuid()}`)
-          .set("Authorization", `Bearer ${user.authToken}`);
+      const response = await supertest(app)
+        .delete(`/api/v1/roles/${value}/users/${uuid()}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
 
-        expect(response.headers["content-type"]).toContain("application/json");
-        expect(response.status).toBe(400);
-        expect(response.body.code).toBe("INVALID_ROLE_ID");
-      },
-    ),
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_ROLE_ID");
+    }),
   );
 
-  itEE('should throw error "ROLE_NOT_FOUND"', async () => {
+  it('should throw error "ROLE_NOT_FOUND"', async () => {
     const { user } = await createUser();
 
     const response = await supertest(app)
@@ -753,24 +722,21 @@ describeEE("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
 
     "%20", // Just whitespace
   ].map((value) =>
-    itEE(
-      `should throw error "INVALID_USER_ID" for user_id value "${value}"`,
-      async () => {
-        const { user } = await createUser();
-        const generatedRole = await generateRole();
+    it(`should throw error "INVALID_USER_ID" for user_id value "${value}"`, async () => {
+      const { user } = await createUser();
+      const generatedRole = await generateRole();
 
-        const response = await supertest(app)
-          .delete(`/api/v1/roles/${generatedRole.id}/users/${value}`)
-          .set("Authorization", `Bearer ${user.authToken}`);
+      const response = await supertest(app)
+        .delete(`/api/v1/roles/${generatedRole.id}/users/${value}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
 
-        expect(response.headers["content-type"]).toContain("application/json");
-        expect(response.status).toBe(400);
-        expect(response.body.code).toBe("INVALID_USER_ID");
-      },
-    ),
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_USER_ID");
+    }),
   );
 
-  itEE('should throw error "USER_NOT_FOUND"', async () => {
+  it('should throw error "USER_NOT_FOUND"', async () => {
     const { user } = await createUser();
     const generatedRole = await generateRole();
 
@@ -783,21 +749,18 @@ describeEE("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.code).toBe("USER_NOT_FOUND");
   });
 
-  itEE(
-    `should throw error "DECODE_URI_ERROR" with :userId & :roleId as "*&^(*&$%&*^&%&^%*"`,
-    async () => {
-      const response = await supertest(app).delete(
-        `/api/v1/roles/*&^(*&$%&*^&%&^%*/users/*&^(*&$%&*^&%&^%*`,
-      );
+  it(`should throw error "DECODE_URI_ERROR" with :userId & :roleId as "*&^(*&$%&*^&%&^%*"`, async () => {
+    const response = await supertest(app).delete(
+      `/api/v1/roles/*&^(*&$%&*^&%&^%*/users/*&^(*&$%&*^&%&^%*`,
+    );
 
-      expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.headers["content-type"]).toContain("application/json");
 
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe("DECODE_URI_ERROR");
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("DECODE_URI_ERROR");
+  });
 
-  itEE("should not have 'role:unassign' permission", async () => {
+  it("should not have 'role:unassign' permission", async () => {
     const { user } = await createUser();
     const generatedRole = await generateRole();
 
@@ -810,7 +773,7 @@ describeEE("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  itEE("should unassign role to new user", async () => {
+  it("should unassign role to new user", async () => {
     const { user } = await createUser();
     await createRoleWithPermissions(user.userId, ["role:unassign"], {
       roleName: "Role assigner",

@@ -5,7 +5,7 @@ import { v4 as uuid } from "uuid";
 import xss from "xss";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../src/app";
+import app from "../../utils/app";
 import * as cache from "../../../src/cache";
 import { createUser } from "../../utils/seed/user";
 import {
@@ -16,7 +16,6 @@ import {
   vote as assignVote,
 } from "../../utils/generators";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import { itEE } from "../../utils/skipEE";
 import { removeRoleFromUserId } from "../../utils/roles";
 import { createToken } from "../../../src/services/token.service";
 import logger from "../../../src/utils/logger";
@@ -85,7 +84,7 @@ describe("POST /api/v1/posts/get", () => {
     expect(response.body.posts).toHaveLength(0);
   });
 
-  describe.skip("CE: Offset pagination", () => {
+  describe("Offset pagination", () => {
     it("should not include posts with boards", async () => {
       const boardA = await generateBoard({}, true);
       const boardB = await generateBoard({}, true);
@@ -157,7 +156,7 @@ describe("POST /api/v1/posts/get", () => {
       "*&^(*&$%&*^&%&^%*",
     ];
 
-    itEE.each(zeroSearchResultsArr)(
+    it.each(zeroSearchResultsArr)(
       `should return 0 search results for '%s' posts`,
       async (name) => {
         const response = await supertest(app)
@@ -187,7 +186,7 @@ describe("POST /api/v1/posts/get", () => {
       { title: "Mixed Case Search", searchTerm: "mIxEd cAsE" },
     ];
 
-    itEE.each(searchCases)(
+    it.each(searchCases)(
       "should find post named $title when searching for $searchTerm",
       async ({ title, searchTerm }) => {
         const unique = faker.string.alphanumeric(10);
@@ -941,8 +940,9 @@ describe("DELETE /api/v1/posts", () => {
 
 // Get post by slug
 describe("POST /api/v1/posts/slug", () => {
-  ["dolores-ipsa-mKTAvagnq3xaZYaag2pU", uuid(), undefined, null].map((value) =>
-    it(`should throw error "POST_NOT_FOUND" for "${value}" value`, async () => {
+  it.each(["dolores-ipsa-mKTAvagnq3xaZYaag2pU", uuid(), undefined, null])(
+    `should throw error "POST_NOT_FOUND" for "%s" value`,
+    async (value) => {
       const response = await supertest(app).post("/api/v1/posts/slug").send({
         slug: value,
         // only slug is required to get a post
@@ -952,20 +952,16 @@ describe("POST /api/v1/posts/slug", () => {
       expect(response.headers["content-type"]).toContain("application/json");
       expect(response.status).toBe(404);
       expect(response.body.code).toBe("POST_NOT_FOUND");
-    }),
+    },
   );
 
   it("should get post with matching slug", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: authUser } = await createUser({
       isVerified: true,
     });
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -981,21 +977,15 @@ describe("POST /api/v1/posts/slug", () => {
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(200);
     expect(body.slug).toBe(post.slug);
-    expect(body.board.boardId).toBe(board.boardId);
-    expect(body.roadmap.id).toBe(roadmap.id);
     expect(body.author.userId).toBe(authUser.userId);
   });
 
   it("should get posts with authToken have 'viewerVote' property", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user } = await createUser({ isVerified: true });
 
     const p1 = await generatePost(
       {
         userId: user.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -1018,15 +1008,11 @@ describe("POST /api/v1/posts/slug", () => {
   });
 
   it("should get posts without authToken not have 'viewerVote' property", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user } = await createUser({ isVerified: true });
 
     const p1 = await generatePost(
       {
         userId: user.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -1045,15 +1031,11 @@ describe("POST /api/v1/posts/slug", () => {
   });
 
   it("should ignore a token carrying a 'type' claim", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user } = await createUser({ isVerified: true });
 
     const p1 = await generatePost(
       {
         userId: user.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -1079,15 +1061,11 @@ describe("POST /api/v1/posts/slug", () => {
   });
 
   it("should not look up a user for a valid token without 'userId'", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user } = await createUser({ isVerified: true });
 
     const p1 = await generatePost(
       {
         userId: user.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
