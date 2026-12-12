@@ -7,7 +7,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.66.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.5",
     "dotenv": "^17.4.2"
   },
   "dependencies": {
