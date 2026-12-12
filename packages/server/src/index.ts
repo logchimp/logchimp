@@ -1,7 +1,6 @@
 const startTime = Date.now();
 
-import app from "./app";
-import { ready as routesReady } from "./routes/v1";
+import { createApp } from "./app";
 
 import { createWorkerClient } from "./worker/client";
 import Queues from "./worker/tasks";
@@ -17,8 +16,31 @@ const config = configManager.getConfig();
 const port = config.serverPort || 8000;
 const host = config.serverHost || "0.0.0.0";
 
+async function createAppForLicense() {
+  if (!config.licenseKey) {
+    return createApp("ce");
+  }
+
+  try {
+    const app = await createApp("ee");
+    logger.info("✓ Enterprise features loaded");
+    return app;
+  } catch (error) {
+    logger.error({
+      code: "EE_LOAD_FAILED",
+      message: `Failed to load enterprise features: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+    });
+    logger.info("Running in open source mode (EE features not available)");
+    logger.info(
+      "Upgrade to higher plan to access boards, roadmaps, and roles features.",
+    );
+    logger.info("Go to -> https://logchimp.app");
+    return createApp("ce");
+  }
+}
+
 (async () => {
-  await routesReady;
+  const app = await createAppForLicense();
 
   // Run background worker
   const connection = await createWorkerClient();
