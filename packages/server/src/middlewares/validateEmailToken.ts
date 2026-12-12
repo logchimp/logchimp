@@ -39,6 +39,7 @@ export async function validateEmailToken(
         token
           ? undefined
           : {
+              field: "token",
               message: error.api.emailVerify.tokenMissing,
               code: "MISSING_TOKEN",
             },

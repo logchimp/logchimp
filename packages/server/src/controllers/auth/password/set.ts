@@ -32,6 +32,7 @@ export async function set(
         password
           ? undefined
           : {
+              field: "password",
               message: error.api.authentication.noPasswordProvided,
               code: "PASSWORD_MISSING",
             },

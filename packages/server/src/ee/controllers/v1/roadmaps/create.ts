@@ -53,6 +53,7 @@ export async function create(
       message: "Invalid body parameters",
       errors: [
         {
+          field: "name",
           message: error.api.roadmaps.nameTooLong,
           code: "ROADMAP_NAME_TOO_LONG",
         },
