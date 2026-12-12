@@ -125,7 +125,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build ${{ env.SERVICE_NAME }} Community Docker Image
+      - name: Build ${{ env.SERVICE_NAME }} Docker Image
         shell: bash
         run: |
           # change 'api' to 'server'
