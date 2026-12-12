@@ -3,15 +3,15 @@ import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../src/app";
-import database from "../../../src/database";
+import app from "../../../../src/app";
+import database from "../../../../src/database";
 import {
   board as generateBoards,
   type BoardInsertRecord,
-} from "../../utils/generators";
-import { createUser } from "../../utils/seed/user";
-import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import { describeEE, itEE } from "../../utils/skipEE";
+} from "../../../utils/generators";
+import { createUser } from "../../../utils/seed/user";
+import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
+import { describeEE, itEE } from "../../../utils/skipEE";
 
 // Get all boards
 describeEE("GET /api/v1/boards", () => {
