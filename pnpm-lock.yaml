@@ -41,7 +41,7 @@ importers:
     dependencies:
       '@maizzle/framework':
         specifier: latest
-        version: 6.4.1(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.46)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.46(typescript@6.0.3))
+        version: 6.4.2(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.46)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.46(typescript@6.0.3))
       '@maizzle/tailwindcss':
         specifier: ^1.5.6
         version: 1.5.6
@@ -77,8 +77,8 @@ importers:
   packages/server:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.4
-        version: 0.2.4
+        specifier: ^0.2.5
+        version: 0.2.5
       '@valkey/valkey-glide':
         specifier: ^2.6.0
         version: 2.6.0
@@ -219,8 +219,8 @@ importers:
   packages/theme:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.4
-        version: 0.2.4
+        specifier: ^0.2.5
+        version: 0.2.5
       '@phosphor-icons/vue':
         specifier: ^2.2.1
         version: 2.2.1(vue@3.5.46(typescript@5.9.3))
@@ -775,13 +775,16 @@ packages:
   '@logchimp/api-ts-types@0.2.4':
     resolution: {integrity: sha512-zUHoGd6pPDaUBu7AC6IQFpNH8q0i+uHZD1a3wn57BAF4+TowKW1HDHXH3XG6XYHwPEp7JuQlBfAeNlUMRB0+JA==}
 
+  '@logchimp/api-ts-types@0.2.5':
+    resolution: {integrity: sha512-jnG4SOoM9qOFfvcTis+fZmiNBfSGujNg8qF03rpgaSgI9QdC6U6vkcO/lnJ+bXZ0xJwIDKOgYf+xWqNIEPgLWw==}
+
   '@lucide/vue@1.73.0':
     resolution: {integrity: sha512-QVVRSgu2rqRX3NAUktT9venW0Bvtr03aCZjhFRLwnV3uqLyR7KCTOx5mMlukhw0aiyjC3D6w2b+fmy4MeM5R3Q==}
     peerDependencies:
       vue: '>=3.0.1'
 
-  '@maizzle/framework@6.4.1':
-    resolution: {integrity: sha512-wXKih46JiBWp/oAWrk0MGGUTa+m3T1qWb0rx9+jzFlL02Fg3eaT0pDLUMEVlumocFDXhardFSgaqxVc+wDnuRw==}
+  '@maizzle/framework@6.4.2':
+    resolution: {integrity: sha512-dBr95sWLu5hqyHP7yjX30Zm51cKvXOjqbvZ7/RkS3oRwH5LZX0A/gaiGFkxq+H+inoQwatkK7P69kpET2IQG3w==}
     hasBin: true
     peerDependencies:
       shiki: ^1 || ^2 || ^3 || ^4
@@ -2333,10 +2336,6 @@ packages:
   decimal.js@10.6.0:
     resolution: {integrity: sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg==}
 
-  decode-uri-component@0.5.1:
-    resolution: {integrity: sha512-vWHQkXgg2cE3BB4rR0c+PYw9BCQzLoNIRMI7AunIkZst74tw/vpPp7VLoYtsR/cy1f55g3XDWUslfeCZjiZJyA==}
-    engines: {node: '>=14.16'}
-
   deep-is@0.1.4:
     resolution: {integrity: sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==}
 
@@ -2693,9 +2692,9 @@ packages:
     resolution: {integrity: sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==}
     engines: {node: '>=8'}
 
-  filter-obj@5.1.0:
-    resolution: {integrity: sha512-qWeTREPoT7I0bifpPUXtxkZJ1XJzxWtfoWWkdVGqa+eCr3SHW/Ocp89o8vLvbUuQnadybJpjOKu4V+RwO6sGng==}
-    engines: {node: '>=14.16'}
+  filter-obj@6.1.0:
+    resolution: {integrity: sha512-xdMtCAODmPloU9qtmPcdBV9Kd27NtMse+4ayThxqIHUES5Z2S6bGpap5PpdmNM56ub7y3i1eyr+vJJIIgWGKmA==}
+    engines: {node: '>=18'}
 
   finalhandler@1.3.2:
     resolution: {integrity: sha512-aA4RyPcd3badbdABGDuTXCMTtOneUCAYH/gxoYRTZlIJdF0YPWuGqiAsIrhNnnqdXGswYk6dGujem4w80UJFhg==}
@@ -3779,9 +3778,9 @@ packages:
   quansync@0.2.11:
     resolution: {integrity: sha512-AifT7QEbW9Nri4tAwR5M/uzpBuqfZf+zwaEM/QkzEjj7NBuFD2rBuy0K3dE+8wltbezDV7JMA0WfnCPYRSYbXA==}
 
-  query-string@9.5.1:
-    resolution: {integrity: sha512-/zO3RwuRCMTIcEgq6YMv4OrtEE1XzBG7w5N6zc6ydYnkWYOWsnLI/5894hYEzfESfMOT4cHCsRTIdxsSl1KjGg==}
-    engines: {node: '>=18'}
+  query-string@10.0.1:
+    resolution: {integrity: sha512-DomU7H6OZqUL42OM7JgUAqeO6Mti6RkjukP0i2Q0Zq9n34QQoNiL+Whpzm/s3GXfCBkuXTFlvzczWMvhbeSdpw==}
+    engines: {node: '>=22'}
 
   querystringify@2.2.0:
     resolution: {integrity: sha512-FIqgj2EUvTa7R50u0rGsyTftzjYmv/a3hO345bZNrqabNqjtgiDMgmo4mkUjd+nzU5oF3dClKqFIPUKybUyqoQ==}
@@ -4005,9 +4004,9 @@ packages:
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
 
-  split-on-first@3.0.0:
-    resolution: {integrity: sha512-qxQJTx2ryR0Dw0ITYyekNQWpz6f8dGd7vffGNflQQ3Iqj9NJ6qiZ7ELpZsJ/QBhIVAiDfXdag3+Gp8RvWa62AA==}
-    engines: {node: '>=12'}
+  split-on-first@4.0.0:
+    resolution: {integrity: sha512-pyrgNqiEBHA9KlEtg9quYGagtrlTyukL3ryQ+RmjRn9SYmcNQmfa+sWIsI+hlcL4WrmFdrt7IfM6o8ktBAooDQ==}
+    engines: {node: '>=20'}
 
   split2@4.2.0:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
@@ -5069,6 +5068,8 @@ snapshots:
 
   '@logchimp/api-ts-types@0.2.4': {}
 
+  '@logchimp/api-ts-types@0.2.5': {}
+
   '@lucide/vue@1.73.0(vue@3.5.46(typescript@5.9.3))':
     dependencies:
       vue: 3.5.46(typescript@5.9.3)
@@ -5077,7 +5078,7 @@ snapshots:
     dependencies:
       vue: 3.5.46(typescript@6.0.3)
 
-  '@maizzle/framework@6.4.1(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.46)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.46(typescript@6.0.3))':
+  '@maizzle/framework@6.4.2(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.46)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       '@lucide/vue': 1.73.0(vue@3.5.46(typescript@6.0.3))
       '@maizzle/tailwindcss': 1.5.6
@@ -5111,7 +5112,7 @@ snapshots:
       postcss-safe-parser: 7.1.0(postcss@8.5.32)
       postcss-sort-media-queries: 6.7.1(postcss@8.5.32)
       postcss-value-parser: 4.2.0
-      query-string: 9.5.1
+      query-string: 10.0.1
       reka-ui: 2.11.0(vue@3.5.46(typescript@6.0.3))
       shiki: 4.6.0
       string-strip-html: 13.7.8
@@ -6721,8 +6722,6 @@ snapshots:
 
   decimal.js@10.6.0: {}
 
-  decode-uri-component@0.5.1: {}
-
   deep-is@0.1.4: {}
 
   deepmerge@4.3.1: {}
@@ -7139,7 +7138,7 @@ snapshots:
     dependencies:
       to-regex-range: 5.0.1
 
-  filter-obj@5.1.0: {}
+  filter-obj@6.1.0: {}
 
   finalhandler@1.3.2(supports-color@5.5.0):
     dependencies:
@@ -8252,11 +8251,10 @@ snapshots:
 
   quansync@0.2.11: {}
 
-  query-string@9.5.1:
+  query-string@10.0.1:
     dependencies:
-      decode-uri-component: 0.5.1
-      filter-obj: 5.1.0
-      split-on-first: 3.0.0
+      filter-obj: 6.1.0
+      split-on-first: 4.0.0
 
   querystringify@2.2.0: {}
 
@@ -8560,7 +8558,7 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
-  split-on-first@3.0.0: {}
+  split-on-first@4.0.0: {}
 
   split2@4.2.0: {}
 
