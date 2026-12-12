@@ -8,6 +8,22 @@ import { SettingsEE } from "../modules/settings";
 
 const settingsEEStore = new SettingsEE();
 
+function isWellFormedLicenseResponse(
+  response: unknown,
+): response is components["schemas"]["CheckLicenseControllerResponseBody"] {
+  if (typeof response !== "object" || response === null) {
+    return false;
+  }
+
+  const licenseResponse = response as Record<string, unknown>;
+  return (
+    typeof licenseResponse.status === "string" &&
+    licenseResponse.status.length > 0 &&
+    typeof licenseResponse.hierarchy === "number" &&
+    Number.isFinite(licenseResponse.hierarchy)
+  );
+}
+
 export const useSettingsEEStore = defineStore("settingsEE", () => {
   const loading = ref<boolean>(true);
   const license = reactive<
@@ -17,27 +33,35 @@ export const useSettingsEEStore = defineStore("settingsEE", () => {
     hierarchy: 0,
   });
   const hasValidLicense = ref<boolean>(false);
+  const licenseCheckUnavailable = ref<boolean>(false);
 
   const getLicenseInfo = useThrottleFn(async () => {
+    loading.value = true;
+    hasValidLicense.value = false;
+    licenseCheckUnavailable.value = false;
+    Object.assign(license, {
+      status: "",
+      hierarchy: 0,
+    });
+
     try {
-      loading.value = true;
       const response = await settingsEEStore.checkLicense();
 
-      if ("status" in response) {
-        hasValidLicense.value = response.status === "active";
-        Object.assign(license, {
-          status: response.status,
-          hierarchy: response.hierarchy ?? 0,
-        });
+      if (!isWellFormedLicenseResponse(response)) {
+        licenseCheckUnavailable.value = true;
+        return;
       }
-    } catch (error) {
-      const err = error as AxiosError<
-        components["schemas"]["GenericAPIErrorResponseBody"]
-      >;
 
-      const isInvalid =
-        err.response?.data?.code === "LICENSE_VALIDATION_FAILED";
-      hasValidLicense.value = !isInvalid;
+      hasValidLicense.value = response.status === "active";
+      Object.assign(license, response);
+    } catch (error) {
+      const err = error as
+        | AxiosError<components["schemas"]["GenericAPIErrorResponseBody"]>
+        | null
+        | undefined;
+
+      licenseCheckUnavailable.value =
+        err?.response?.data?.code !== "LICENSE_VALIDATION_FAILED";
     } finally {
       loading.value = false;
     }
@@ -50,5 +74,6 @@ export const useSettingsEEStore = defineStore("settingsEE", () => {
 
     loading,
     hasValidLicense,
+    licenseCheckUnavailable,
   };
 });
