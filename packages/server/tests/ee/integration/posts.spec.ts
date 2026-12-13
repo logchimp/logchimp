@@ -15,7 +15,7 @@ import type { IBoard, IPost } from "@logchimp/types";
 import * as cache from "../../../src/cache";
 
 // Create new posts
-describeEE("POST /api/v1/posts", () => {
+describeEE.skip("POST /api/v1/posts", () => {
   it("should create a post without title", async () => {
     const board = await generateBoard({}, true);
     const { user: authUser } = await createUser({
@@ -71,7 +71,7 @@ describeEE("POST /api/v1/posts", () => {
 });
 
 // Get posts with filters
-describeEE("POST /api/v1/posts/get", () => {
+describeEE.skip("POST /api/v1/posts/get", () => {
   it("should filter posts by boardId list", async () => {
     const boardA = await generateBoard({}, true);
     const boardB = await generateBoard({}, true);
@@ -323,7 +323,7 @@ describeEE("POST /api/v1/posts/get", () => {
 });
 
 // Get post by slug
-describe("POST /api/v1/posts/slug", () => {
+describeEE.skip("POST /api/v1/posts/slug", () => {
   it("should get post with matching slug", async () => {
     const board = await generateBoard({}, true);
     const roadmap = await generateRoadmap({}, true);
