@@ -48,7 +48,7 @@ describe("App alert portal", () => {
     document.body.innerHTML = "";
   });
 
-  it("does not render the alert container when there are no alerts", () => {
+  it("keeps an empty persistent live region in document.body when there are no alerts", () => {
     const wrapper = mount(App, {
       global: {
         stubs: {
@@ -57,9 +57,12 @@ describe("App alert portal", () => {
       },
     });
 
-    expect(
-      document.body.querySelector('[aria-label="Notifications"]'),
-    ).toBeNull();
+    const region = document.body.querySelector('[aria-label="Notifications"]');
+    expect(region).not.toBeNull();
+    expect(region?.getAttribute("role")).toBe("status");
+    expect(region?.getAttribute("aria-live")).toBe("polite");
+    expect(region?.className).toContain("pointer-events-none");
+    expect(region?.children.length).toBe(0);
     wrapper.unmount();
   });
 
@@ -110,7 +113,7 @@ describe("App alert portal", () => {
     expect(appRoot.contains(alertRegion)).toBe(false);
     expect(alertRegion?.parentElement).toBe(document.body);
     expect(alertRegion?.textContent).toContain("Action failed");
-    expect(alertRegion?.getAttribute("role")).toBe("region");
+    expect(alertRegion?.getAttribute("role")).toBe("status");
     expect(alertRegion?.getAttribute("aria-live")).toBe("polite");
     expect(alertRegion?.className).toContain("z-[100]");
     expect(alertRegion?.className).toContain("pointer-events-auto");

@@ -1,11 +1,13 @@
 <template>
   <Teleport to="body">
     <div
-      v-if="getAlerts.length"
-      role="region"
+      role="status"
       aria-live="polite"
       aria-label="Notifications"
-      class="fixed bottom-6 right-6 z-[100] space-y-3 pointer-events-auto"
+      :class="[
+        'fixed bottom-6 right-6 z-[100] space-y-3',
+        getAlerts.length ? 'pointer-events-auto' : 'pointer-events-none',
+      ]"
     >
       <Alert
         v-for="(alert, index) in getAlerts"
