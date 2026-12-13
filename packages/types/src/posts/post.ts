@@ -9,9 +9,9 @@ import type {
 } from "../common";
 
 export interface IPost extends IPostInfo {
-  board: IBoard | null;
+  board?: IBoard | null;
   author: IPublicUserInfo;
-  roadmap: IRoadmap | null;
+  roadmap?: IRoadmap | null;
   voters: IPostVote;
 }
 
@@ -29,11 +29,14 @@ interface IPostInfo {
 }
 
 export interface IFilterPostRequestBody {
-  boardId: string[];
-  roadmapId?: string;
   page: string;
   limit?: string;
   created: ApiSortType;
+}
+
+export interface IFilterPostEERequestBody extends IFilterPostRequestBody {
+  boardId: string[];
+  roadmapId?: string;
 }
 
 export interface IFilterPostResponseBody {

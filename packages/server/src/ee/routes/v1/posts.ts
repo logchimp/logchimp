@@ -22,7 +22,7 @@ import { commentExists } from "../../middleware/commentExists";
 
 const router = express.Router();
 
-router.post("/posts/get", authOptional, post.filterPost);
+router.post("/posts/get", authOptional, eePost.posts.filterPost);
 router.post("/posts/slug", authOptional, postExists, post.postBySlug);
 
 router.post("/posts", authRequired, post.create);
