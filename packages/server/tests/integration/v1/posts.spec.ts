@@ -904,6 +904,7 @@ describe("POST /api/v1/posts", () => {
       isVerified: true,
     });
 
+    // Create dummy role, otherwise 0 permissions will throw ACCESS_DENIED
     await createRoleWithPermissions(authUser.userId, ["role:unassign"], {
       roleName: "Role destroyer",
     });
