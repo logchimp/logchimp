@@ -14,6 +14,7 @@ import {
   vote as assignVote,
 } from "../../utils/generators";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
+import { removeRoleFromUserId } from "../../utils/roles";
 
 /**
  * Malicious/HTML-injection payloads used to verify that the post `title` and
@@ -317,6 +318,11 @@ describe("POST /api/v1/posts", () => {
   it("should throw error not having 'post:create' permission", async () => {
     const { user: authUser } = await createUser({
       isVerified: true,
+    });
+
+    await removeRoleFromUserId(authUser.userId, {
+      name: "@everyone",
+      isSystem: true,
     });
 
     const response = await supertest(app)
