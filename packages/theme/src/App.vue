@@ -1,15 +1,23 @@
 <template>
-  <div class="fixed bottom-6 right-6 z-10 space-y-3">
-    <Alert
-      v-for="(alert, index) in getAlerts"
-      :key="alert.time"
-      :title="alert.title"
-      :type="alert.type"
-      :timeout="alert.timeout"
-      :is-toast="true"
-      @remove="removeAlert(index)"
-    />
-  </div>
+  <Teleport to="body">
+    <div
+      v-if="getAlerts.length"
+      role="region"
+      aria-live="polite"
+      aria-label="Notifications"
+      class="fixed bottom-6 right-6 z-[100] space-y-3 pointer-events-auto"
+    >
+      <Alert
+        v-for="(alert, index) in getAlerts"
+        :key="alert.time"
+        :title="alert.title"
+        :type="alert.type"
+        :timeout="alert.timeout"
+        :is-toast="true"
+        @remove="removeAlert(index)"
+      />
+    </div>
+  </Teleport>
   <router-view />
 </template>
 
