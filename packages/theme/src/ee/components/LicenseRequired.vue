@@ -10,7 +10,8 @@ import { DEFAULT_LOGCHIMP_PILOT_URL, IS_DEV } from "../../constants";
 import LocalLicenseAlert from "./license/LocalLicenseAlert.vue";
 
 const settingsEEStore = useSettingsEEStore();
-const { hasValidLicense, loading } = storeToRefs(settingsEEStore);
+const { hasValidLicense, loading, licenseCheckUnavailable } =
+  storeToRefs(settingsEEStore);
 
 onMounted(() => {
   if (IS_DEV && !hasValidLicense.value) {
@@ -32,6 +33,12 @@ onMounted(() => {
     </div>
   </div>
   <slot v-else-if="hasValidLicense" />
+  <EmptyScreen
+    v-else-if="licenseCheckUnavailable"
+    :icon="KeyIcon"
+    title="Unable to verify license"
+    description="License verification is temporarily unavailable. Please try again later."
+  />
   <div v-else-if="IS_DEV">
     <LocalLicenseAlert class="mb-4" />
     <slot />
