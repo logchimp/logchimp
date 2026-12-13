@@ -209,24 +209,30 @@ describe("POST /api/v1/posts/get", () => {
       true,
     );
 
-    const asc = await supertest(app).post("/api/v1/posts/get").send({
-      created: "ASC",
-      limit: 10,
-      page: 1,
-      userId: "",
-    });
+    async function listPostSlugs(created: "ASC" | "DESC") {
+      const slugs: string[] = [];
 
-    expect(asc.headers["content-type"]).toContain("application/json");
-    expect(asc.status).toBe(200);
+      for (let page = 1; ; page++) {
+        const res = await supertest(app)
+          .post("/api/v1/posts/get")
+          .send({ created, limit: 10, page, userId: "" });
 
-    const ascSlugs = asc.body.posts.map((p: IPost) => p.slug);
-    // In ASC, the earliest created should appear before later ones
-    const idxA = ascSlugs.indexOf(post1.slug);
-    const idxB = ascSlugs.indexOf(post2.slug);
-    const idxC = ascSlugs.indexOf(post3.slug);
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(200);
 
-    expect(idxA).toBeLessThan(idxB);
-    expect(idxB).toBeLessThan(idxC);
+        const batch = res.body.posts as IPost[];
+        slugs.push(...batch.map((p) => p.slug));
+        if (batch.length < 10) return slugs;
+      }
+    }
+
+    const ascSlugs = await listPostSlugs("ASC");
+    for (const post of [post1, post2, post3]) {
+      expect(ascSlugs).toContain(post.slug);
+    }
+    const idx = [post1, post2, post3].map((p) => ascSlugs.indexOf(p.slug));
+    expect(idx[0]).toBeLessThan(idx[1]);
+    expect(idx[1]).toBeLessThan(idx[2]);
   });
 
   it("should get posts with authToken have 'viewerVote' property", async () => {
