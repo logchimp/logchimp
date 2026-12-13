@@ -34,7 +34,10 @@ import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
 import type { FilterPostResponseBody } from "../../../../controllers/post/filterPost";
 import * as v from "valibot";
-import { updatePostEERequestBodySchema } from "./schema";
+import {
+  createPostEERequestBodySchema,
+  updatePostEERequestBodySchema,
+} from "./schema";
 
 export async function filterPost(
   req: Request<unknown, unknown, IFilterPostRequestBody>,
@@ -177,6 +180,8 @@ type CreatePostResponseBody =
   | IApiErrorResponse
   | IApiValidationErrorResponse;
 
+const createPostSchemaBodyErrorMap = {};
+
 export async function create(
   req: Request<unknown, unknown, ICreatePostRequestBody>,
   res: Response<CreatePostResponseBody>,
@@ -186,11 +191,24 @@ export async function create(
   // @ts-expect-error
   const permissions = req.user.permissions as TPermission[];
 
-  const rawTitle = String(req.body.title || "").trim();
-  let title = xss(rawTitle) || "new post";
-  let contentMarkdown =
-    xss(String(req.body.contentMarkdown || "").trim()) || null;
-  const boardId = validUUID(req.body.boardId);
+  const body = v.safeParse(createPostEERequestBodySchema, req.body);
+  if (!body.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: "Invalid body parameters",
+      errors: body.issues.map((issue) => ({
+        ...issue,
+        message: createPostSchemaBodyErrorMap[issue.message]
+          ? createPostSchemaBodyErrorMap[issue.message]
+          : undefined,
+        code: issue.message,
+      })),
+    });
+    return;
+  }
+
+  let title = body.output.title;
+  let contentMarkdown = body.output.contentMarkdown;
 
   if (title.length > POST_TITLE_MAX_LENGTH) {
     const exceedingText = title.slice(POST_TITLE_MAX_LENGTH - 3);
@@ -226,7 +244,7 @@ export async function create(
         slugId,
         contentMarkdown,
         userId,
-        boardId,
+        boardId: body.output.boardId,
       })
       .into("posts")
       .returning("*");
