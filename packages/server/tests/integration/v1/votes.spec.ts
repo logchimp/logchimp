@@ -26,13 +26,6 @@ describe("POST /api/v1/votes", () => {
     const { user } = await createUser({
       isVerified: true,
     });
-
-    // set "role:unassign" permission to user
-    await createRoleWithPermissions(user.userId, ["role:unassign"], {
-      roleName: "Role destroyer",
-    });
-
-    // remove '@everyone' role from user
     await removeRoleFromUserId(user.userId, {
       name: "@everyone",
       isSystem: true,
@@ -158,13 +151,6 @@ describe("DELETE /api/v1/votes", () => {
     const { user } = await createUser({
       isVerified: true,
     });
-
-    // set "role:unassign" permission to user
-    await createRoleWithPermissions(user.userId, ["role:unassign"], {
-      roleName: "Role destroyer",
-    });
-
-    // remove '@everyone' role from user
     await removeRoleFromUserId(user.userId, {
       name: "@everyone",
       isSystem: true,

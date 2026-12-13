@@ -903,10 +903,6 @@ describe("POST /api/v1/posts", () => {
     const { user: authUser } = await createUser({
       isVerified: true,
     });
-
-    await createRoleWithPermissions(authUser.userId, ["role:unassign"], {
-      roleName: "Role destroyer",
-    });
     await removeRoleFromUserId(authUser.userId, {
       name: "@everyone",
       isSystem: true,
