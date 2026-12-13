@@ -5,12 +5,12 @@ import type {
   IRoadmapPrivate,
 } from "@logchimp/types";
 
-import database from "../database";
+import database from "../../database";
 
 // utils
-import { validUUID } from "../helpers";
-import error from "../errorResponse.json";
-import logger from "../utils/logger";
+import { validUUID } from "../../helpers";
+import error from "../../errorResponse.json";
+import logger from "../../utils/logger";
 
 type RequestParams = Partial<IGetRoadmapByUrlRequestParam>;
 
