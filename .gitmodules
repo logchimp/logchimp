@@ -4,3 +4,6 @@
 [submodule ".agent"]
 	path = .agent
 	url = git@github.com:logchimp/logchimp-agent.git
+[submodule ".decisions"]
+	path = .decisions
+	url = git@github.com:logchimp/logchimp-decisions.git
