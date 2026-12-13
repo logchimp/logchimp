@@ -1,5 +1,4 @@
 // update post
-// post by slug
 
 import type { Request, Response } from "express";
 import {
@@ -7,8 +6,10 @@ import {
   type IApiValidationErrorResponse,
   type ICreatePostRequestBody,
   type ICreatePostResponseBody,
-  IFilterPostEERequestBody,
-  IPost,
+  type IFilterPostEERequestBody,
+  type IGetPostBySlugRequestBody,
+  type IGetPostBySlugResponseBody,
+  type IPost,
   type TPermission,
 } from "@logchimp/types";
 import xss from "xss";
@@ -240,6 +241,70 @@ export async function create(
 
     res.status(201).send({
       post,
+    });
+  } catch (err) {
+    logger.log({
+      level: "error",
+      message: err,
+    });
+
+    res.status(500).send({
+      message: error.general.serverError,
+      code: "SERVER_ERROR",
+    });
+  }
+}
+
+type PostBySlugResponseBody = IGetPostBySlugResponseBody | IApiErrorResponse;
+
+export async function postBySlug(
+  req: Request<unknown, unknown, IGetPostBySlugRequestBody>,
+  res: Response<PostBySlugResponseBody>,
+) {
+  // @ts-expect-error
+  const post = req.post;
+  // @ts-expect-error
+  const userId: string | undefined = req.user?.userId;
+
+  try {
+    const author = await database
+      .select("userId", "name", "username", "avatar")
+      .from("users")
+      .where({
+        userId: post.userId,
+      })
+      .first();
+
+    const voters = await getVotes(post.postId, userId);
+
+    const board = await database
+      .select("boardId", "name", "url", "color", "createdAt")
+      .from("boards")
+      .where({
+        boardId: post.boardId,
+      })
+      .first();
+
+    const roadmap = await database
+      .select("id", "name", "url", "color")
+      .from("roadmaps")
+      .where({
+        id: post.roadmap_id,
+      })
+      .first();
+
+    post.boardId = undefined;
+    post.userId = undefined;
+    post.roadmap_id = undefined;
+
+    res.status(200).send({
+      post: {
+        board,
+        author,
+        roadmap,
+        ...post,
+        voters,
+      },
     });
   } catch (err) {
     logger.log({
