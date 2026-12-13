@@ -13,7 +13,7 @@ import { POST_TITLE_MAX_LENGTH } from "../../constants";
 import database from "../../database";
 
 // utils
-import { generateNanoID as nanoid, validUUID } from "../../helpers";
+import { generateNanoID as nanoid } from "../../helpers";
 import logger from "../../utils/logger";
 
 import error from "../../errorResponse.json";

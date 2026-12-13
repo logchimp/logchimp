@@ -1,18 +1,16 @@
-// update post
-
 import type { Request, Response } from "express";
-import {
-  type IApiErrorResponse,
-  type IApiValidationErrorResponse,
-  type ICreatePostRequestBody,
-  type ICreatePostResponseBody,
-  type IFilterPostEERequestBody,
-  type IGetPostBySlugRequestBody,
-  type IGetPostBySlugResponseBody,
-  type IPost,
-  type IUpdatePostRequestBody,
-  type TPermission,
-  type TUpdatePostResponseBody,
+import type {
+  IApiErrorResponse,
+  IApiValidationErrorResponse,
+  ICreatePostRequestBody,
+  ICreatePostResponseBody,
+  IFilterPostRequestBody,
+  IGetPostBySlugRequestBody,
+  IGetPostBySlugResponseBody,
+  IPost,
+  IUpdatePostRequestBody,
+  TPermission,
+  TUpdatePostResponseBody,
 } from "@logchimp/types";
 import xss from "xss";
 import { v4 as uuidv4 } from "uuid";
@@ -34,12 +32,12 @@ import database from "../../../../database";
 import { getUserPublicInfo } from "../../../../services/users/getUsers";
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
-import { FilterPostResponseBody } from "../../../../controllers/post/filterPost";
+import type { FilterPostResponseBody } from "../../../../controllers/post/filterPost";
 import * as v from "valibot";
 import { updatePostEERequestBodySchema } from "./schema";
 
 export async function filterPost(
-  req: Request<unknown, unknown, IFilterPostEERequestBody>,
+  req: Request<unknown, unknown, IFilterPostRequestBody>,
   res: Response<FilterPostResponseBody>,
 ) {
   const boardId = validUUIDs(req.body.boardId || []);

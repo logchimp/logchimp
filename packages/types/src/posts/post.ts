@@ -29,14 +29,11 @@ interface IPostInfo {
 }
 
 export interface IFilterPostRequestBody {
+  boardId?: string[];
+  roadmapId?: string;
   page: string;
   limit?: string;
   created: ApiSortType;
-}
-
-export interface IFilterPostEERequestBody extends IFilterPostRequestBody {
-  boardId: string[];
-  roadmapId?: string;
 }
 
 export interface IFilterPostResponseBody {
@@ -68,8 +65,8 @@ export interface ICreatePostResponseBody {
     userId: string;
     createdAt: string;
     updatedAt: string;
-    boardId: string;
-    roadmap_id: string;
+    boardId?: string;
+    roadmap_id?: string;
   };
 }
 
