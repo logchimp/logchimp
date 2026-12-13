@@ -45,6 +45,15 @@ router.patch(
   }),
 );
 
+router.delete<{ role_id: string }>(
+  "/roles/:role_id",
+  authRequired,
+  roleExists,
+  withLicenseGuard(roles.deleteRole, {
+    requiredPlan: ["enterprise"],
+  }),
+);
+
 router.put<operations["assignRoleToUser"]["parameters"]["path"]>(
   "/roles/:role_id/users/:user_id",
   authRequired,
