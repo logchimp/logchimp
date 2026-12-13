@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import type { components } from "@logchimp/api-ts-types";
-import database from "../../../../database";
+
+// services
+import { RoleIdService } from "../../../services/roles/roles.service";
 
 // utils
 import logger from "../../../../utils/logger";
@@ -35,23 +37,10 @@ export async function deleteRole(
     return;
   }
 
+  const roleIdService = new RoleIdService(role_id);
+
   try {
-    await database.transaction(async (trx) => {
-      // unassign all permissions from the role
-      await trx.delete().from("permissions_roles").where({
-        role_id,
-      });
-
-      // unassign all users from the role
-      await trx.delete().from("roles_users").where({
-        role_id,
-      });
-
-      // delete the role itself
-      await trx.delete().from("roles").where({
-        id: role_id,
-      });
-    });
+    await roleIdService.deleteRole();
 
     res.sendStatus(204);
   } catch (err) {

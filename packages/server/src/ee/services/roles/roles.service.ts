@@ -244,4 +244,24 @@ export class RoleIdService {
       })
       .first();
   }
+
+  /**
+   * Delete a role along with its permission and user assignments
+   * in a single transaction.
+   */
+  async deleteRole() {
+    await database.transaction(async (trx) => {
+      await trx.delete().from("permissions_roles").where({
+        role_id: this.roleId,
+      });
+
+      await trx.delete().from("roles_users").where({
+        role_id: this.roleId,
+      });
+
+      await trx.delete().from("roles").where({
+        id: this.roleId,
+      });
+    });
+  }
 }
