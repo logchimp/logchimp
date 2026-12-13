@@ -19,4 +19,5 @@ runs:
         }
         trap cleanup EXIT
         git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "git@github.com:"
-        git submodule update --init --recursive
+        git submodule update --init --recursive -- \
+          packages/server/src/ee/do-not-remove
