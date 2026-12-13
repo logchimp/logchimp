@@ -10,19 +10,11 @@ import xss from "xss";
 import database from "../../database";
 
 // utils
-import { validUUID } from "../../helpers";
 import logger from "../../utils/logger";
 import error from "../../errorResponse.json";
+import { updatePostRequestBodySchema } from "./schema";
 
 type ResponseBody = TUpdatePostResponseBody | IApiErrorResponse;
-
-const bodySchema = v.object({
-  title: v.message(
-    v.pipe(v.optional(v.string(), ""), v.trim(), v.nonEmpty()),
-    "POST_TITLE_MISSING",
-  ),
-  contentMarkdown: v.optional(v.nullable(v.pipe(v.string(), v.trim()))),
-});
 
 const schemaBodyErrorMap = {
   POST_TITLE_MISSING: error.api.posts.titleMissing,
@@ -51,7 +43,7 @@ export async function updatePost(
     });
   }
 
-  const body = v.safeParse(bodySchema, req.body);
+  const body = v.safeParse(updatePostRequestBodySchema, req.body);
   if (!body.success) {
     return res.status(400).json({
       code: "VALIDATION_ERROR",
@@ -65,9 +57,6 @@ export async function updatePost(
       })),
     });
   }
-
-  const boardId = validUUID(req.body.boardId);
-  const roadmapId = validUUID(req.body.roadmapId);
 
   const { title: rawTitle, contentMarkdown: rawContentMarkdown } = body.output;
   const title = xss((String(rawTitle) || "").trim());
@@ -86,8 +75,6 @@ export async function updatePost(
         title,
         slug,
         contentMarkdown,
-        boardId,
-        roadmap_id: roadmapId,
         updatedAt: new Date().toJSON(),
       })
       .from("posts")

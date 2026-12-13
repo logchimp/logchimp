@@ -10,7 +10,9 @@ import {
   type IGetPostBySlugRequestBody,
   type IGetPostBySlugResponseBody,
   type IPost,
+  type IUpdatePostRequestBody,
   type TPermission,
+  type TUpdatePostResponseBody,
 } from "@logchimp/types";
 import xss from "xss";
 import { v4 as uuidv4 } from "uuid";
@@ -33,6 +35,8 @@ import { getUserPublicInfo } from "../../../../services/users/getUsers";
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
 import { FilterPostResponseBody } from "../../../../controllers/post/filterPost";
+import * as v from "valibot";
+import { updatePostEERequestBodySchema } from "./schema";
 
 export async function filterPost(
   req: Request<unknown, unknown, IFilterPostEERequestBody>,
@@ -242,6 +246,95 @@ export async function create(
     res.status(201).send({
       post,
     });
+  } catch (err) {
+    logger.log({
+      level: "error",
+      message: err,
+    });
+
+    res.status(500).send({
+      message: error.general.serverError,
+      code: "SERVER_ERROR",
+    });
+  }
+}
+
+type UpdatePostResponseBody = TUpdatePostResponseBody | IApiErrorResponse;
+
+const schemaBodyErrorMap = {
+  POST_TITLE_MISSING: error.api.posts.titleMissing,
+};
+
+export async function updatePost(
+  req: Request<unknown, unknown, IUpdatePostRequestBody>,
+  res: Response<UpdatePostResponseBody>,
+) {
+  // @ts-expect-error
+  const userId = req.user.userId;
+  // @ts-expect-error
+  const permissions = req.user.permissions as TPermission[];
+  // @ts-expect-error
+  const postId = req.post.postId;
+  // @ts-expect-error
+  const authorId = req.post.userId;
+  // @ts-expect-error
+  const slugId = req.post.slugId;
+
+  const checkPermission = permissions.includes("post:update");
+  if (!checkPermission && userId !== authorId) {
+    return res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+  }
+
+  const body = v.safeParse(updatePostEERequestBodySchema, req.body);
+  if (!body.success) {
+    return res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: "Invalid body parameters",
+      errors: body.issues.map((issue) => ({
+        ...issue,
+        message: schemaBodyErrorMap[issue.message]
+          ? schemaBodyErrorMap[issue.message]
+          : undefined,
+        code: issue.message,
+      })),
+    });
+  }
+
+  const { title: rawTitle, contentMarkdown: rawContentMarkdown } = body.output;
+  const title = xss((String(rawTitle) || "").trim());
+  const contentMarkdown = xss(String(rawContentMarkdown || "").trim()) || null;
+  const boardId = validUUID(body.output.boardId);
+  const roadmapId = validUUID(body.output.roadmapId);
+
+  const slug = `${title
+    .replace(/[^\w\s]/gi, "")
+    .replace(/\s\s+/gi, " ")
+    .toLowerCase()
+    .split(" ")
+    .join("-")}-${slugId}`;
+
+  try {
+    const posts = await database
+      .update({
+        title,
+        slug,
+        contentMarkdown,
+        boardId,
+        roadmap_id: roadmapId,
+        updatedAt: new Date().toJSON(),
+      })
+      .from("posts")
+      .where({
+        postId,
+      })
+      .returning("*");
+
+    const post = posts[0];
+
+    res.status(200).send({ post });
   } catch (err) {
     logger.log({
       level: "error",

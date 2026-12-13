@@ -26,7 +26,7 @@ router.post("/posts/get", authOptional, eePost.posts.filterPost);
 router.post("/posts/slug", authOptional, postExists, eePost.posts.postBySlug);
 
 router.post("/posts", authRequired, eePost.posts.create);
-router.patch("/posts", authRequired, postExists, post.updatePost);
+router.patch("/posts", authRequired, postExists, eePost.posts.updatePost);
 
 // votes
 router.get<IGetPostVotesRequestParams>(
