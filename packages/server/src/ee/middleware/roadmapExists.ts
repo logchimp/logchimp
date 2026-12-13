@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import type { components, operations } from "@logchimp/api-ts-types";
 
-import database from "../database";
+import database from "../../database";
 
 // utils
-import { validUUID } from "../helpers";
-import error from "../errorResponse.json";
-import logger from "../utils/logger";
+import { validUUID } from "../../helpers";
+import error from "../../errorResponse.json";
+import logger from "../../utils/logger";
 
 type RequestParams = Partial<
   operations["getRoadmapByUrl"]["parameters"]["path"]

@@ -9,7 +9,7 @@ import * as roadmaps from "../../controllers/v1/roadmaps";
 
 // middleware
 import { authOptional, authRequired } from "../../../middlewares/auth";
-import { roadmapExists } from "../../../middlewares/roadmapExists";
+import { roadmapExists } from "../../middleware/roadmapExists";
 import { withLicenseGuard } from "../../do-not-remove/middleware/licenseGuard";
 
 router.get(
