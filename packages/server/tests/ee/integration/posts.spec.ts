@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 
@@ -319,5 +319,39 @@ describeEE("POST /api/v1/posts/get", () => {
       const boardCache = JSON.parse(boardCacheStr) satisfies IBoard;
       expect(board).toMatchObject(boardCache);
     }
+  });
+});
+
+// Get post by slug
+describe("POST /api/v1/posts/slug", () => {
+  it("should get post with matching slug", async () => {
+    const board = await generateBoard({}, true);
+    const roadmap = await generateRoadmap({}, true);
+    const { user: authUser } = await createUser({
+      isVerified: true,
+    });
+    const post = await generatePost(
+      {
+        userId: authUser.userId,
+        boardId: board.boardId,
+        roadmapId: roadmap.id,
+      },
+      true,
+    );
+
+    const response = await supertest(app).post("/api/v1/posts/slug").send({
+      slug: post.slug,
+      // only slug is required to get a post
+      userId: "",
+    });
+
+    const body = response.body.post;
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(200);
+    expect(body.slug).toBe(post.slug);
+    expect(body.board.boardId).toBe(board.boardId);
+    expect(body.roadmap.id).toBe(roadmap.id);
+    expect(body.author.userId).toBe(authUser.userId);
   });
 });

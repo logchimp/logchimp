@@ -928,16 +928,12 @@ describe("POST /api/v1/posts/slug", () => {
   );
 
   it("should get post with matching slug", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: authUser } = await createUser({
       isVerified: true,
     });
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -953,8 +949,6 @@ describe("POST /api/v1/posts/slug", () => {
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(200);
     expect(body.slug).toBe(post.slug);
-    expect(body.board.boardId).toBe(board.boardId);
-    expect(body.roadmap.id).toBe(roadmap.id);
     expect(body.author.userId).toBe(authUser.userId);
   });
 
