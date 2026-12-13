@@ -393,8 +393,183 @@ describe("PATCH /api/v1/roles", () => {
   // TODO: handle case to update permissions as well
 });
 
-// TODO: implement this API first
-// describe("DELETE /api/v1/roles", () => {});
+describe("DELETE /api/v1/roles/:role_id", () => {
+  it('should throw error "INVALID_AUTH_HEADER"', async () => {
+    const response = await supertest(app).delete(`/api/v1/roles/${uuid()}`);
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("INVALID_AUTH_HEADER");
+  });
+
+  it(
+    "should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed",
+    async () => {
+      const { user: authUser } = await createUser({ isVerified: true });
+
+      const response = await supertest(app)
+        .delete(`/api/v1/roles/${uuid()}`)
+        .set("Authorization", `Beare${authUser.authToken}`);
+
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(401);
+      expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
+    },
+  );
+
+  [
+    undefined,
+    null,
+    57241,
+    roleIdSlug,
+
+    // VBScript and Other Protocols
+    `vbscript:msgbox("XSS")`,
+    `livescript:alert('XSS')`,
+    `mocha:alert('XSS')`,
+    `charset:alert('XSS')`,
+
+    "%20", // Just whitespace
+  ].map((value) =>
+    it(
+      `should throw error "INVALID_ROLE_ID" for role_id value "${value}"`,
+      async () => {
+        const { user } = await createUser();
+
+        const response = await supertest(app)
+          .delete(`/api/v1/roles/${value}`)
+          .set("Authorization", `Bearer ${user.authToken}`);
+
+        expect(response.headers["content-type"]).toContain("application/json");
+        expect(response.status).toBe(400);
+        expect(response.body.code).toBe("INVALID_ROLE_ID");
+      },
+    ),
+  );
+
+  it('should throw error "ROLE_NOT_FOUND"', async () => {
+    const { user } = await createUser();
+
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${uuid()}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe("ROLE_NOT_FOUND");
+  });
+
+  it(
+    `should throw error "DECODE_URI_ERROR" with :role_id as "*&^(*&$%&*^&%&^%*"`,
+    async () => {
+      const response = await supertest(app).delete(
+        `/api/v1/roles/*&^(*&$%&*^&%&^%*`,
+      );
+
+      expect(response.headers["content-type"]).toContain("application/json");
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("DECODE_URI_ERROR");
+    },
+  );
+
+  it("should not have 'role:destroy' permission", async () => {
+    const { user } = await createUser();
+    const generatedRole = await generateRole();
+
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${generatedRole.id}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+    const role = await database("roles")
+      .where({ id: generatedRole.id })
+      .first();
+    expect(role).toBeDefined();
+  });
+
+  it("should not delete a system role", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:destroy"], {
+      roleName: "Role destroyer",
+    });
+
+    const systemRole = await database("roles")
+      .where({ name: "@everyone", is_system: 1 })
+      .first();
+    expect(systemRole).toBeDefined();
+
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${systemRole.id}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CANNOT_DELETE_SYSTEM_ROLE");
+
+    const role = await database("roles").where({ id: systemRole.id }).first();
+    expect(role).toBeDefined();
+  });
+
+  it(
+    "should delete role along with its permissions and assigned users",
+    async () => {
+      const { user } = await createUser();
+      await createRoleWithPermissions(user.userId, ["role:destroy"], {
+        roleName: "Role destroyer",
+      });
+
+      const { user: victim } = await createUser();
+      const targetRoleId = await createRoleWithPermissions(
+        victim.userId,
+        ["post:read", "post:create"],
+        { roleName: "ToDelete" },
+      );
+
+      const permissions = await database("permissions_roles").where({
+        role_id: targetRoleId,
+      });
+      expect(permissions).toHaveLength(2);
+
+      const roleUsers = await database("roles_users").where({
+        role_id: targetRoleId,
+      });
+      expect(roleUsers).toHaveLength(1);
+
+      const response = await supertest(app)
+        .delete(`/api/v1/roles/${targetRoleId}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
+
+      expect(response.status).toBe(204);
+
+      const role = await database("roles").where({ id: targetRoleId }).first();
+      expect(role).toBeUndefined();
+
+      const deletedPermissions = await database("permissions_roles").where({
+        role_id: targetRoleId,
+      });
+      expect(deletedPermissions).toHaveLength(0);
+
+      const deletedRoleUsers = await database("roles_users").where({
+        role_id: targetRoleId,
+      });
+      expect(deletedRoleUsers).toHaveLength(0);
+
+      const responseAfterDelete = await supertest(app)
+        .delete(`/api/v1/roles/${targetRoleId}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
+
+      expect(responseAfterDelete.headers["content-type"]).toContain(
+        "application/json",
+      );
+      expect(responseAfterDelete.status).toBe(404);
+      expect(responseAfterDelete.body.code).toBe("ROLE_NOT_FOUND");
+    },
+  );
+});
 
 describe("GET /api/v1/roles/:id", () => {
   beforeAll(() => {
