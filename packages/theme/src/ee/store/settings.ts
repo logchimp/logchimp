@@ -60,8 +60,13 @@ export const useSettingsEEStore = defineStore("settingsEE", () => {
         | null
         | undefined;
 
-      licenseCheckUnavailable.value =
-        err?.response?.data?.code !== "LICENSE_VALIDATION_FAILED";
+      if (err?.response?.status === 404) {
+        // EE routes (and /v1/license) are not mounted on an unlicensed instance.
+        licenseCheckUnavailable.value = false;
+      } else {
+        licenseCheckUnavailable.value =
+          err?.response?.data?.code !== "LICENSE_VALIDATION_FAILED";
+      }
     } finally {
       loading.value = false;
     }
