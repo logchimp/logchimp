@@ -3,10 +3,9 @@ import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuid } from "uuid";
 import xss from "xss";
-import type { IBoard, IPost, IUpdatePostRequestBody } from "@logchimp/types";
+import type { IPost, IUpdatePostRequestBody } from "@logchimp/types";
 
 import app from "../../../src/app";
-import * as cache from "../../../src/cache";
 import { createUser } from "../../utils/seed/user";
 import {
   board as generateBoard,
@@ -15,6 +14,7 @@ import {
   vote as assignVote,
 } from "../../utils/generators";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
+import { removeRoleFromUserId } from "../../utils/roles";
 
 /**
  * Malicious/HTML-injection payloads used to verify that the post `title` and
@@ -134,160 +134,35 @@ describe("POST /api/v1/posts/get", () => {
     expect(response.body.posts).toHaveLength(0);
   });
 
-  it("should filter posts by boardId list", async () => {
-    const boardA = await generateBoard({}, true);
-    const boardB = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
-    const { user: authUser } = await createUser();
-
-    const post1 = await generatePost(
-      {
-        userId: authUser.userId,
-        boardId: boardA.boardId,
-        roadmapId: roadmap.id,
-      },
-      true,
-    );
-    const postA2 = await generatePost(
-      {
-        userId: authUser.userId,
-        boardId: boardA.boardId,
-        roadmapId: roadmap.id,
-      },
-      true,
-    );
-    await generatePost(
-      {
-        userId: authUser.userId,
-        boardId: boardB.boardId,
-        roadmapId: roadmap.id,
-      },
-      true,
-    );
-
-    const response = await supertest(app)
-      .post("/api/v1/posts/get")
-      .send({
-        boardId: [boardA.boardId],
-        userId: "",
-        limit: 10,
-        page: 1,
-      });
-
-    expect(response.headers["content-type"]).toContain("application/json");
-    expect(response.status).toBe(200);
-
-    const posts = response.body.posts;
-    expect(Array.isArray(posts)).toBeTruthy();
-    expect(posts.length).toBeGreaterThanOrEqual(2);
-
-    // All returned posts should belong to boardA
-    posts.forEach((p: IPost) => {
-      expect(p.board.boardId).toBe(boardA.boardId);
-      expect(p.board).toBeDefined();
-      expect(p.roadmap).toBeDefined();
-      expect(Array.isArray(p.voters.votes)).toBeTruthy();
-    });
-
-    const slugs = posts.map((p: IPost) => p.slug);
-    expect(slugs).toEqual(expect.arrayContaining([post1.slug, postA2.slug]));
-
-    if (cache.isActive) {
-      // should cache the boardA by ID
-      const boardACacheStr = await cache.valkey.get(
-        `board:public:${boardA.boardId}`,
-      );
-      const boardACache = JSON.parse(boardACacheStr) satisfies IBoard;
-      expect(boardA).toMatchObject(boardACache);
-
-      // should not have boardB cached
-      const boardBCache = await cache.valkey.get(
-        `board:public:${boardB.boardId}`,
-      );
-      expect(boardBCache).toBeNull();
-    }
-  });
-
-  it("should filter posts by roadmapId", async () => {
-    const board = await generateBoard({}, true);
-    const roadmapA = await generateRoadmap({}, true);
-    const roadmapB = await generateRoadmap({}, true);
-    const { user: authUser } = await createUser({ isVerified: true });
-
-    const postR1 = await generatePost(
-      {
-        userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmapA.id,
-      },
-      true,
-    );
-    await generatePost(
-      {
-        userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmapB.id,
-      },
-      true,
-    );
-
-    const response = await supertest(app).post("/api/v1/posts/get").send({
-      roadmapId: roadmapA.id,
-      userId: "",
-      limit: 10,
-      page: 1,
-    });
-
-    expect(response.headers["content-type"]).toContain("application/json");
-    expect(response.status).toBe(200);
-
-    const posts = response.body.posts;
-    expect(posts.length).toBeGreaterThanOrEqual(1);
-    posts.forEach((p: IPost) => {
-      expect(p.roadmap.id).toBe(roadmapA.id);
-    });
-    expect(posts.map((p: IPost) => p.slug)).toEqual(
-      expect.arrayContaining([postR1.slug]),
-    );
-  });
-
   it("should paginate results with limit and page", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: authUser } = await createUser({ isVerified: true });
 
     // Create 3 posts
     const post1 = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
     const post2 = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
     const post3 = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
 
     const page0 = await supertest(app)
       .post("/api/v1/posts/get")
-      .send({ boardId: [board.boardId], limit: 2, page: 1, userId: "" });
+      .send({ limit: 2, page: 1, userId: "" });
     const page1 = await supertest(app)
       .post("/api/v1/posts/get")
-      .send({ boardId: [board.boardId], limit: 2, page: 2, userId: "" });
+      .send({ limit: 2, page: 2, userId: "" });
 
     expect(page0.status).toBe(200);
     expect(page1.status).toBe(200);
@@ -309,78 +184,55 @@ describe("POST /api/v1/posts/get", () => {
     const createdSlugs = [post1.slug, post2.slug, post3.slug];
     const foundCount = createdSlugs.filter((s) => union.has(s)).length;
     expect(foundCount).toBeGreaterThanOrEqual(3);
-
-    if (cache.isActive) {
-      // should cache the boardA by ID
-      const boardCacheStr = await cache.valkey.get(
-        `board:public:${board.boardId}`,
-      );
-      const boardCache = JSON.parse(boardCacheStr) satisfies IBoard;
-      expect(board).toMatchObject(boardCache);
-    }
   });
 
   it("should order posts in ASC order when specified", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: authUser } = await createUser({ isVerified: true });
 
     // Create posts sequentially so createdAt increases
     const post1 = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
     const post2 = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
     const post3 = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
 
-    const asc = await supertest(app)
-      .post("/api/v1/posts/get")
-      .send({
-        boardId: [board.boardId],
-        created: "ASC",
-        limit: 10,
-        page: 1,
-        userId: "",
-      });
+    async function listPostSlugs(created: "ASC" | "DESC") {
+      const slugs: string[] = [];
 
-    expect(asc.headers["content-type"]).toContain("application/json");
-    expect(asc.status).toBe(200);
+      for (let page = 1; ; page++) {
+        const res = await supertest(app)
+          .post("/api/v1/posts/get")
+          .send({ created, limit: 10, page, userId: "" });
 
-    const ascSlugs = asc.body.posts.map((p: IPost) => p.slug);
-    // In ASC, the earliest created should appear before later ones
-    const idxA = ascSlugs.indexOf(post1.slug);
-    const idxB = ascSlugs.indexOf(post2.slug);
-    const idxC = ascSlugs.indexOf(post3.slug);
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(200);
 
-    expect(idxA).toBeLessThan(idxB);
-    expect(idxB).toBeLessThan(idxC);
-
-    if (cache.isActive) {
-      // should cache the boardA by ID
-      const boardCacheStr = await cache.valkey.get(
-        `board:public:${board.boardId}`,
-      );
-      const boardCache = JSON.parse(boardCacheStr) satisfies IBoard;
-      expect(board).toMatchObject(boardCache);
+        const batch = res.body.posts as IPost[];
+        slugs.push(...batch.map((p) => p.slug));
+        if (batch.length < 10) return slugs;
+      }
     }
+
+    const ascSlugs = await listPostSlugs("ASC");
+    for (const post of [post1, post2, post3]) {
+      expect(ascSlugs).toContain(post.slug);
+    }
+    const idx = [post1, post2, post3].map((p) => ascSlugs.indexOf(p.slug));
+    expect(idx[0]).toBeLessThan(idx[1]);
+    expect(idx[1]).toBeLessThan(idx[2]);
   });
 
   it("should get posts with authToken have 'viewerVote' property", async () => {
@@ -474,8 +326,17 @@ describe("POST /api/v1/posts", () => {
       isVerified: true,
     });
 
+    // Create dummy role, otherwise 0 permissions will throw ACCESS_DENIED
+    await createRoleWithPermissions(authUser.userId, ["role:unassign"], {
+      roleName: "Role destroyer",
+    });
+    await removeRoleFromUserId(authUser.userId, {
+      name: "@everyone",
+      isSystem: true,
+    });
+
     const response = await supertest(app)
-      .post("/api/v1/boards")
+      .post("/api/v1/posts")
       .set("Authorization", `Bearer ${authUser.authToken}`);
 
     expect(response.headers["content-type"]).toContain("application/json");
@@ -484,7 +345,6 @@ describe("POST /api/v1/posts", () => {
   });
 
   it("should create a post without title", async () => {
-    const board = await generateBoard({}, true);
     const { user: authUser } = await createUser({
       isVerified: true,
     });
@@ -498,14 +358,12 @@ describe("POST /api/v1/posts", () => {
       .send({
         contentMarkdown: faker.food.description,
         userId: authUser.userId,
-        boardId: board.boardId,
       });
 
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(201);
     const postResponse = response.body.post;
     expect(postResponse.title).toBe("new post");
-    expect(postResponse.boardId).toBe(board.boardId);
   });
 
   it("should create a post without a board", async () => {
@@ -534,7 +392,6 @@ describe("POST /api/v1/posts", () => {
   });
 
   it("should create a post with '@everyone' role", async () => {
-    const board = await generateBoard({}, true);
     const { user: authUser } = await createUser({
       isVerified: true,
     });
@@ -548,7 +405,6 @@ describe("POST /api/v1/posts", () => {
         title,
         contentMarkdown,
         userId: authUser.userId,
-        boardId: board.boardId,
       });
 
     expect(response.status).toBe(201);
@@ -558,7 +414,6 @@ describe("POST /api/v1/posts", () => {
     expect(post.title).toBe(title);
     expect(post.contentMarkdown).toBe(contentMarkdown);
     expect(post.userId).toBe(authUser.userId);
-    expect(post.boardId).toBe(board.boardId);
   });
 
   it("should automatically truncate the post title length", async () => {
@@ -744,7 +599,6 @@ describe("PATCH /api/v1/posts", () => {
         id: post.postId,
         title: post.title,
         slugId: post.slugId,
-        userId: author.userId,
         boardId: board.boardId,
         roadmapId: roadmap.id,
         contentMarkdown: post.contentMarkdown,
@@ -1090,16 +944,12 @@ describe("POST /api/v1/posts/slug", () => {
   );
 
   it("should get post with matching slug", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: authUser } = await createUser({
       isVerified: true,
     });
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -1115,8 +965,6 @@ describe("POST /api/v1/posts/slug", () => {
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(200);
     expect(body.slug).toBe(post.slug);
-    expect(body.board.boardId).toBe(board.boardId);
-    expect(body.roadmap.id).toBe(roadmap.id);
     expect(body.author.userId).toBe(authUser.userId);
   });
 

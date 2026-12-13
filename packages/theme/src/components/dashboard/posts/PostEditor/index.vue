@@ -52,7 +52,7 @@
           </UpgradeTooltip>
         </div>
         <SearchBoardDropdown
-          :board="post.board"
+          :board="post.board ?? null"
           @selected="selectBoard"
         />
       </div>
@@ -67,7 +67,7 @@
           </UpgradeTooltip>
         </div>
         <SearchRoadmapDropdown
-          :roadmap="post.roadmap"
+          :roadmap="post.roadmap ?? null"
           @selected="selectRoadmap" />
       </div>
     </div>
