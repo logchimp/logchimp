@@ -25,7 +25,7 @@ const router = express.Router();
 router.post("/posts/get", authOptional, eePost.posts.filterPost);
 router.post("/posts/slug", authOptional, postExists, post.postBySlug);
 
-router.post("/posts", authRequired, post.create);
+router.post("/posts", authRequired, eePost.posts.create);
 router.patch("/posts", authRequired, postExists, post.updatePost);
 
 // votes
