@@ -7,6 +7,7 @@ import type {
   TPermission,
   ICreateRoadmapRequestBody,
 } from "@logchimp/types";
+import * as v from "valibot";
 
 // database
 import database from "../../../../database";
@@ -18,8 +19,14 @@ import {
 } from "../../../../helpers";
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
+import { createRoadmapEERequestBodySchema } from "./schema";
 
 type ResponseBody = TCreateRoadmapResponseBody | IApiErrorResponse;
+
+const createRoadmapSchemaBodyErrorMap = {
+  NAME_MIN_LENGTH: "Roadmap name cannot be empty.",
+  NAME_MAX_LENGTH: error.api.roadmaps.nameTooLong,
+};
 
 export async function create(
   req: Request<unknown, unknown, ICreateRoadmapRequestBody>,
@@ -37,10 +44,20 @@ export async function create(
     return;
   }
 
-  let name: string | undefined;
-  if (req.body?.name) {
-    // TODO: length check
-    name = req.body.name.trim();
+  const body = v.safeParse(createRoadmapEERequestBodySchema, req.body);
+  if (!body.success) {
+    res.status(400).send({
+      code: "VALIDATION_ERROR",
+      message: "Invalid body parameters",
+      errors: body.issues.map((issue) => ({
+        field: v.getDotPath(issue),
+        message: createRoadmapSchemaBodyErrorMap[issue.message]
+          ? createRoadmapSchemaBodyErrorMap[issue.message]
+          : undefined,
+        code: issue.message,
+      })),
+    });
+    return;
   }
 
   try {
@@ -50,7 +67,7 @@ export async function create(
     const createRoadmap = await database
       .insert({
         id: uuidv4(),
-        name: name || "new roadmap",
+        name: body.output.name || "new roadmap",
         url: `new-roadmap-${nanoid(10)}`,
         color: generateHexColor(),
         index: roadmapIndex.max + 1,
