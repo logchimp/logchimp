@@ -7,7 +7,7 @@ export const createRoadmapEERequestBodySchema = v.object({
       v.pipe(
         v.string(),
         v.trim(),
-        v.maxLength(ROADMAP_NAME_MAX_LENGTH, "NAME_MAX_LENGTH"),
+        v.maxCodePoints(ROADMAP_NAME_MAX_LENGTH, "NAME_MAX_LENGTH"),
       ),
     ),
   ),
