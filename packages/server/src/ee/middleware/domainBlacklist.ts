@@ -1,4 +1,4 @@
-import type { Request, Response, NextFunction } from "express";
+import type { NextFunction, Request, Response } from "express";
 import logger from "../../utils/logger";
 import error from "../../errorResponse.json";
 import { validEmail } from "../../helpers";
@@ -56,42 +56,61 @@ export class BlacklistManager {
 
 export const blacklistManager = new BlacklistManager();
 
-export function domainBlacklist(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) {
-  // @ts-expect-error - `req.user` is not typed in Express Request by default
-  const rawEmail = req.body?.email || req.user?.email || "";
-  const email = (typeof rawEmail === "string" ? rawEmail : "").toLowerCase();
+export type DomainBlacklistEmailSource = "body" | "authUser" | "emailToken";
 
-  if (!validEmail(email)) {
-    return res.status(400).json({
-      message: error.api.authentication.invalidEmail,
-      code: "EMAIL_INVALID",
-    });
-  }
+type DomainBlacklistRequest = Request & {
+  email?: unknown;
+  user?: {
+    email?: unknown;
+  };
+};
 
-  const parts = email.trim().split("@");
-  /*
-   * Few cases of valid email (per RFC 5322):
-   * - "a@b"@example.com
-   */
-  const domain = parts[parts.length - 1].trim().toLowerCase();
+const emailSources: Record<
+  DomainBlacklistEmailSource,
+  (req: DomainBlacklistRequest) => unknown
+> = {
+  body: (req) => req.body?.email,
+  authUser: (req) => req.user?.email,
+  emailToken: (req) => req.email,
+};
 
-  if (!isValidDomain(domain)) {
-    return res.status(400).json({
-      message: error.api.authentication.invalidEmailDomain,
-      code: "INVALID_EMAIL_DOMAIN",
-    });
-  }
+export function domainBlacklist(source: DomainBlacklistEmailSource) {
+  return function domainBlacklistMiddleware(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) {
+    const rawEmail = emailSources[source](req as DomainBlacklistRequest);
+    const email = (typeof rawEmail === "string" ? rawEmail : "")
+      .trim()
+      .toLowerCase();
 
-  if (blacklistManager.getBlacklistedDomains().has(domain)) {
-    return res.status(403).send({
-      message: error.api.authentication.emailDomainBlacklisted,
-      code: "EMAIL_DOMAIN_BLACKLISTED",
-    });
-  }
+    if (!validEmail(email)) {
+      res.status(400).json({
+        message: error.api.authentication.invalidEmail,
+        code: "EMAIL_INVALID",
+      });
+      return;
+    }
 
-  next();
+    const atIndex = email.lastIndexOf("@");
+    const domain = email.slice(atIndex + 1);
+
+    if (!isValidDomain(domain)) {
+      return res.status(400).json({
+        message: error.api.authentication.invalidEmailDomain,
+        code: "INVALID_EMAIL_DOMAIN",
+      });
+    }
+
+    if (blacklistManager.getBlacklistedDomains().has(domain)) {
+      res.status(403).send({
+        message: error.api.authentication.emailDomainBlacklisted,
+        code: "EMAIL_DOMAIN_BLACKLISTED",
+      });
+      return;
+    }
+
+    next();
+  };
 }
