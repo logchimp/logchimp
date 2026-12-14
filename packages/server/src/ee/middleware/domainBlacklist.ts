@@ -28,9 +28,7 @@ export function domainBlacklist(source: DomainBlacklistEmailSource) {
     next: NextFunction,
   ) {
     const rawEmail = emailSources[source](req as DomainBlacklistRequest);
-    const email = (typeof rawEmail === "string" ? rawEmail : "")
-      .trim()
-      .toLowerCase();
+    const email = (typeof rawEmail === "string" ? rawEmail : "").trim();
 
     if (!validEmail(email)) {
       res.status(400).json({
