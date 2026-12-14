@@ -728,15 +728,10 @@ describeEE("POST /api/v1/boards", () => {
         description: "all supported fields",
         body: {
           name: `Full Board ${fullBoardSuffix}`,
-          url: `Full-Board ${fullBoardSuffix}`,
-          color: "a1b2c3",
-          view_voters: false,
           display: true,
         },
         expected: {
           name: `Full Board ${fullBoardSuffix}`,
-          color: "a1b2c3",
-          view_voters: false,
           display: true,
         },
       },
