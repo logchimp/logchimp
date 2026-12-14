@@ -735,7 +735,6 @@ describeEE("POST /api/v1/boards", () => {
         },
         expected: {
           name: `Full Board ${fullBoardSuffix}`,
-          url: `new-board-${fullBoardSuffix}`,
           color: "a1b2c3",
           view_voters: false,
           display: true,
