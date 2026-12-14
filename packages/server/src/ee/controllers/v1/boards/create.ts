@@ -25,6 +25,7 @@ type ResponseBody = TBoardCreateResponseBody | IApiErrorResponse;
 const createBoardSchemaBodyErrorMap = {
   NAME_MIN_LENGTH: "Board name cannot be empty.",
   NAME_MAX_LENGTH: "Board name cannot exceed 50 characters.",
+  BOOLEAN_EXPECTED: error.general.booleanValue,
 };
 
 export async function create(
