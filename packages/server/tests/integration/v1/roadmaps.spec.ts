@@ -1,8 +1,9 @@
-import { it, expect, beforeAll } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuid } from "uuid";
 import type {
+  IAuthLoginResponseBody,
   IGetRoadmapByUrlResponseBody,
   IRoadmapPrivate,
   IUpdateRoadmapRequestBody,
@@ -615,6 +616,117 @@ describeEE("POST /api/v1/roadmaps", () => {
     expect(roadmap.color).toBeDefined();
     expect(roadmap.index).toBeDefined();
     expect(roadmap.created_at).toBeDefined();
+  });
+
+  describeEE("", () => {
+    let createUserResponse: IAuthLoginResponseBody | undefined;
+    beforeAll(async () => {
+      createUserResponse = await createUser({
+        isVerified: true,
+      });
+      await createRoleWithPermissions(
+        createUserResponse.user.userId,
+        ["roadmap:create"],
+        {
+          roleName: "Roadmap Creator",
+        },
+      );
+    });
+
+    // --- line break ---
+
+    const testCasesArr = [
+      { input: "feature requests", expected: "feature requests" },
+      { input: "", expected: "new roadmap" },
+      { input: "undefined", expected: "undefined" },
+      { input: "null", expected: "null" },
+      { input: null, expected: "new roadmap" },
+      { input: undefined, expected: "new roadmap" },
+      { input: "456575634", expected: "456575634" },
+      {
+        input: "roadmap name with spaces",
+        expected: "roadmap name with spaces",
+      },
+      { input: "roadmap+with+plus", expected: "roadmap+with+plus" },
+      { input: "roadmap#with#hash", expected: "roadmap#with#hash" },
+      { input: "a@@@@@@@@", expected: "a@@@@@@@@" },
+      { input: "बोर्ड", expected: "बोर्ड" },
+      { input: ".", expected: "." },
+      { input: "...", expected: "..." },
+      { input: "../...", expected: "../..." },
+      { input: "😀️😈️", expected: "😀️😈️" },
+    ];
+
+    itEE.each(testCasesArr)(
+      `should create with name: $input`,
+      async ({ input, expected }) => {
+        const unique = `${input ?? "empty"}-${faker.string.alphanumeric(8)}`;
+        const i =
+          input === null || input === undefined || input === ""
+            ? input
+            : unique;
+        const e = expected === "new roadmap" ? "new roadmap" : unique;
+
+        const res = await supertest(app)
+          .post("/api/v1/roadmaps")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: i });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+
+        const roadmap = res.body.roadmap;
+        expect(roadmap.name).toBe(e);
+      },
+    );
+
+    itEE.each([
+      "a".repeat(5000), // 5000 characters
+      "a".repeat(51),
+    ])(
+      "should throw error 'NAME_MAX_LENGTH' for long roadmap name",
+      async (name) => {
+        const res = await supertest(app)
+          .post("/api/v1/roadmaps")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({
+            name,
+            display: true,
+          });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(400);
+        expect(res.body.code).toBe("VALIDATION_ERROR");
+        expect(res.body.errors).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              message: "Roadmap name cannot exceed 50 characters.",
+              code: "NAME_MAX_LENGTH",
+            }),
+          ]),
+        );
+      },
+    );
+
+    itEE.each([
+      { input: "a".repeat(50), expected: "a".repeat(50) },
+      // 50 characters, 100 UTF-16 code units
+      { input: "😀".repeat(50), expected: "😀".repeat(50) },
+      // the name is trimmed before the length check
+      { input: `  ${"b".repeat(50)}  `, expected: "b".repeat(50) },
+    ])(
+      "should create roadmap with 50 character name: '$input'",
+      async ({ input, expected }) => {
+        const res = await supertest(app)
+          .post("/api/v1/roadmaps")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: input });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+        expect(res.body.roadmap.name).toBe(expected);
+      },
+    );
   });
 });
 
