@@ -24,6 +24,7 @@ export class DomainBlacklistManager {
    * @param email
    */
   public isBlacklisted(email: string) {
+    email = email.trim().toLowerCase();
     const atIndex = email.lastIndexOf("@");
     if (atIndex === -1) return true;
     const domain = email.slice(atIndex + 1);

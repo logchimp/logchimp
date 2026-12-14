@@ -5,7 +5,7 @@ import { faker } from "@faker-js/faker";
 import app from "../../../../src/app";
 import { verifyToken } from "../../../../src/services/token.service";
 import { createUser } from "../../../utils/seed/user";
-import { blacklistManager } from "../../../../src/ee/middleware/domainBlacklist";
+import { domainBlacklistManager } from "../../../../src/ee/services/auth/auth.service";
 
 describe("POST /api/v1/auth/login", () => {
   it.skip("should throw EMAIL_DOMAIN_BLACKLISTED", async () => {
@@ -21,7 +21,7 @@ describe("POST /api/v1/auth/login", () => {
     expect(response.body.code).toBe("EMAIL_DOMAIN_BLACKLISTED");
 
     process.env.LOGCHIMP_BLACKLISTED_DOMAINS = undefined;
-    blacklistManager.reset();
+    domainBlacklistManager.reset();
   });
 
   it('should throw error "EMAIL_INVALID"', async () => {

@@ -15,7 +15,7 @@ router.get("/auth/me", authRequired, auth.me);
 router.post(
   "/auth/signup",
   mailConfigExists,
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("body"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),
@@ -23,7 +23,7 @@ router.post(
 );
 router.post(
   "/auth/login",
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("body"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),
@@ -33,7 +33,7 @@ router.post(
 router.post(
   "/auth/setup",
   mailConfigExists,
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("body"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),
@@ -46,7 +46,7 @@ router.post(
   "/auth/email/verify",
   mailConfigExists,
   authRequired,
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("authUser"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),
@@ -55,7 +55,7 @@ router.post(
 router.post(
   "/auth/email/validate",
   validateEmailToken,
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("emailToken"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),
@@ -66,7 +66,7 @@ router.post(
 router.post(
   "/auth/password/reset",
   mailConfigExists,
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("body"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),
@@ -80,7 +80,7 @@ router.post(
 router.post(
   "/auth/password/set",
   validateEmailToken,
-  withLicenseGuardWrapper(domainBlacklist, {
+  withLicenseGuardWrapper(domainBlacklist("emailToken"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
   }),

@@ -3,32 +3,49 @@ import error from "../../errorResponse.json";
 import { validEmail } from "../../helpers";
 import { domainBlacklistManager } from "../services/auth/auth.service";
 
-export function domainBlacklist(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) {
-  // @ts-expect-error - `req.user` is not typed in Express Request by default
-  const rawEmail = req.body?.email || req.user?.email || "";
-  const email = (typeof rawEmail === "string" ? rawEmail : "")
-    .trim()
-    .toLowerCase();
+export type DomainBlacklistEmailSource = "body" | "authUser" | "emailToken";
 
-  if (!validEmail(email)) {
-    res.status(400).json({
-      message: error.api.authentication.invalidEmail,
-      code: "EMAIL_INVALID",
-    });
-    return;
-  }
+type DomainBlacklistRequest = Request & {
+  email?: unknown;
+  user?: {
+    email?: unknown;
+  };
+};
 
-  if (domainBlacklistManager.isBlacklisted(email)) {
-    res.status(403).send({
-      message: error.api.authentication.emailDomainBlacklisted,
-      code: "EMAIL_DOMAIN_BLACKLISTED",
-    });
-    return;
-  }
+const emailSources: Record<
+  DomainBlacklistEmailSource,
+  (req: DomainBlacklistRequest) => unknown
+> = {
+  body: (req) => req.body?.email,
+  authUser: (req) => req.user?.email,
+  emailToken: (req) => req.email,
+};
 
-  next();
+export function domainBlacklist(source: DomainBlacklistEmailSource) {
+  return function domainBlacklistMiddleware(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) {
+    const rawEmail = emailSources[source](req as DomainBlacklistRequest);
+    const email = (typeof rawEmail === "string" ? rawEmail : "").trim();
+
+    if (!validEmail(email)) {
+      res.status(400).json({
+        message: error.api.authentication.invalidEmail,
+        code: "EMAIL_INVALID",
+      });
+      return;
+    }
+
+    if (domainBlacklistManager.isBlacklisted(email)) {
+      res.status(403).send({
+        message: error.api.authentication.emailDomainBlacklisted,
+        code: "EMAIL_DOMAIN_BLACKLISTED",
+      });
+      return;
+    }
+
+    next();
+  };
 }

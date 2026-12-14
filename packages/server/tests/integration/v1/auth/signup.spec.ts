@@ -4,7 +4,7 @@ import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import app from "../../../../src/app";
 import database from "../../../../src/database";
-import { blacklistManager } from "../../../../src/ee/middleware/domainBlacklist";
+import { domainBlacklistManager } from "../../../../src/ee/services/auth/auth.service";
 import { updateSettings } from "../../../utils/seed/settings";
 
 describe("POST /api/v1/auth/signup", () => {
@@ -21,7 +21,7 @@ describe("POST /api/v1/auth/signup", () => {
     expect(response.body.code).toBe("EMAIL_DOMAIN_BLACKLISTED");
 
     process.env.LOGCHIMP_BLACKLISTED_DOMAINS = undefined;
-    blacklistManager.reset();
+    domainBlacklistManager.reset();
   });
 
   it('should throw error "EMAIL_INVALID"', async () => {

@@ -128,4 +128,68 @@ describe("DomainBlacklistManager", () => {
     manager.parse(undefined);
     expect(manager.domains).toEqual(new Set());
   });
+
+  describe("isBlacklisted", () => {
+    beforeEach(() => {
+      manager.parse("example.com, blocked.org");
+    });
+
+    it("should return true when the email domain is blacklisted", () => {
+      expect(manager.isBlacklisted("user@example.com")).toBe(true);
+      expect(manager.isBlacklisted("someone@blocked.org")).toBe(true);
+    });
+
+    it("should return false when the email domain is not blacklisted", () => {
+      expect(manager.isBlacklisted("user@allowed.com")).toBe(false);
+    });
+
+    it("should lowercase the email domain before checking", () => {
+      expect(manager.isBlacklisted("user@EXAMPLE.COM")).toBe(true);
+      expect(manager.isBlacklisted("user@Example.Com")).toBe(true);
+    });
+
+    it("should lowercase the local part without affecting the domain check", () => {
+      expect(manager.isBlacklisted("USER@example.com")).toBe(true);
+    });
+
+    it("should trim whitespace around the email before checking", () => {
+      expect(manager.isBlacklisted("  user@example.com  ")).toBe(true);
+      expect(manager.isBlacklisted("\tuser@blocked.org\n")).toBe(true);
+    });
+
+    it("should trim and lowercase at the same time", () => {
+      expect(manager.isBlacklisted("  USER@EXAMPLE.COM  ")).toBe(true);
+    });
+
+    it("should not match a domain that merely ends with a blacklisted domain", () => {
+      expect(manager.isBlacklisted("user@notexample.com")).toBe(false);
+    });
+
+    it("should not match subdomains of a blacklisted domain", () => {
+      expect(manager.isBlacklisted("user@sub.example.com")).toBe(false);
+    });
+
+    it("should return true for an email without an @ symbol", () => {
+      expect(manager.isBlacklisted("not-an-email")).toBe(true);
+    });
+
+    it("should return true for an empty or whitespace-only email", () => {
+      expect(manager.isBlacklisted("")).toBe(true);
+      expect(manager.isBlacklisted("   ")).toBe(true);
+    });
+
+    it("should use the last @ when the email contains multiple @ symbols", () => {
+      expect(manager.isBlacklisted("user@name@example.com")).toBe(true);
+      expect(manager.isBlacklisted("user@name@allowed.com")).toBe(false);
+    });
+
+    it("should return false for an email with an empty domain", () => {
+      expect(manager.isBlacklisted("user@")).toBe(false);
+    });
+
+    it("should return false when the blacklist is empty", () => {
+      manager.parse("");
+      expect(manager.isBlacklisted("user@example.com")).toBe(false);
+    });
+  });
 });
