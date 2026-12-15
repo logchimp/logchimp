@@ -32,7 +32,7 @@
         data-test="post-description"
         class="mt-2 text-(--color-gray-40)"
       >
-        {{ useTrim(postData.contentMarkdown, 120) }}
+        {{ useTrim(postData.contentMarkdown, 120, "...") }}
       </p>
       <board-badge
         v-if="postData.board?.boardId && showBoard"
