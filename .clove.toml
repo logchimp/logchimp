@@ -1,0 +1,35 @@
+# clove settings. Every key is optional; later layers win:
+# ~/.config/clove/config.toml < .clove.toml (team) < ~/.config/clove/repos/<repo>.toml (you)
+# https://github.com/pierre-borckmans/clove#configure
+
+base = "origin/master"
+copy = ["packages/server/.env", "packages/theme/.env", "traefik/certs/*"]
+# Max size of each golden image (default `300G`)
+image_size = "200G"
+# Auto‑detect steps (pnpm, uv, cargo, …) from lockfiles when none are configured. Default `true`
+detect = false
+
+[update]
+# Do not change this value
+strategy = "rebase"
+
+[refresh]
+max_age = "24h"
+max_behind = 50
+
+[prune]
+# the service removes merged, clean, idle clones; `clove log` lists them
+auto = false
+
+# `trash` opton can be fairly personal (disk size, taste). Feel free to change it your local settings
+# [trash]
+# removed clones stay restorable (`clove restore`) this long; "0" deletes at once
+# keep = "10d"
+# below this free space the oldest trash goes early (default 10%, up to 50G); "0" never
+# min_free = "10%"
+
+[[add_step]]
+name = "pnpm"
+warm = "pnpm install --frozen-lockfile; git submodules --recursive"
+setup = "pnpm install --prefer-offline --frozen-lockfile; git submodules --recursive"
+watch = ["pnpm-workspace.yaml", "pnpm-lock.yaml"]
