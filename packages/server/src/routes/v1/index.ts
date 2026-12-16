@@ -10,8 +10,9 @@ import posts from "./posts";
 import votes from "./votes";
 import users from "./users";
 import settings from "./settings";
+import slack from "./slack";
 
-router.use("/api/v1", me, votes, users);
+router.use("/api/v1", me, votes, users, slack);
 
 let eeRoutesLoaded = false;
 export async function initialiseEERoutes() {

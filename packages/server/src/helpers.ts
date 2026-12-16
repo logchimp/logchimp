@@ -4,6 +4,7 @@ import fs from "fs";
 import { isEmail } from "validator";
 import { OFFSET_PAGINATION_UPPER_LIMIT } from "./constants";
 import { customAlphabet } from "nanoid";
+import type { Request } from "express";
 
 /**
  * Check value is valid email
@@ -242,6 +243,10 @@ function dateToISOString(date: Date | string) {
   return date instanceof Date ? date.toISOString() : date;
 }
 
+function getRawRequestBody(req: Request): string {
+  return Buffer.isBuffer(req.body) ? req.body.toString("utf8") : "";
+}
+
 export {
   validEmail,
   validUUID,
@@ -263,4 +268,5 @@ export {
   arraysEqual,
   dateToISOString,
   isHexColorWithoutHash,
+  getRawRequestBody,
 };
