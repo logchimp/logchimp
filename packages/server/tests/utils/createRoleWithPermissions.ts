@@ -28,10 +28,10 @@ export async function createRoleWithPermissions(
     }
 
     for (const perm of permissions) {
-      const [type, action] = perm.split(":");
+      const [type, action, scope] = perm.split(":");
 
       const permission = await trx("permissions")
-        .where({ type, action })
+        .where({ type, action, scope })
         .first();
 
       if (!permission) {
