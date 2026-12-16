@@ -7,7 +7,6 @@ import app from "../../../utils/app";
 import { createUser } from "../../../../utils/seed/user";
 import * as labsService from "../../../../../src/ee/services/settings/labs";
 import {
-  board as generateBoard,
   comment as generateComment,
   post as generatePost,
 } from "../../../../utils/generators";
@@ -61,11 +60,9 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
 
   it("should throw 'COMMENT_BODY_MISSING'", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -111,11 +108,9 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
 
   it("should create a comment", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -144,11 +139,9 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
 
   it("should create a comment without parent_id if the parent comment doesn't exists", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -178,11 +171,9 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
 
   it("should reply to an already existing comment", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -264,11 +255,9 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
 
   it("should throw 'COMMENT_NOT_FOUND'", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -284,11 +273,9 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
 
   it("should throw error 'COMMENT_BODY_MISSING'", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -332,11 +319,9 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
 
   it("should throw 'UNAUTHORIZED_NOT_AUTHOR'", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -360,11 +345,9 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
 
   it("should update a comment", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -435,11 +418,9 @@ describe("DELETE /api/v1/posts/:post_id/comments/:comment_id", () => {
 
   it("should throw 'COMMENT_NOT_FOUND'", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -477,16 +458,13 @@ describe("DELETE /api/v1/posts/:post_id/comments/:comment_id", () => {
 
   it("should throw 'NOT_ENOUGH_PERMISSION'", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
     const { comment } = await generateComment(authUser.userId, post.postId);
-
     const { user: anotherAuthUser } = await createUser();
 
     const res = await supertest(app)
@@ -541,11 +519,9 @@ describe("GET /api/v1/posts/:post_id/activity", () => {
 
   it("should return activity for posts without authentication", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
@@ -567,11 +543,9 @@ describe("GET /api/v1/posts/:post_id/activity", () => {
 
   it("should return activity for posts", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
