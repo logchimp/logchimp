@@ -1,4 +1,4 @@
-import { beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuid } from "uuid";
@@ -10,10 +10,15 @@ import database from "../../../../src/database";
 
 import { createUser } from "../../../utils/seed/user";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
+import { licenseService } from "../../../../src/ee/do-not-remove/services/LicenseService";
+import { ENTERPRISE_LICENSE } from "../../utils";
 
 // Get all roadmaps
 describe("GET /api/v1/roadmaps", () => {
   beforeAll(async () => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
     await database.transaction(async (trx) => {
       // Seed 100 roadmaps with ascending indices: 50 public, 50 private
       for (let i = 0; i < 100; i++) {
@@ -22,6 +27,10 @@ describe("GET /api/v1/roadmaps", () => {
         await trx.insert(r).into("roadmaps");
       }
     });
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
   });
 
   it.skip("should get 0 roadmaps", async () => {
@@ -344,6 +353,16 @@ describe("GET /api/v1/roadmaps", () => {
 
 // Get roadmaps by URL
 describe("GET /api/v1/roadmaps/:url", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   const testCasesArr = [
     "ROADMAP_NOT_FOUND",
     "undefined",
@@ -430,6 +449,16 @@ describe("GET /api/v1/roadmaps/:url", () => {
 
 // Search roadmaps by name
 describe("GET /api/v1/roadmaps/search/:name", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get(
       "/api/v1/roadmaps/search/completed",
@@ -656,6 +685,16 @@ describe("GET /api/v1/roadmaps/search/:name", () => {
 
 // Create new roadmaps
 describe("POST /api/v1/roadmaps", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).post("/api/v1/roadmaps");
 
@@ -820,6 +859,16 @@ describe("POST /api/v1/roadmaps", () => {
 
 // Update roadmaps
 describe("PATCH /api/v1/roadmaps", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).patch("/api/v1/roadmaps");
 
@@ -1248,6 +1297,16 @@ describe("PATCH /api/v1/roadmaps", () => {
 
 // Delete roadmaps
 describe("DELETE /api/v1/roadmaps/", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).delete("/api/v1/roadmaps");
 
@@ -1312,6 +1371,16 @@ describe("DELETE /api/v1/roadmaps/", () => {
 
 // Sort roadmaps
 describe("PATCH /api/v1/roadmaps/sort", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const res = await supertest(app).patch("/api/v1/roadmaps/sort");
 

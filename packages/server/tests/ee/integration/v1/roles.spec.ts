@@ -1,4 +1,4 @@
-import { expect, it, beforeAll } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 import { faker } from "@faker-js/faker";
@@ -11,6 +11,8 @@ import { role as generateRole } from "../../../utils/generators";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
 import { toSlug } from "../../../../src/helpers";
 import { GET_ROLES_FILTER_COUNT } from "../../../../src/ee/constants";
+import { licenseService } from "../../../../src/ee/do-not-remove/services/LicenseService";
+import { ENTERPRISE_LICENSE } from "../../utils";
 
 const roleIdSlug = toSlug(faker.commerce.productName());
 const userIdSlug = toSlug(faker.commerce.productName());
@@ -19,6 +21,9 @@ const userIdSlug = toSlug(faker.commerce.productName());
 describe("GET /api/v1/roles", () => {
   let authUser: components["schemas"]["AuthUser"];
   beforeAll(async () => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
     await database.transaction(async (trx) => {
       // Seed 30 roles
       for (let i = 0; i < 30; i++) {
@@ -35,6 +40,10 @@ describe("GET /api/v1/roles", () => {
     await createRoleWithPermissions(user.userId, ["role:read"], {
       roleName: "Spectator",
     });
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
   });
 
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
@@ -255,6 +264,16 @@ describe("GET /api/v1/roles", () => {
 });
 
 describe("POST /api/v1/roles", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).post("/api/v1/roles");
 
@@ -294,6 +313,16 @@ describe("POST /api/v1/roles", () => {
 });
 
 describe("PATCH /api/v1/roles", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).patch("/api/v1/roles");
 
@@ -368,6 +397,16 @@ describe("PATCH /api/v1/roles", () => {
 // describe("DELETE /api/v1/roles", () => {});
 
 describe("GET /api/v1/roles/:id", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get(`/api/v1/roles/${uuid()}`);
 
@@ -481,6 +520,16 @@ describe("GET /api/v1/roles/:id", () => {
 });
 
 describe("PUT /api/v1/roles/:role_id/users/:user_id", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).put(
       `/api/v1/roles/${uuid()}/users/${uuid()}`,
@@ -647,6 +696,16 @@ describe("PUT /api/v1/roles/:role_id/users/:user_id", () => {
 });
 
 describe("DELETE /api/v1/roles/:role_id/users/:user_id", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).delete(
       `/api/v1/roles/${uuid()}/users/${uuid()}`,

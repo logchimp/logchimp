@@ -10,6 +10,8 @@ import {
 } from "../../../../utils/generators";
 import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
 import * as labsService from "../../../../../src/ee/services/settings/labs";
+import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
+import { ENTERPRISE_LICENSE } from "../../../utils";
 
 const voteOnBehalfRoute = (postId: string, userId: string) =>
   `/api/v1/posts/${postId}/votes/${userId}`;
@@ -17,6 +19,9 @@ const voteOnBehalfRoute = (postId: string, userId: string) =>
 describe("LABS_DISABLED", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(false);
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
   });
 
   afterAll(() => {
@@ -55,6 +60,9 @@ describe("LABS_DISABLED", () => {
 describe("POST /api/v1/posts/:post_id/votes/:user_id", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(true);
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
   });
 
   afterAll(() => {
@@ -161,6 +169,9 @@ describe("POST /api/v1/posts/:post_id/votes/:user_id", () => {
 describe("DELETE /api/v1/posts/:post_id/votes/:user_id", () => {
   beforeAll(() => {
     vi.spyOn(labsService, "isFeatureEnabled").mockResolvedValue(true);
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
   });
 
   afterAll(() => {

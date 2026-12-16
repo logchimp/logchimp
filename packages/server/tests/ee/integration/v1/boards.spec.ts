@@ -1,4 +1,4 @@
-import { beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import type { components } from "@logchimp/api-ts-types";
@@ -11,10 +11,15 @@ import {
 } from "../../../utils/generators";
 import { createUser } from "../../../utils/seed/user";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
+import { licenseService } from "../../../../src/ee/do-not-remove/services/LicenseService";
+import { ENTERPRISE_LICENSE } from "../../utils";
 
 // Get all boards
 describe("GET /api/v1/boards", () => {
   beforeAll(async () => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
     const requiredBoards = 20;
     const existingBoardsCountResult = await database("boards")
       .count<{ count: string }>({ count: "*" })
@@ -41,6 +46,10 @@ describe("GET /api/v1/boards", () => {
       await database.batchInsert("boards", boards).transacting(trx);
       await trx.commit();
     }
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
   });
 
   it("should get an Array of boards", async () => {
@@ -414,6 +423,16 @@ describe("GET /api/v1/boards", () => {
 
 // Get boards by URL
 describe("GET /boards/:url", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   const testCasesArr = [
     "BOARD_NOT_FOUND",
     "undefined",
@@ -507,6 +526,16 @@ describe("GET /boards/:url", () => {
 
 // Search board by name
 describe("GET /boards/search/:name", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).get("/api/v1/boards/search/name");
 
@@ -719,6 +748,16 @@ describe("GET /boards/search/:name", () => {
 
 // Create new boards
 describe("POST /api/v1/boards", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).post("/api/v1/boards");
 
@@ -1113,6 +1152,16 @@ describe("POST /api/v1/boards", () => {
 
 // Update board
 describe("PATCH /api/v1/boards", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).patch("/api/v1/boards");
 
@@ -1652,6 +1701,16 @@ describe("PATCH /api/v1/boards", () => {
 
 // Delete boards by id
 describe("DELETE /api/v1/boards", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should throw error 'NOT_ENOUGH_PERMISSION'", async () => {
     const board = await generateBoards({}, true);
     const { user: authUser } = await createUser();
@@ -1691,6 +1750,16 @@ describe("DELETE /api/v1/boards", () => {
 
 // Check if a boardUrl exists
 describe("POST /api/v1/boards/check-slug", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).post("/api/v1/boards/check-slug");
 

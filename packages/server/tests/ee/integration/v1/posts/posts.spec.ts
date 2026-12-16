@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { components } from "@logchimp/api-ts-types";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
@@ -17,9 +17,21 @@ import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermi
 import { GET_POSTS_FILTER_COUNT } from "../../../../../src/constants";
 import { createToken } from "../../../../../src/services/token.service";
 import logger from "../../../../../src/utils/logger";
+import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
+import { ENTERPRISE_LICENSE } from "../../../utils";
 
 // Get posts with filters
 describe("POST /api/v1/posts/get", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should order posts in ASC order when specified", async () => {
     const board = await generateBoard({}, true);
     const roadmap = await generateRoadmap({}, true);
@@ -711,6 +723,16 @@ describe("POST /api/v1/posts/get", () => {
 
 // Create new posts
 describe("POST /api/v1/posts", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should create a post without title", async () => {
     const board = await generateBoard({}, true);
     const { user: authUser } = await createUser({
@@ -860,6 +882,16 @@ describe("POST /api/v1/posts", () => {
 });
 
 describe("PATCH /api/v1/posts", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should allow a user with 'post:update' permission to update someone else's post", async () => {
     const board = await generateBoard({}, true);
     const roadmapA = await generateRoadmap({}, true);
@@ -911,6 +943,16 @@ describe("PATCH /api/v1/posts", () => {
 });
 
 describe("DELETE /api/v1/posts", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it.skipIf(!cache.isActive)(
     "should invalidate the board cache after deleting a post",
     async () => {
@@ -989,6 +1031,16 @@ describe("DELETE /api/v1/posts", () => {
 
 // Get post by slug
 describe("POST /api/v1/posts/slug", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should get post with matching slug", async () => {
     const board = await generateBoard({}, true);
     const roadmap = await generateRoadmap({}, true);
