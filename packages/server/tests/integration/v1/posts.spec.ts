@@ -6,13 +6,10 @@ import xss from "xss";
 import type { components } from "@logchimp/api-ts-types";
 
 import app from "../../utils/app";
-import * as cache from "../../../src/cache";
 import { createUser } from "../../utils/seed/user";
 import {
   board as generateBoard,
-  comment as generateComment,
   post as generatePost,
-  roadmap as generateRoadmap,
   vote as assignVote,
 } from "../../utils/generators";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
@@ -87,15 +84,12 @@ describe("POST /api/v1/posts/get", () => {
   describe("Offset pagination", () => {
     it("should not include posts with boards", async () => {
       const boardA = await generateBoard({}, true);
-      const boardB = await generateBoard({}, true);
-      const roadmap = await generateRoadmap({}, true);
       const { user: authUser } = await createUser();
 
       const post1 = await generatePost(
         {
           userId: authUser.userId,
           boardId: boardA.boardId,
-          roadmapId: roadmap.id,
         },
         true,
       );
@@ -103,15 +97,12 @@ describe("POST /api/v1/posts/get", () => {
         {
           userId: authUser.userId,
           boardId: boardA.boardId,
-          roadmapId: roadmap.id,
         },
         true,
       );
       await generatePost(
         {
           userId: authUser.userId,
-          boardId: boardB.boardId,
-          roadmapId: roadmap.id,
         },
         true,
       );
@@ -305,31 +296,6 @@ describe("POST /api/v1/posts", () => {
     expect(postResponse.title).toBe("new idea");
   });
 
-  it("should create a post without a board", async () => {
-    const { user: authUser } = await createUser({
-      isVerified: true,
-    });
-    const title = faker.food.dish();
-    await createRoleWithPermissions(authUser.userId, ["post:create"], {
-      roleName: "Post Creator",
-    });
-
-    const response = await supertest(app)
-      .post(`/api/v1/posts/`)
-      .set("Authorization", `Bearer ${authUser.authToken}`)
-      .send({
-        title,
-        contentMarkdown: faker.food.description,
-        userId: authUser.userId,
-      });
-
-    expect(response.headers["content-type"]).toContain("application/json");
-    expect(response.status).toBe(201);
-    const postResponse = response.body.post;
-    expect(postResponse.title).toBe(title);
-    expect(postResponse.boardId).toBeNull();
-  });
-
   it("should create a post with '@everyone' role", async () => {
     const { user: authUser } = await createUser({
       isVerified: true,
@@ -518,14 +484,10 @@ describe("PATCH /api/v1/posts", () => {
     it.each(testCases)(
       "should throw error $testName",
       async ({ omitField, overrideFields, expectedError, expectedStatus }) => {
-        const board = await generateBoard({}, true);
-        const roadmap = await generateRoadmap({}, true);
         const { user: author } = await createUser({ isVerified: true });
         const post = await generatePost(
           {
             userId: author.userId,
-            boardId: board.boardId,
-            roadmapId: roadmap.id,
           },
           true,
         );
@@ -535,8 +497,6 @@ describe("PATCH /api/v1/posts", () => {
           id: post.postId,
           title: post.title,
           slugId: post.slugId,
-          boardId: board.boardId,
-          roadmapId: roadmap.id,
           contentMarkdown: post.contentMarkdown,
         };
 
@@ -578,16 +538,12 @@ describe("PATCH /api/v1/posts", () => {
   });
 
   it('should throw error "NOT_ENOUGH_PERMISSION" when not author and without permission', async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: author } = await createUser({ isVerified: true });
     const { user: stranger } = await createUser({ isVerified: true });
 
     const post = await generatePost(
       {
         userId: author.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -606,15 +562,11 @@ describe("PATCH /api/v1/posts", () => {
   });
 
   it("should allow the author to update their own post without explicit permission", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: author } = await createUser({ isVerified: true });
 
     const post = await generatePost(
       {
         userId: author.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -645,9 +597,6 @@ describe("PATCH /api/v1/posts", () => {
   });
 
   it("should allow a user with 'post:update' permission to update someone else's post", async () => {
-    const board = await generateBoard({}, true);
-    const roadmapA = await generateRoadmap({}, true);
-    const roadmapB = await generateRoadmap({}, true);
     const { user: author } = await createUser({ isVerified: true });
     const { user: moderator } = await createUser({ isVerified: true });
 
@@ -658,8 +607,6 @@ describe("PATCH /api/v1/posts", () => {
     const post = await generatePost(
       {
         userId: author.userId,
-        boardId: board.boardId,
-        roadmapId: roadmapA.id,
       },
       true,
     );
@@ -672,7 +619,6 @@ describe("PATCH /api/v1/posts", () => {
       .send({
         id: post.postId,
         title: newTitle,
-        roadmapId: roadmapB.id,
       });
 
     expect(res.headers["content-type"]).toContain("application/json");
@@ -680,12 +626,8 @@ describe("PATCH /api/v1/posts", () => {
     const updated = res.body.post as components["schemas"]["Post"];
 
     expect(updated.title).toBe(newTitle);
-    // roadmap may appear as relation or field; ensure either roadmaps relation id or field reflects change
-    if ((updated as any).roadmap?.id) {
-      expect((updated as any).roadmap.id).toBe(roadmapB.id);
-    } else if ((updated as any).roadmapId) {
-      expect((updated as any).roadmapId).toBe(roadmapB.id);
-    }
+    expect(updated?.roadmap).toBeNull();
+    expect(updated?.board).toBeNull();
 
     // ensure slug suffix is consistent with original
     const oldSlug = post.slug;
@@ -695,14 +637,10 @@ describe("PATCH /api/v1/posts", () => {
 
   htmlPayloads.map((payload, index) =>
     it(`should sanitise post title #${index + 1}: '${payload}'`, async () => {
-      const board = await generateBoard({}, true);
-      const roadmap = await generateRoadmap({}, true);
       const { user: author } = await createUser({ isVerified: true });
       const post = await generatePost(
         {
           userId: author.userId,
-          boardId: board.boardId,
-          roadmapId: roadmap.id,
         },
         true,
       );
@@ -727,14 +665,10 @@ describe("PATCH /api/v1/posts", () => {
 
   contentPayloads.map((payload, index) =>
     it(`should sanitise post content #${index + 1}: '${payload.substring(0, 60)}${payload.length > 60 ? "..." : ""}'`, async () => {
-      const board = await generateBoard({}, true);
-      const roadmap = await generateRoadmap({}, true);
       const { user: author } = await createUser({ isVerified: true });
       const post = await generatePost(
         {
           userId: author.userId,
-          boardId: board.boardId,
-          roadmapId: roadmap.id,
         },
         true,
       );
@@ -803,15 +737,11 @@ describe("DELETE /api/v1/posts", () => {
   );
 
   it("should throw error 'NOT_ENOUGH_PERMISSION' when user lacks 'post:destroy' permission (even if author)", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: author } = await createUser({ isVerified: true });
 
     const post = await generatePost(
       {
         userId: author.userId,
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -827,8 +757,6 @@ describe("DELETE /api/v1/posts", () => {
   });
 
   it("should delete the post when user has 'post:destroy' permission and make it unretrievable by slug", async () => {
-    const board = await generateBoard({}, true);
-    const roadmap = await generateRoadmap({}, true);
     const { user: moderator } = await createUser({ isVerified: true });
 
     await createRoleWithPermissions(moderator.userId, ["post:destroy"], {
@@ -838,8 +766,6 @@ describe("DELETE /api/v1/posts", () => {
     const post = await generatePost(
       {
         userId: moderator.userId, // author can be moderator or anyone; permission is what matters
-        boardId: board.boardId,
-        roadmapId: roadmap.id,
       },
       true,
     );
@@ -862,81 +788,6 @@ describe("DELETE /api/v1/posts", () => {
     expect(fetchAfter.status).toBe(404);
     expect(fetchAfter.body.code).toBe("POST_NOT_FOUND");
   });
-
-  it.skipIf(!cache.isActive)(
-    "should invalidate the board cache after deleting a post",
-    async () => {
-      const board = await generateBoard({}, true);
-      const { user: moderator } = await createUser({ isVerified: true });
-
-      await createRoleWithPermissions(moderator.userId, ["post:destroy"], {
-        roleName: "Moderator",
-      });
-
-      const post = await generatePost(
-        {
-          userId: moderator.userId,
-          boardId: board.boardId,
-        },
-        true,
-      );
-
-      const cacheKey = `board:private:${board.boardId}`;
-      await cache.valkey.set(
-        cacheKey,
-        JSON.stringify({ boardId: board.boardId, post_count: 1 }),
-      );
-
-      const del = await supertest(app)
-        .delete("/api/v1/posts")
-        .set("Authorization", `Bearer ${moderator.authToken}`)
-        .send({ id: post.postId });
-
-      expect(del.status).toBe(204);
-      expect(await cache.valkey.get(cacheKey)).toBeNull();
-    },
-  );
-
-  it.skipIf(!cache.isActive)(
-    "should keep the board cache when deleting a post fails",
-    async () => {
-      const board = await generateBoard({}, true);
-      const { user: moderator } = await createUser({ isVerified: true });
-
-      await createRoleWithPermissions(moderator.userId, ["post:destroy"], {
-        roleName: "Moderator",
-      });
-
-      const post = await generatePost(
-        {
-          userId: moderator.userId,
-          boardId: board.boardId,
-        },
-        true,
-      );
-
-      // `posts_activity.post_id` has no `ON DELETE` action, so deleting a post
-      // that has activity fails at the database level.
-      await generateComment(moderator.userId, post.postId);
-
-      const cacheKey = `board:private:${board.boardId}`;
-      await cache.valkey.set(
-        cacheKey,
-        JSON.stringify({ boardId: board.boardId, post_count: 1 }),
-      );
-
-      const del = await supertest(app)
-        .delete("/api/v1/posts")
-        .set("Authorization", `Bearer ${moderator.authToken}`)
-        .send({ id: post.postId });
-
-      expect(del.status).toBe(500);
-      expect(del.body.code).toBe("SERVER_ERROR");
-      expect(await cache.valkey.get(cacheKey)).not.toBeNull();
-
-      await cache.valkey.del(cacheKey);
-    },
-  );
 });
 
 // Get post by slug
