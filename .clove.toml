@@ -30,6 +30,6 @@ auto = false
 
 [[add_step]]
 name = "pnpm"
-warm = "pnpm install --frozen-lockfile; git submodules --recursive"
-setup = "pnpm install --prefer-offline --frozen-lockfile; git submodules --recursive"
+warm = "pnpm install --frozen-lockfile; git submodule update --init --recursive"
+setup = "pnpm install --prefer-offline --frozen-lockfile; git submodule update --init --recursive"
 watch = ["pnpm-workspace.yaml", "pnpm-lock.yaml"]
