@@ -15,9 +15,6 @@ vi.mock("./logger", () => ({
 vi.mock("../../package.json", () => ({
   default: { version: "1.2.3-test" },
 }));
-vi.mock("../helpers", () => ({
-  isDevTestEnv: false, // default; we override per-test when needed
-}));
 
 import logger from "./logger";
 
@@ -282,7 +279,6 @@ describe("LogChimp Config Manager", () => {
         license: {
           key: "file-license",
           signature: "file-license-sig",
-          pilotUrl: "https://pilot.example.com",
         },
         database: {
           url: "postgres://file",
@@ -322,7 +318,6 @@ describe("LogChimp Config Manager", () => {
       expect(cfg.webUrl).toBe("https://app.example.com");
       expect(cfg.licenseKey).toBe("file-license");
       expect(cfg.licenseSignature).toBe("file-license-sig");
-      // pilotUrl is cleared in non-dev when licenseKey exists – see merge tests
       expect(cfg.databaseUrl).toBe("postgres://file");
       expect(cfg.databaseHost).toBe("db.file");
       expect(cfg.databaseUser).toBe("fileuser");
@@ -358,7 +353,6 @@ describe("LogChimp Config Manager", () => {
       vi.stubEnv("LOGCHIMP_WEB_URL", "https://web.env");
       vi.stubEnv("LOGCHIMP_LICENSE_KEY", "env-license");
       vi.stubEnv("LOGCHIMP_SIGNATURE_TOKEN", "env-license-sig");
-      vi.stubEnv("LOGCHIMP_PILOT_URL", "https://pilot.env");
       vi.stubEnv("LOGCHIMP_DB_URL", "postgres://env");
       vi.stubEnv("LOGCHIMP_DB_HOST", "db.env");
       vi.stubEnv("LOGCHIMP_DB_USER", "envuser");
@@ -457,49 +451,7 @@ describe("LogChimp Config Manager", () => {
   });
 
   // ---------------------------------------------------------------
-  // 6. License pilot URL clearing (non-dev environments)
-  // ---------------------------------------------------------------
-
-  describe("licensePilotUrl clearing", () => {
-    it("clears pilotUrl from env when licenseKey is present (non-dev)", async () => {
-      vi.stubEnv("LOGCHIMP_LICENSE_KEY", "some-key");
-      vi.stubEnv("LOGCHIMP_PILOT_URL", "https://pilot.env");
-
-      const { configManager } = await loadConfigManager();
-      expect(configManager.getConfig().licensePilotUrl).toBeUndefined();
-    });
-
-    it("clears pilotUrl from file when present (non-dev)", async () => {
-      (fs.existsSync as any).mockReturnValue(true);
-      (fsExtra.readJsonSync as any).mockReturnValue({
-        license: {
-          key: "file-key",
-          pilotUrl: "https://pilot.file",
-        },
-      });
-
-      const { configManager } = await loadConfigManager();
-      expect(configManager.getConfig().licensePilotUrl).toBeUndefined();
-    });
-
-    it("keeps pilotUrl in dev/test environment", async () => {
-      // Force isDevTestEnv = true for this test
-      vi.doMock("../helpers", () => ({ isDevTestEnv: true }));
-      vi.stubEnv("LOGCHIMP_LICENSE_KEY", "some-key");
-      vi.stubEnv("LOGCHIMP_PILOT_URL", "https://pilot.env");
-
-      const { configManager } = await loadConfigManager();
-      expect(configManager.getConfig().licensePilotUrl).toBe(
-        "https://pilot.env",
-      );
-
-      // restore
-      vi.doMock("../helpers", () => ({ isDevTestEnv: false }));
-    });
-  });
-
-  // ---------------------------------------------------------------
-  // 7. Caching & reload
+  // 6. Caching & reload
   // ---------------------------------------------------------------
 
   describe("caching and reload", () => {
@@ -530,7 +482,7 @@ describe("LogChimp Config Manager", () => {
   });
 
   // ---------------------------------------------------------------
-  // 8. Warnings & deprecations
+  // 7. Warnings & deprecations
   // ---------------------------------------------------------------
 
   describe("warnings and deprecation notices", () => {
@@ -615,7 +567,7 @@ describe("LogChimp Config Manager", () => {
   });
 
   // ---------------------------------------------------------------
-  // 9. Custom config path
+  // 8. Custom config path
   // ---------------------------------------------------------------
 
   // describe("custom config path", () => {
@@ -637,7 +589,7 @@ describe("LogChimp Config Manager", () => {
   // });
 
   // ---------------------------------------------------------------
-  // 10. Edge-case combinations
+  // 9. Edge-case combinations
   // ---------------------------------------------------------------
 
   describe("edge cases", () => {
