@@ -1,13 +1,27 @@
-import { describe, it, expect } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import supertest from "supertest";
 
 import app from "../../../utils/app";
 import { domainBlacklistManager } from "../../../../../src/ee/services/auth/auth.service";
+import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
+import { ENTERPRISE_LICENSE } from "../../../utils";
 
 describe("POST /api/v1/auth/signup", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should throw EMAIL_DOMAIN_BLACKLISTED", async () => {
     process.env.LOGCHIMP_BLACKLISTED_DOMAINS =
       "example.com, test.com, spam.com, badsite.org";
+    domainBlacklistManager.reset();
+
     const response = await supertest(app).post("/api/v1/auth/signup").send({
       email: "test@test.com",
       password: "password",
