@@ -15,6 +15,7 @@ import {
 import { removeRoleFromUserId } from "../../../../utils/roles";
 import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
 import { ENTERPRISE_LICENSE } from "../../../utils";
+import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
 
 describe("POST /api/v1/posts/:post_id/comments", () => {
   beforeAll(() => {
@@ -497,17 +498,16 @@ describe("DELETE /api/v1/posts/:post_id/comments/:comment_id", () => {
     expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
   });
 
-  it.skip("should delete a comment", async () => {
+  it("should be able to delete any comment", async () => {
     const { user: authUser } = await createUser();
-    const board = await generateBoard({}, true);
     const post = await generatePost(
       {
         userId: authUser.userId,
-        boardId: board.boardId,
       },
       true,
     );
     const { comment } = await generateComment(authUser.userId, post.postId);
+    await createRoleWithPermissions(authUser.userId, ["comment:delete:any"]);
 
     const res = await supertest(app)
       .delete(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
