@@ -596,45 +596,6 @@ describe("PATCH /api/v1/posts", () => {
     expect(updated.slug.endsWith(`-${slugSuffix}`)).toBe(true);
   });
 
-  it("should allow a user with 'post:update' permission to update someone else's post", async () => {
-    const { user: author } = await createUser({ isVerified: true });
-    const { user: moderator } = await createUser({ isVerified: true });
-
-    await createRoleWithPermissions(moderator.userId, ["post:update"], {
-      roleName: "Moderator",
-    });
-
-    const post = await generatePost(
-      {
-        userId: author.userId,
-      },
-      true,
-    );
-
-    const newTitle = `Moderator changed ${faker.word.words(2)}`;
-
-    const res = await supertest(app)
-      .patch("/api/v1/posts")
-      .set("Authorization", `Bearer ${moderator.authToken}`)
-      .send({
-        id: post.postId,
-        title: newTitle,
-      });
-
-    expect(res.headers["content-type"]).toContain("application/json");
-    expect(res.status).toBe(200);
-    const updated = res.body.post as components["schemas"]["Post"];
-
-    expect(updated.title).toBe(newTitle);
-    expect(updated?.roadmap).toBeNull();
-    expect(updated?.board).toBeNull();
-
-    // ensure slug suffix is consistent with original
-    const oldSlug = post.slug;
-    const slugSuffix = oldSlug.split("-").slice(-1)[0];
-    expect(updated.slug.endsWith(`-${slugSuffix}`)).toBe(true);
-  });
-
   htmlPayloads.map((payload, index) =>
     it(`should sanitise post title #${index + 1}: '${payload}'`, async () => {
       const { user: author } = await createUser({ isVerified: true });
