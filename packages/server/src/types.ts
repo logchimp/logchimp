@@ -1,5 +1,7 @@
 import type { components } from "@logchimp/api-ts-types";
 
+export type Edition = "ce" | "ee";
+
 export interface IAuthenticationTokenPayload {
   userId: string;
   email: string;
