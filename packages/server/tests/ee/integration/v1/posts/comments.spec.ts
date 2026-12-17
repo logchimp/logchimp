@@ -121,36 +121,156 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
     expect(response.body.code).toBe("ACCESS_DENIED");
   });
 
-  it("should create a comment", async () => {
-    const { user: authUser } = await createUser();
-    const post = await generatePost(
-      {
-        userId: authUser.userId,
-      },
-      true,
-    );
-    const commentBody = faker.lorem.sentence();
+  interface CreateCommentBodyCase {
+    description: string;
+    permissions?: Parameters<typeof createRoleWithPermissions>[1];
+    body: Record<string, unknown>;
+    expected: {
+      body: string;
+      parent_id: string | null;
+      is_internal: boolean;
+      is_spam: boolean;
+      is_edited: boolean;
+    };
+  }
 
-    const res = await supertest(app)
-      .post(`/api/v1/posts/${post.postId}/comments`)
-      .set("Authorization", `Bearer ${authUser.authToken}`)
-      .send({
+  const commentBody = faker.lorem.sentence();
+  const createCommentBodyCases: CreateCommentBodyCase[] = [
+    {
+      description: "only 'body' is provided",
+      body: { body: commentBody },
+      expected: {
         body: commentBody,
-      });
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'is_internal' is explicitly false",
+      body: { body: commentBody, is_internal: false },
+      expected: {
+        body: commentBody,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'is_internal' is true",
+      permissions: ["comment:create_internal"],
+      body: { body: commentBody, is_internal: true },
+      expected: {
+        body: commentBody,
+        parent_id: null,
+        is_internal: true,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'is_spam' is explicitly false",
+      body: { body: commentBody, is_spam: false },
+      expected: {
+        body: commentBody,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'is_spam' is true (accepted but ignored on create)",
+      body: { body: commentBody, is_spam: true },
+      expected: {
+        body: commentBody,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'body' has leading and trailing whitespace",
+      body: { body: `  ${commentBody}  ` },
+      expected: {
+        body: commentBody,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'body' contains internal whitespace and newlines",
+      body: { body: `  ${commentBody}\n\n${commentBody}  ` },
+      expected: {
+        body: `${commentBody}\n\n${commentBody}`,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "'body' contains unicode characters",
+      body: { body: `${commentBody} — 日本語 🎉` },
+      expected: {
+        body: `${commentBody} — 日本語 🎉`,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+    {
+      description: "unknown request body fields are provided",
+      body: { body: commentBody, unknown_field: "ignored" },
+      expected: {
+        body: commentBody,
+        parent_id: null,
+        is_internal: false,
+        is_spam: false,
+        is_edited: false,
+      },
+    },
+  ];
 
-    expect(res.headers["content-type"]).toContain("application/json");
-    expect(res.status).toBe(201);
-    const { author, comment } = res.body.activity;
+  it.each(createCommentBodyCases)(
+    "should create a comment when $description",
+    async ({ body, permissions, expected }) => {
+      const { user: authUser } = await createUser();
+      if (permissions) {
+        await createRoleWithPermissions(authUser.userId, permissions);
+      }
+      const post = await generatePost(
+        {
+          userId: authUser.userId,
+        },
+        true,
+      );
 
-    // check author details
-    expect(author.userId).toBe(authUser.userId);
-    expect(author.username).toBe(authUser.username);
+      const res = await supertest(app)
+        .post(`/api/v1/posts/${post.postId}/comments`)
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send(body);
 
-    // check comment details
-    expect(comment.isEdited).toBeFalsy();
-    expect(comment.body).toBe(commentBody);
-    expect(comment.parent_id).toBeNull();
-  });
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(201);
+      const { author, comment } = res.body.activity;
+
+      // check author details
+      expect(author.userId).toBe(authUser.userId);
+      expect(author.username).toBe(authUser.username);
+
+      // check comment details
+      for (const [field, value] of Object.entries(expected)) {
+        expect(comment[field]).toBe(value);
+      }
+    },
+  );
 
   it("should create a comment without parent_id if the parent comment doesn't exists", async () => {
     const { user: authUser } = await createUser();
