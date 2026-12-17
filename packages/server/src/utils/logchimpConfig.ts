@@ -3,7 +3,6 @@ import fs from "fs";
 import fsExtra from "fs-extra";
 import logger from "./logger";
 import packageJson from "../../package.json";
-import { isDevTestEnv } from "../helpers";
 
 const DEFAULT_SERVER_PORT = 8000;
 const DEFAULT_DATABASE_PORT = 5432;
@@ -25,7 +24,6 @@ interface Config {
   // License
   licenseKey: string | undefined;
   licenseSignature: string | undefined;
-  licensePilotUrl: string | undefined;
 
   // Database
   databaseUrl: string | undefined;
@@ -141,7 +139,6 @@ class ConfigManager {
       // License
       licenseKey: this.envString(config?.license?.key),
       licenseSignature: this.envString(config?.license?.signature),
-      licensePilotUrl: this.envString(config?.license?.pilotUrl),
 
       // Database
       databaseUrl: this.envString(config.database?.url),
@@ -206,7 +203,6 @@ class ConfigManager {
       // License
       licenseKey: this.envString(process.env.LOGCHIMP_LICENSE_KEY),
       licenseSignature: this.envString(process.env.LOGCHIMP_SIGNATURE_TOKEN),
-      licensePilotUrl: this.envString(process.env.LOGCHIMP_PILOT_URL),
 
       // Database
       databaseUrl: this.envString(process.env.LOGCHIMP_DB_URL),
@@ -242,15 +238,6 @@ class ConfigManager {
   }
 
   private mergeConfigs(fileConfig: Config | null, envConfig: Config) {
-    if (!isDevTestEnv) {
-      if (envConfig?.licenseKey) {
-        envConfig.licensePilotUrl = undefined;
-      }
-      if (fileConfig?.licensePilotUrl) {
-        fileConfig.licensePilotUrl = undefined;
-      }
-    }
-
     return {
       ...envConfig,
       ...(fileConfig || {}),
