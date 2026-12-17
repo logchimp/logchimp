@@ -46,7 +46,7 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
     expect(res.body.code).toBe("INVALID_TOKEN");
   });
 
-  it("should throw 'POST_NOT_FOUND'", async () => {
+  it("should throw 'POST_NOT_FOUND' when post does not exists", async () => {
     const { user: authUser } = await createUser();
 
     const res = await supertest(app)
