@@ -4,13 +4,13 @@ import { faker } from "@faker-js/faker";
 import { v4 as uuid } from "uuid";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../src/app";
-import { roadmap as generateRoadmap } from "../../utils/generators";
-import database from "../../../src/database";
+import app from "../../../../src/app";
+import { roadmap as generateRoadmap } from "../../../utils/generators";
+import database from "../../../../src/database";
 
-import { createUser } from "../../utils/seed/user";
-import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
-import { describeEE, itEE } from "../../utils/skipEE";
+import { createUser } from "../../../utils/seed/user";
+import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
+import { describeEE, itEE } from "../../../utils/skipEE";
 
 // Get all roadmaps
 describeEE("GET /api/v1/roadmaps", () => {
