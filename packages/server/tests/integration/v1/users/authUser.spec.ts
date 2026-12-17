@@ -3,7 +3,7 @@ import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 import type { components } from "@logchimp/api-ts-types";
 
-import app from "../../../../src/app";
+import app from "../../../utils/app";
 import { createUser } from "../../../utils/seed/user";
 import { createToken } from "../../../../src/services/token.service";
 import { createRoleWithPermissions } from "../../../utils/createRoleWithPermissions";
@@ -286,7 +286,7 @@ describe("[GET] /api/v1/users/dashboard", () => {
     });
 
     const response = await supertest(app)
-      .post("/api/v1/roadmaps")
+      .get("/api/v1/users/dashboard")
       .set("Authorization", `Bearer ${authUser.authToken}`);
 
     expect(response.headers["content-type"]).toContain("application/json");
