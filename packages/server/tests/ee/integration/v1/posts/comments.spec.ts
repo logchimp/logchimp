@@ -58,24 +58,39 @@ describe("POST /api/v1/posts/:post_id/comments", () => {
     expect(res.body.code).toBe("POST_NOT_FOUND");
   });
 
-  it("should throw 'COMMENT_BODY_MISSING'", async () => {
-    const { user: authUser } = await createUser();
-    const post = await generatePost(
-      {
-        userId: authUser.userId,
-      },
-      true,
-    );
+  const commentBodyMissingCases = [
+    { description: "body is omitted", body: {} },
+    { description: "body is null", body: { body: null } },
+    { description: "body is an empty string", body: { body: "" } },
+    { description: "body is a single space", body: { body: " " } },
+    { description: "body is multiple spaces", body: { body: "   " } },
+    { description: "body is a tab", body: { body: "\t" } },
+    { description: "body is a newline", body: { body: "\n" } },
+    { description: "body is mixed whitespace", body: { body: " \t\n " } },
+  ];
 
-    const res = await supertest(app)
-      .post(`/api/v1/posts/${post.postId}/comments`)
-      .set("Authorization", `Bearer ${authUser.authToken}`);
+  it.each(commentBodyMissingCases)(
+    "should throw 'COMMENT_BODY_MISSING' when $description",
+    async ({ body }) => {
+      const { user: authUser } = await createUser();
+      const post = await generatePost(
+        {
+          userId: authUser.userId,
+        },
+        true,
+      );
 
-    expect(res.headers["content-type"]).toContain("application/json");
-    expect(res.status).toBe(400);
-    expect(res.body.code).toBe("VALIDATION_ERROR");
-    expect(res.body.errors[0].code).toBe("COMMENT_BODY_MISSING");
-  });
+      const res = await supertest(app)
+        .post(`/api/v1/posts/${post.postId}/comments`)
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send(body);
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("VALIDATION_ERROR");
+      expect(res.body.errors[0].code).toBe("COMMENT_BODY_MISSING");
+    },
+  );
 
   it("should throw error 'ACCESS_DENIED' when user lacks 'comment:create' permission", async () => {
     const { user } = await createUser({
