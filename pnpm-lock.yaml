@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@biomejs/biome':
-        specifier: 2.5.15
-        version: 2.5.15
+        specifier: 2.6.11
+        version: 2.6.11
       lefthook:
         specifier: ^1.13.6
         version: 1.13.6
@@ -41,7 +41,7 @@ importers:
     dependencies:
       '@maizzle/framework':
         specifier: latest
-        version: 6.4.2(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.47)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.47(typescript@6.0.3))
+        version: 6.4.3(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.47)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.47(typescript@6.0.3))
       '@maizzle/tailwindcss':
         specifier: ^1.5.6
         version: 1.5.6
@@ -383,59 +383,71 @@ packages:
     resolution: {integrity: sha512-8V8aSTDx012YPmDQF30vrokyxVFdRAU2YBS2VzrnfLAGkP8floVnjckwgFcD0Jrvf6GWMSRdCrYVsk3tyMwZRg==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@biomejs/biome@2.5.15':
-    resolution: {integrity: sha512-WZTW4slm/pdkh92K6t/3aEN++44JD1PQ7squ7RCMLI1flHGl43DVOIGXvCjHiZgBMO1V4uYxoFNtqrIA4qGuIQ==}
+  '@biomejs/biome@2.6.11':
+    resolution: {integrity: sha512-wq+B0OXvf8+cCQZmkkxA86PGQnzoDnfi5H3fKGMxVSR01eM9ujMHddkTbxGjt1uiUey/H7R6+7NJo7Z6HMY3uA==}
     engines: {node: '>=14.21.3'}
     hasBin: true
 
-  '@biomejs/cli-darwin-arm64@2.5.15':
-    resolution: {integrity: sha512-BZVzFhJ/mUvTLMYbc9x6el0o2Uv5zP7bACYyhFb6fSc1giroXm7PL0a5KqMJ9F+/BnkYRjagD/ROSDVOZ6eapg==}
+  '@biomejs/cli-android-arm64@2.6.11':
+    resolution: {integrity: sha512-Mp37LwQa5Hsx3IllHPxMyLniQVJPeFHkQwdBcALlVdZwvuyCNEnHp/fo+Lr1rngQX61FAvnOPUilGdVvYiOWRg==}
+    engines: {node: '>=14.21.3'}
+    cpu: [arm64]
+    os: [android]
+
+  '@biomejs/cli-android-x64@2.6.11':
+    resolution: {integrity: sha512-pNHE2s9meCYIwWKnr0fHFk8ulX9VnViLSaU9xNORk/X9v1ix5EUm70OVok835gUpHQzsWpitRaq5+mul4J1Yew==}
+    engines: {node: '>=14.21.3'}
+    cpu: [x64]
+    os: [android]
+
+  '@biomejs/cli-darwin-arm64@2.6.11':
+    resolution: {integrity: sha512-KV5LzZDTg3ti8L8nWimjpZpPqBLAnJAH5bRJoBJV7NxIsXWqO1c9/eyI69xNwykuyquo1s/7I/6AY1FjY/BiuQ==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [darwin]
 
-  '@biomejs/cli-darwin-x64@2.5.15':
-    resolution: {integrity: sha512-V5Kw63V+fVGNFhFrizDxMbGXAzZCh8kYzJpy3GI6gTapWDg7bZK9oYC9CbVgQSEdTnupz0U5Efz8Ev+5vdBBXw==}
+  '@biomejs/cli-darwin-x64@2.6.11':
+    resolution: {integrity: sha512-Q0WT/oGzn8DOHqdR+mVwkoiFUSHJRYdArczwmJI8Jlegb3wKXGUBUyhggCsIrAaTEGwCd58K5lKiuWJPicyHEw==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [darwin]
 
-  '@biomejs/cli-linux-arm64-musl@2.5.15':
-    resolution: {integrity: sha512-tGzZUTcJCV7tj5Adh/Gn6nR4MycqA3iohq2LEcrarAgRBkU0h0OKd2UzCRkOsOYOuUGaUJb4YmqRqyy2feGGSw==}
+  '@biomejs/cli-linux-arm64-musl@2.6.11':
+    resolution: {integrity: sha512-baKZkRaI7Rpg/5MD4lUtN9hHWA7Zyt76c87Tz8MdYzf4xCmfKMXMD6N0yeMUIbbP90CuRArveB9FhfUFJMV5Ag==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@biomejs/cli-linux-arm64@2.5.15':
-    resolution: {integrity: sha512-XaG7P7eeSLYETD3K9grfB0mQmpLQZjygdbsxekWBJAg4am79fGAtRpfRyNnTvXB2fZFNnJZG3nXm7HBat0+VUw==}
+  '@biomejs/cli-linux-arm64@2.6.11':
+    resolution: {integrity: sha512-0h0khHq1AE5tKHYcDxAE215LAv81pb6ZIvvep6/lzt8oQQIW7VBJ0zdE+JtWUCvEQat+KlOewpdZ+zOgtGMojg==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@biomejs/cli-linux-x64-musl@2.5.15':
-    resolution: {integrity: sha512-IlxUcyxilVGPsE008x13pWdkTbU3nQpP2i9b5UrbOYj6goBkKsRX1XB7yJLcV+O1H9LBchIIm4adOaVLZBX0ZQ==}
+  '@biomejs/cli-linux-x64-musl@2.6.11':
+    resolution: {integrity: sha512-bSmJtJWHhdKKpw8sxhPZgHLOeLlcAtC6uXsfUQ+8qLxHwE3zTHYBG766JAvMMkc+MxEa6I5wt9tT2oCWmHUbtA==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@biomejs/cli-linux-x64@2.5.15':
-    resolution: {integrity: sha512-xE4iEW/3LqlYj9GFgGrFsFSH51dEEpUbYWBfeOv0q87WkUDxK2o/HhreSb7qMJqck70RVM6Lg96hgedcAYcOkA==}
+  '@biomejs/cli-linux-x64@2.6.11':
+    resolution: {integrity: sha512-iibg22h3K7L8/QyoKbw+aVR3t4Is/k/n0Ak2Bu+kxqlVhKvhrk10DZkvyAP6xxN7XJXtJi0fG2KPgG8bmsVwmw==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@biomejs/cli-win32-arm64@2.5.15':
-    resolution: {integrity: sha512-2kPKzhNlm8C+Ru3GcO0Me2ODkCBLrVOUNuyi84RJyWDVKAA4+Kjj3jMjL938lF6BRfvltC4vB2nPY9SvN51Ovg==}
+  '@biomejs/cli-win32-arm64@2.6.11':
+    resolution: {integrity: sha512-Ihg71B52msrK8ioEQFGtnlRl5h0UFqaJCyJ/sbfzm2WgKVyg9oLQjHvDkKIhy+2okRWhwpWxwi485PbhO5wh0g==}
     engines: {node: '>=14.21.3'}
     cpu: [arm64]
     os: [win32]
 
-  '@biomejs/cli-win32-x64@2.5.15':
-    resolution: {integrity: sha512-yAzh4UqEImV6Hcy0zjUqNfJAsUhoD64FBQCdTG8Md/Z2wQeVP/ZmJ3XRYAs1g8J9fjTFyl2fCtc5FB5til47+g==}
+  '@biomejs/cli-win32-x64@2.6.11':
+    resolution: {integrity: sha512-437Nx3EftvyX0c6HwOPmtehmgjLR5sROsNEilp7sb+6rUmYPTjItsC6AG+Cuhp/xbgi0deMQ9+lyo1CKvxwHJQ==}
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
@@ -780,8 +792,8 @@ packages:
     peerDependencies:
       vue: '>=3.0.1'
 
-  '@maizzle/framework@6.4.2':
-    resolution: {integrity: sha512-dBr95sWLu5hqyHP7yjX30Zm51cKvXOjqbvZ7/RkS3oRwH5LZX0A/gaiGFkxq+H+inoQwatkK7P69kpET2IQG3w==}
+  '@maizzle/framework@6.4.3':
+    resolution: {integrity: sha512-97kLIflKyeG/UD0N7llpxr6jInNbLnqyxDE9VznVW9IeLRMsLWVmlaE9NpKj2NwcD/bczTPYfNr8/xwbCT/P2g==}
     hasBin: true
     peerDependencies:
       shiki: ^1 || ^2 || ^3 || ^4
@@ -1722,13 +1734,6 @@ packages:
   '@valkey/valkey-glide@2.6.0':
     resolution: {integrity: sha512-5lLrm/0VLCIsWSgHSgAc1FwfDQ+kEDk5yfvGELblIG1c6lmsQ6jSofvbDjcPcpvD131hOJy/tfGrO+QFcrcGIw==}
     engines: {node: '>=20'}
-
-  '@vitejs/plugin-vue@6.0.11':
-    resolution: {integrity: sha512-m48lskIUJGlB6qUiYhDMI8nd2ngeidz2U4nKTjqI13cFMu5rH8JeEILPkDtK9Fk/TjBA2pkj8AlbenqDaKu+ww==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    peerDependencies:
-      vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-      vue: ^3.2.25 || ^3.6.0-rc.15
 
   '@vitejs/plugin-vue@6.1.1':
     resolution: {integrity: sha512-ESHe2nVa454xILK3YHLF0NCbtk6CMib3VdxAcGuyis1P6amD5WtTxkPXrQc6s6NtGzqz/Nf9aNA22wJJA8rK7g==}
@@ -4217,6 +4222,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -4776,39 +4782,47 @@ snapshots:
       '@babel/helper-string-parser': 8.0.8
       '@babel/helper-validator-identifier': 8.0.6
 
-  '@biomejs/biome@2.5.15':
+  '@biomejs/biome@2.6.11':
     optionalDependencies:
-      '@biomejs/cli-darwin-arm64': 2.5.15
-      '@biomejs/cli-darwin-x64': 2.5.15
-      '@biomejs/cli-linux-arm64': 2.5.15
-      '@biomejs/cli-linux-arm64-musl': 2.5.15
-      '@biomejs/cli-linux-x64': 2.5.15
-      '@biomejs/cli-linux-x64-musl': 2.5.15
-      '@biomejs/cli-win32-arm64': 2.5.15
-      '@biomejs/cli-win32-x64': 2.5.15
+      '@biomejs/cli-android-arm64': 2.6.11
+      '@biomejs/cli-android-x64': 2.6.11
+      '@biomejs/cli-darwin-arm64': 2.6.11
+      '@biomejs/cli-darwin-x64': 2.6.11
+      '@biomejs/cli-linux-arm64': 2.6.11
+      '@biomejs/cli-linux-arm64-musl': 2.6.11
+      '@biomejs/cli-linux-x64': 2.6.11
+      '@biomejs/cli-linux-x64-musl': 2.6.11
+      '@biomejs/cli-win32-arm64': 2.6.11
+      '@biomejs/cli-win32-x64': 2.6.11
 
-  '@biomejs/cli-darwin-arm64@2.5.15':
+  '@biomejs/cli-android-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-darwin-x64@2.5.15':
+  '@biomejs/cli-android-x64@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-arm64-musl@2.5.15':
+  '@biomejs/cli-darwin-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-arm64@2.5.15':
+  '@biomejs/cli-darwin-x64@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-x64-musl@2.5.15':
+  '@biomejs/cli-linux-arm64-musl@2.6.11':
     optional: true
 
-  '@biomejs/cli-linux-x64@2.5.15':
+  '@biomejs/cli-linux-arm64@2.6.11':
     optional: true
 
-  '@biomejs/cli-win32-arm64@2.5.15':
+  '@biomejs/cli-linux-x64-musl@2.6.11':
     optional: true
 
-  '@biomejs/cli-win32-x64@2.5.15':
+  '@biomejs/cli-linux-x64@2.6.11':
+    optional: true
+
+  '@biomejs/cli-win32-arm64@2.6.11':
+    optional: true
+
+  '@biomejs/cli-win32-x64@2.6.11':
     optional: true
 
   '@cacheable/memory@2.2.0':
@@ -5088,14 +5102,14 @@ snapshots:
     dependencies:
       vue: 3.5.47(typescript@6.0.3)
 
-  '@maizzle/framework@6.4.2(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.47)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.47(typescript@6.0.3))':
+  '@maizzle/framework@6.4.3(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.47)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@lucide/vue': 1.73.0(vue@3.5.47(typescript@6.0.3))
       '@maizzle/tailwindcss': 1.5.6
       '@tailwindcss/postcss': 4.3.5
       '@tailwindcss/vite': 4.3.5(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))
       '@unhead/vue': 3.4.3(@oxc-project/types@0.156.0)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3))
-      '@vitejs/plugin-vue': 6.0.11(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3))
+      '@vitejs/plugin-vue': 6.1.1(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3))
       '@vueuse/core': 14.4.0(vue@3.5.47(typescript@6.0.3))
       class-variance-authority: 0.7.1
       clsx: 2.1.1
@@ -6055,17 +6069,17 @@ snapshots:
       '@valkey/valkey-glide-linux-x64-gnu': 2.6.0
       '@valkey/valkey-glide-linux-x64-musl': 2.6.0
 
-  '@vitejs/plugin-vue@6.0.11(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3))':
-    dependencies:
-      '@rolldown/pluginutils': 1.1.0
-      vite: 8.3.8(@types/node@24.19.2)(jiti@2.7.0)
-      vue: 3.5.47(typescript@6.0.3)
-
   '@vitejs/plugin-vue@6.1.1(vite@6.4.6(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.69.5))(vue@3.5.47(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
       vite: 6.4.6(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(sass@1.69.5)
       vue: 3.5.47(typescript@5.9.3)
+
+  '@vitejs/plugin-vue@6.1.1(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))(vue@3.5.47(typescript@6.0.3))':
+    dependencies:
+      '@rolldown/pluginutils': 1.1.2
+      vite: 8.3.8(@types/node@24.19.2)(jiti@2.7.0)
+      vue: 3.5.47(typescript@6.0.3)
 
   '@vitest/expect@4.1.12':
     dependencies:
@@ -8391,7 +8405,7 @@ snapshots:
   rolldown@1.2.19:
     dependencies:
       '@oxc-project/types': 0.156.0
-      '@rolldown/pluginutils': 1.1.0
+      '@rolldown/pluginutils': 1.1.2
     optionalDependencies:
       '@rolldown/binding-android-arm-eabi': 1.2.19
       '@rolldown/binding-android-arm64': 1.2.19
