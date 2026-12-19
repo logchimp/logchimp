@@ -7,6 +7,7 @@ import { PermissionService } from "./permission.service";
 import logger from "../../../utils/logger";
 import { ValidationError } from "../../../utils/error";
 import { dateToISOString } from "../../../helpers";
+import error from "../../../errorResponse.json";
 
 interface CreateRoleArgs {
   id?: string;
@@ -243,5 +244,41 @@ export class RoleIdService {
         "pr.role_id": this.roleId,
       })
       .first();
+  }
+
+  /**
+   * Delete a role along with its permission and user assignments
+   * in a single transaction.
+   *
+   * This does not delete system roles.
+   */
+  async deleteRole() {
+    await database.transaction(async (trx) => {
+      const role = await trx("roles")
+        .select("is_system")
+        .where({ id: this.roleId })
+        .forUpdate()
+        .first();
+
+      if (!role) return;
+      if (role.is_system) {
+        throw new ValidationError(
+          error.api.roles.cannotDeleteSystemRole,
+          "CANNOT_DELETE_SYSTEM_ROLE",
+        );
+      }
+
+      await trx.delete().from("permissions_roles").where({
+        role_id: this.roleId,
+      });
+
+      await trx.delete().from("roles_users").where({
+        role_id: this.roleId,
+      });
+
+      await trx.delete().from("roles").where({
+        id: this.roleId,
+      });
+    });
   }
 }
