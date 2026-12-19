@@ -1,4 +1,4 @@
-FROM node:24-bullseye AS dev
+FROM node:24.20.0-bullseye AS dev
 
 WORKDIR /app
 
