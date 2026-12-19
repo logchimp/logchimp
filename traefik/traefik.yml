@@ -1,3 +1,4 @@
+"$schema": "https://www.schemastore.org/traefik-v2.json"
 api:
   dashboard: true
   insecure: true
