@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import type { components } from "@logchimp/api-ts-types";
+import type { components, operations } from "@logchimp/api-ts-types";
 
 // services
 import { RoleIdService } from "../../../services/roles/roles.service";
@@ -9,7 +9,7 @@ import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
 
 export async function deleteRole(
-  req: Request<{ role_id: string }>,
+  req: Request<operations["deleteRoleById"]["parameters"]["path"]>,
   res: Response<components["schemas"]["GenericAPIErrorResponseBody"]>,
 ) {
   // @ts-expect-error

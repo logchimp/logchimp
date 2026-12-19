@@ -45,7 +45,7 @@ router.patch(
   }),
 );
 
-router.delete<{ role_id: string }>(
+router.delete<operations["deleteRoleById"]["parameters"]["path"]>(
   "/roles/:role_id",
   authRequired,
   roleExists,
