@@ -82,6 +82,7 @@
       "nameMissing": "Roadmap name missing",
       "nameTooLong": "Roadmap name cannot exceed 50 characters.",
       "urlMissing": "Roadmap url cannot be empty",
+      "urlExists": "Roadmap url already exists",
       "roadmapNotFound": "Roadmap not found"
     },
     "votes": {
