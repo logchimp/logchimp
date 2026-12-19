@@ -115,6 +115,8 @@ describe("App alert portal", () => {
     expect(alertRegion?.textContent).toContain("Action failed");
     expect(alertRegion?.getAttribute("role")).toBe("status");
     expect(alertRegion?.getAttribute("aria-live")).toBe("polite");
+    expect(alertRegion?.getAttribute("aria-hidden")).not.toBe("true");
+    expect(appRoot.getAttribute("aria-hidden")).toBe("true");
     expect(alertRegion?.className).toContain("z-[100]");
     expect(alertRegion?.className).toContain("pointer-events-auto");
 
