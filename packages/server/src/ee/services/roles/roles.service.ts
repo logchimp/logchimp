@@ -248,6 +248,8 @@ export class RoleIdService {
   /**
    * Delete a role along with its permission and user assignments
    * in a single transaction.
+   *
+   * This does not delete system roles.
    */
   async deleteRole() {
     await database.transaction(async (trx) => {
@@ -261,6 +263,7 @@ export class RoleIdService {
 
       await trx.delete().from("roles").where({
         id: this.roleId,
+        is_system: 0,
       });
     });
   }
