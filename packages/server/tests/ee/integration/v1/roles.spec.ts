@@ -515,6 +515,80 @@ describe("DELETE /api/v1/roles/:role_id", () => {
     expect(role).toBeDefined();
   });
 
+  it("should not delete a system role when a non-system role id is sent in the request body", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:destroy"], {
+      roleName: "Role destroyer",
+    });
+
+    const systemRole = await database("roles")
+      .where({ name: "@everyone", is_system: 1 })
+      .first();
+    expect(systemRole).toBeDefined();
+
+    const { user: victim } = await createUser();
+    const decoyRoleId = await createRoleWithPermissions(
+      victim.userId,
+      ["post:read"],
+      { roleName: "Decoy role" },
+    );
+
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${systemRole.id}`)
+      .send({ id: decoyRoleId })
+      .set("Authorization", `Bearer ${user.authToken}`);
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CANNOT_DELETE_SYSTEM_ROLE");
+
+    const systemRoleAfter = await database("roles")
+      .where({ id: systemRole.id })
+      .first();
+    expect(systemRoleAfter).toBeDefined();
+
+    const decoyRoleAfter = await database("roles")
+      .where({ id: decoyRoleId })
+      .first();
+    expect(decoyRoleAfter).toBeDefined();
+  });
+
+  it("should ignore a role id sent in the request body when deleting by URL param", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:destroy"], {
+      roleName: "Role destroyer",
+    });
+
+    const { user: victim } = await createUser();
+    const targetRoleId = await createRoleWithPermissions(
+      victim.userId,
+      ["post:read"],
+      { roleName: "Target role" },
+    );
+    const otherRoleId = await createRoleWithPermissions(
+      victim.userId,
+      ["post:read"],
+      { roleName: "Other role" },
+    );
+
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${targetRoleId}`)
+      .send({ id: otherRoleId })
+      .set("Authorization", `Bearer ${user.authToken}`);
+
+    expect(response.status).toBe(204);
+
+    const targetRole = await database("roles")
+      .where({ id: targetRoleId })
+      .first();
+    expect(targetRole).toBeUndefined();
+
+    const otherRole = await database("roles")
+      .where({ id: otherRoleId })
+      .first();
+    expect(otherRole).toBeDefined();
+  });
+
   it("should delete role along with its permissions and assigned users", async () => {
     const { user } = await createUser();
     await createRoleWithPermissions(user.userId, ["role:destroy"], {
