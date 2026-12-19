@@ -16,8 +16,6 @@ export async function deleteRole(
   const permissions = req.user.permissions as Array<
     components["schemas"]["Permission"]
   >;
-  const { role_id } = req.params;
-
   const checkPermission = permissions.includes("role:destroy");
   if (!checkPermission) {
     res.status(403).send({
