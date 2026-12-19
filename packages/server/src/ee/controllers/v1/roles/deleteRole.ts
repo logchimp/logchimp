@@ -7,6 +7,7 @@ import { RoleIdService } from "../../../services/roles/roles.service";
 // utils
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
+import { ValidationError } from "../../../../utils/error";
 
 export async function deleteRole(
   req: Request<operations["deleteRoleById"]["parameters"]["path"]>,
@@ -42,6 +43,17 @@ export async function deleteRole(
 
     res.sendStatus(204);
   } catch (err) {
+    if (
+      err instanceof ValidationError &&
+      err.code === "CANNOT_DELETE_SYSTEM_ROLE"
+    ) {
+      res.status(403).send({
+        message: error.api.roles.cannotDeleteSystemRole,
+        code: err.code,
+      });
+      return;
+    }
+
     logger.error({
       message: err,
     });
