@@ -402,20 +402,17 @@ describe("DELETE /api/v1/roles/:role_id", () => {
     expect(response.body.code).toBe("INVALID_AUTH_HEADER");
   });
 
-  it(
-    "should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed",
-    async () => {
-      const { user: authUser } = await createUser({ isVerified: true });
+  it("should throw error 'INVALID_AUTH_HEADER_FORMAT' when auth header is malformed", async () => {
+    const { user: authUser } = await createUser({ isVerified: true });
 
-      const response = await supertest(app)
-        .delete(`/api/v1/roles/${uuid()}`)
-        .set("Authorization", `Beare${authUser.authToken}`);
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${uuid()}`)
+      .set("Authorization", `Beare${authUser.authToken}`);
 
-      expect(response.headers["content-type"]).toContain("application/json");
-      expect(response.status).toBe(401);
-      expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
-    },
-  );
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(401);
+    expect(response.body.code).toBe("INVALID_AUTH_HEADER_FORMAT");
+  });
 
   [
     undefined,
@@ -431,20 +428,17 @@ describe("DELETE /api/v1/roles/:role_id", () => {
 
     "%20", // Just whitespace
   ].map((value) =>
-    it(
-      `should throw error "INVALID_ROLE_ID" for role_id value "${value}"`,
-      async () => {
-        const { user } = await createUser();
+    it(`should throw error "INVALID_ROLE_ID" for role_id value "${value}"`, async () => {
+      const { user } = await createUser();
 
-        const response = await supertest(app)
-          .delete(`/api/v1/roles/${value}`)
-          .set("Authorization", `Bearer ${user.authToken}`);
+      const response = await supertest(app)
+        .delete(`/api/v1/roles/${value}`)
+        .set("Authorization", `Bearer ${user.authToken}`);
 
-        expect(response.headers["content-type"]).toContain("application/json");
-        expect(response.status).toBe(400);
-        expect(response.body.code).toBe("INVALID_ROLE_ID");
-      },
-    ),
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_ROLE_ID");
+    }),
   );
 
   it('should throw error "ROLE_NOT_FOUND"', async () => {
@@ -459,19 +453,16 @@ describe("DELETE /api/v1/roles/:role_id", () => {
     expect(response.body.code).toBe("ROLE_NOT_FOUND");
   });
 
-  it(
-    `should throw error "DECODE_URI_ERROR" with :role_id as "*&^(*&$%&*^&%&^%*"`,
-    async () => {
-      const response = await supertest(app).delete(
-        `/api/v1/roles/*&^(*&$%&*^&%&^%*`,
-      );
+  it(`should throw error "DECODE_URI_ERROR" with :role_id as "*&^(*&$%&*^&%&^%*"`, async () => {
+    const response = await supertest(app).delete(
+      `/api/v1/roles/*&^(*&$%&*^&%&^%*`,
+    );
 
-      expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.headers["content-type"]).toContain("application/json");
 
-      expect(response.status).toBe(400);
-      expect(response.body.code).toBe("DECODE_URI_ERROR");
-    },
-  );
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("DECODE_URI_ERROR");
+  });
 
   it("should not have 'role:destroy' permission", async () => {
     const { user } = await createUser();
@@ -514,61 +505,58 @@ describe("DELETE /api/v1/roles/:role_id", () => {
     expect(role).toBeDefined();
   });
 
-  it(
-    "should delete role along with its permissions and assigned users",
-    async () => {
-      const { user } = await createUser();
-      await createRoleWithPermissions(user.userId, ["role:destroy"], {
-        roleName: "Role destroyer",
-      });
+  it("should delete role along with its permissions and assigned users", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:destroy"], {
+      roleName: "Role destroyer",
+    });
 
-      const { user: victim } = await createUser();
-      const targetRoleId = await createRoleWithPermissions(
-        victim.userId,
-        ["post:read", "post:create"],
-        { roleName: "ToDelete" },
-      );
+    const { user: victim } = await createUser();
+    const targetRoleId = await createRoleWithPermissions(
+      victim.userId,
+      ["post:read", "post:create"],
+      { roleName: "ToDelete" },
+    );
 
-      const permissions = await database("permissions_roles").where({
-        role_id: targetRoleId,
-      });
-      expect(permissions).toHaveLength(2);
+    const permissions = await database("permissions_roles").where({
+      role_id: targetRoleId,
+    });
+    expect(permissions).toHaveLength(2);
 
-      const roleUsers = await database("roles_users").where({
-        role_id: targetRoleId,
-      });
-      expect(roleUsers).toHaveLength(1);
+    const roleUsers = await database("roles_users").where({
+      role_id: targetRoleId,
+    });
+    expect(roleUsers).toHaveLength(1);
 
-      const response = await supertest(app)
-        .delete(`/api/v1/roles/${targetRoleId}`)
-        .set("Authorization", `Bearer ${user.authToken}`);
+    const response = await supertest(app)
+      .delete(`/api/v1/roles/${targetRoleId}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
 
-      expect(response.status).toBe(204);
+    expect(response.status).toBe(204);
 
-      const role = await database("roles").where({ id: targetRoleId }).first();
-      expect(role).toBeUndefined();
+    const role = await database("roles").where({ id: targetRoleId }).first();
+    expect(role).toBeUndefined();
 
-      const deletedPermissions = await database("permissions_roles").where({
-        role_id: targetRoleId,
-      });
-      expect(deletedPermissions).toHaveLength(0);
+    const deletedPermissions = await database("permissions_roles").where({
+      role_id: targetRoleId,
+    });
+    expect(deletedPermissions).toHaveLength(0);
 
-      const deletedRoleUsers = await database("roles_users").where({
-        role_id: targetRoleId,
-      });
-      expect(deletedRoleUsers).toHaveLength(0);
+    const deletedRoleUsers = await database("roles_users").where({
+      role_id: targetRoleId,
+    });
+    expect(deletedRoleUsers).toHaveLength(0);
 
-      const responseAfterDelete = await supertest(app)
-        .delete(`/api/v1/roles/${targetRoleId}`)
-        .set("Authorization", `Bearer ${user.authToken}`);
+    const responseAfterDelete = await supertest(app)
+      .delete(`/api/v1/roles/${targetRoleId}`)
+      .set("Authorization", `Bearer ${user.authToken}`);
 
-      expect(responseAfterDelete.headers["content-type"]).toContain(
-        "application/json",
-      );
-      expect(responseAfterDelete.status).toBe(404);
-      expect(responseAfterDelete.body.code).toBe("ROLE_NOT_FOUND");
-    },
-  );
+    expect(responseAfterDelete.headers["content-type"]).toContain(
+      "application/json",
+    );
+    expect(responseAfterDelete.status).toBe(404);
+    expect(responseAfterDelete.body.code).toBe("ROLE_NOT_FOUND");
+  });
 });
 
 describe("GET /api/v1/roles/:id", () => {
