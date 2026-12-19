@@ -394,6 +394,16 @@ describe("PATCH /api/v1/roles", () => {
 });
 
 describe("DELETE /api/v1/roles/:role_id", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should throw error "INVALID_AUTH_HEADER"', async () => {
     const response = await supertest(app).delete(`/api/v1/roles/${uuid()}`);
 
