@@ -7,6 +7,7 @@ import { validUUID } from "../../helpers";
 import { RoleIdService } from "../services/roles/roles.service";
 
 type RequestParam =
+  | operations["deleteRoleById"]["parameters"]["path"]
   | operations["getRoleByID"]["parameters"]["path"]
   | operations["assignRoleToUser"]["parameters"]["path"]
   | operations["unassignRoleFromUser"]["parameters"]["path"];
@@ -16,7 +17,7 @@ export async function roleExists(
   res: Response<components["schemas"]["GenericAPIErrorResponseBody"]>,
   next: NextFunction,
 ) {
-  const id = validUUID(req.body.id || req.params.role_id);
+  const id = validUUID(req.params.role_id ?? req.body?.id);
 
   if (!id) {
     res.status(400).send({
