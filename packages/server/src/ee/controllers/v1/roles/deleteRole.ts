@@ -37,7 +37,7 @@ export async function deleteRole(
     return;
   }
 
-  const roleIdService = new RoleIdService(role_id);
+  const roleIdService = new RoleIdService(reqRole.id);
 
   try {
     await roleIdService.deleteRole();
