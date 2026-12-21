@@ -1,6 +1,7 @@
 <template>
   <Teleport to="body">
     <div
+      data-toast-container
       role="status"
       aria-live="polite"
       aria-label="Notifications"
