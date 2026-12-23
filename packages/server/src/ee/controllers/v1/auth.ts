@@ -58,6 +58,14 @@ export async function OIDCLoginCallback(
       throw err;
     }
 
+    if (user.isBlocked) {
+      res.status(403).send({
+        message: error.middleware.user.userBlocked,
+        code: "USER_BLOCK",
+      });
+      return;
+    }
+
     const authToken = authService.generateUserAuthToken(
       user.userId,
       user.email,
