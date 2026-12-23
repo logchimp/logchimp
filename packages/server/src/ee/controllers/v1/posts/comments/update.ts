@@ -91,6 +91,22 @@ export async function update(
     return;
   }
 
+  const isSpamChange =
+    reqBody.output.is_spam !== undefined &&
+    reqBody.output.is_spam !== comment.is_spam;
+  if (
+    isSpamChange &&
+    !permissions.includes(
+      "comment:delete:any" satisfies components["schemas"]["Permission"],
+    )
+  ) {
+    res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+    return;
+  }
+
   const requiredPermission = [
     "comment:update:own",
     "comment:update:any",
@@ -151,7 +167,7 @@ export async function update(
     const updatedComment = await commentUpdateStatement({
       comment_id,
       is_internal: reqBody.output.is_internal ?? comment.is_internal,
-      is_spam: reqBody.output.is_spam,
+      is_spam: reqBody.output.is_spam ?? comment.is_spam,
       body: reqBody.output.body,
     });
 
