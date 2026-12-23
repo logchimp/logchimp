@@ -4,7 +4,7 @@ import type {
   TEmailVerification,
   TResetPassword,
 } from "../../types";
-import { createToken } from "../token.service";
+import { createToken, digestToken } from "../token.service";
 import database from "../../database";
 import { generateContent } from "./generateContent";
 import type { EmailAccountVerification, EmailPasswordReset } from "./types";
@@ -30,7 +30,7 @@ export async function sendPasswordResetTokenMail(
   )
     .insert({
       email: tokenPayload.email,
-      token,
+      token: digestToken(token),
     })
     .returning("*");
 
