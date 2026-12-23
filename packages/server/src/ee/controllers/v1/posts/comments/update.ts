@@ -65,12 +65,12 @@ export async function update(
     components["schemas"]["Permission"]
   >;
 
-  const nextIsInternal = reqBody.output.is_internal ?? comment.is_internal;
-  const involvesInternalComment = comment.is_internal || nextIsInternal;
+  const isInternalComment =
+    comment.is_internal || reqBody.output.is_internal === true;
 
   // @ts-expect-error
   const subscription = req?.subscription;
-  if (!(subscription?.hierarchy >= (involvesInternalComment ? 2 : 1))) {
+  if (!(subscription?.hierarchy >= (isInternalComment ? 2 : 1))) {
     res.status(403).send({
       message: error.middleware.license.higherPlan,
       code: "LICENSE_INSUFFICIENT_TIER",
@@ -79,7 +79,7 @@ export async function update(
   }
 
   if (
-    involvesInternalComment &&
+    isInternalComment &&
     !permissions.includes(
       "comment:create_internal" satisfies components["schemas"]["Permission"],
     )
@@ -148,18 +148,18 @@ export async function update(
   }
 
   try {
-    const comment = await commentUpdateStatement({
+    const updatedComment = await commentUpdateStatement({
       comment_id,
-      is_internal: nextIsInternal,
+      is_internal: reqBody.output.is_internal ?? comment.is_internal,
       is_spam: reqBody.output.is_spam,
       body: reqBody.output.body,
     });
 
     res.status(200).send({
       comment: {
-        ...comment,
-        created_at: dateToISOString(comment.created_at),
-        updated_at: dateToISOString(comment.updated_at),
+        ...updatedComment,
+        created_at: dateToISOString(updatedComment.created_at),
+        updated_at: dateToISOString(updatedComment.updated_at),
       },
     });
   } catch (err) {
