@@ -151,7 +151,6 @@ export async function update(
     const updatedComment = await commentUpdateStatement({
       comment_id,
       is_internal: reqBody.output.is_internal ?? comment.is_internal,
-      is_spam: reqBody.output.is_spam,
       body: reqBody.output.body,
     });
 
@@ -178,14 +177,12 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
-  is_spam: boolean;
   body: string;
 }
 
 async function commentUpdateStatement({
   comment_id,
   is_internal,
-  is_spam,
   body,
 }: IUpdateCommentStmt) {
   const comment = await database
@@ -193,7 +190,6 @@ async function commentUpdateStatement({
       body,
       is_internal,
       is_edited: true,
-      is_spam,
       updated_at: new Date().toJSON(),
     })
     .from("posts_comments")
