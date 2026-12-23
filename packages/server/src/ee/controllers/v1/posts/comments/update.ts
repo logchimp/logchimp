@@ -58,8 +58,19 @@ export async function update(
   }
 
   // @ts-expect-error
+  const userId = req.user.userId;
+
+  // @ts-expect-error
+  const permissions = (req.user?.permissions || []) as Array<
+    components["schemas"]["Permission"]
+  >;
+
+  const nextIsInternal = reqBody.output.is_internal ?? comment.is_internal;
+  const involvesInternalComment = comment.is_internal || nextIsInternal;
+
+  // @ts-expect-error
   const subscription = req?.subscription;
-  if (!(subscription?.hierarchy >= (comment.is_internal ? 2 : 1))) {
+  if (!(subscription?.hierarchy >= (involvesInternalComment ? 2 : 1))) {
     res.status(403).send({
       message: error.middleware.license.higherPlan,
       code: "LICENSE_INSUFFICIENT_TIER",
@@ -67,13 +78,19 @@ export async function update(
     return;
   }
 
-  // @ts-expect-error
-  const userId = req.user.userId;
+  if (
+    involvesInternalComment &&
+    !permissions.includes(
+      "comment:create_internal" satisfies components["schemas"]["Permission"],
+    )
+  ) {
+    res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+    return;
+  }
 
-  // @ts-expect-error
-  const permissions = (req.user?.permissions || []) as Array<
-    components["schemas"]["Permission"]
-  >;
   const requiredPermission = [
     "comment:update:own",
     "comment:update:any",
@@ -133,7 +150,7 @@ export async function update(
   try {
     const comment = await commentUpdateStatement({
       comment_id,
-      is_internal: reqBody.output.is_internal,
+      is_internal: nextIsInternal,
       is_spam: reqBody.output.is_spam,
       body: reqBody.output.body,
     });
