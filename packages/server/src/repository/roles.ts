@@ -1,23 +1,38 @@
+import type { Knex } from "knex";
 import { v4 as uuidv4 } from "uuid";
-import database from "../database";
 
-// assign '@everyone' role
-export const assignEveryoneRoleQuery = async (userId: string) =>
-  await database.transaction(async (trx) => {
-    const getRole = await trx
-      .select<{ id: string }>("id")
-      .from("roles")
-      .where({
-        name: "@everyone",
-        is_system: 1,
-      })
-      .first();
+export class EveryoneRoleNotFoundError extends Error {
+  constructor() {
+    super("The system '@everyone' role was not found");
+    this.name = "EveryoneRoleNotFoundError";
+  }
+}
 
-    await trx
-      .insert({
-        id: uuidv4(),
-        role_id: getRole.id,
-        user_id: userId,
-      })
-      .into("roles_users");
-  });
+/**
+ * Assign the system '@everyone' role to a user
+ *
+ * Pass the transaction used to create the user, so a failure here
+ * rolls back the user as well.
+ */
+export const assignEveryoneRoleQuery = async (db: Knex, userId: string) => {
+  const getRole = await db
+    .select<{ id: string }>("id")
+    .from("roles")
+    .where({
+      name: "@everyone",
+      is_system: 1,
+    })
+    .first();
+
+  if (!getRole) {
+    throw new EveryoneRoleNotFoundError();
+  }
+
+  await db
+    .insert({
+      id: uuidv4(),
+      role_id: getRole.id,
+      user_id: userId,
+    })
+    .into("roles_users");
+};

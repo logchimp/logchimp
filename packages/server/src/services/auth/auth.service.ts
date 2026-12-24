@@ -12,6 +12,7 @@ import {
   sanitiseUsername,
   validEmail,
 } from "../../helpers";
+import type { Knex } from "knex";
 import md5 from "md5";
 import { v4 as uuidv4 } from "uuid";
 import { hashPassword, validatePassword } from "../../utils/password";
@@ -134,16 +135,21 @@ export class AuthService {
       throw new UserExistsError();
     }
 
-    const newUser = await this.insertUserWithRetry({
-      userId,
-      name,
-      username: _generateUniqueUsername(baseUsername),
-      email: userEmail,
-      hashedPassword,
-      avatar,
-    });
+    // one transaction, so a failed role assignment also rolls back the user
+    const newUser = await database.transaction(async (trx) => {
+      const user = await this.insertUserWithRetry(trx, {
+        userId,
+        name,
+        username: _generateUniqueUsername(baseUsername),
+        email: userEmail,
+        hashedPassword,
+        avatar,
+      });
 
-    await assignEveryoneRoleQuery(newUser.userId);
+      await assignEveryoneRoleQuery(trx, user.userId);
+
+      return user;
+    });
 
     try {
       if (options?.options?.sendAccountVerificationEmail) {
@@ -239,8 +245,10 @@ export class AuthService {
   /**
    * Attempts to insert the user, regenerating the username and retrying on
    * a username collision, up to SIGNUP_USERNAME_MAX_ATTEMPTS times.
+   * Runs inside the given transaction.
    */
   private async insertUserWithRetry(
+    trx: Knex.Transaction,
     base: IInsertUserQuery,
     attempt = 0,
   ): Promise<TCreatedUser> {
@@ -252,7 +260,10 @@ export class AuthService {
       attempt === 0 ? base.username : _generateUniqueUsername(base.username);
 
     try {
-      const newUsers = await insertUser(database, { ...base, username });
+      // a savepoint keeps a unique violation from aborting the outer transaction
+      const newUsers = await trx.transaction((savepoint) =>
+        insertUser(savepoint, { ...base, username }),
+      );
       if (newUsers.length === 0) {
         throw new FailedToCreateUser();
       }
@@ -264,7 +275,7 @@ export class AuthService {
           throw new UserExistsError();
         }
         if (err.constraint === "users_username_unique") {
-          return this.insertUserWithRetry(base, attempt + 1);
+          return this.insertUserWithRetry(trx, base, attempt + 1);
         }
       }
       throw err;
