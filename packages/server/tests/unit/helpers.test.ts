@@ -14,6 +14,7 @@ import {
   parseAndValidateLimit,
   generateNanoID,
   generateUniqueUsername,
+  sanitizeHttpUrl,
 } from "../../src/helpers";
 
 describe("validate email", () => {
@@ -504,5 +505,73 @@ describe("toSlug", () => {
     ["!!!", ""],
   ] as Array<[string, string]>)("toSlug(%j) returns %j", (input, expected) => {
     expect(toSlug(input)).toBe(expected);
+  });
+});
+
+describe("sanitizeHttpUrl", () => {
+  it("returns a valid URL unchanged", () => {
+    expect(sanitizeHttpUrl("https://example.com/path")).toBe(
+      "https://example.com/path",
+    );
+    expect(sanitizeHttpUrl("https://example.com/path?query=1#fragment")).toBe(
+      "https://example.com/path?query=1#fragment",
+    );
+  });
+
+  it("removes the trailing slash from a non-root pathname", () => {
+    expect(sanitizeHttpUrl("https://example.com/path/")).toBe(
+      "https://example.com/path",
+    );
+    expect(sanitizeHttpUrl("https://example.com/a/b/")).toBe(
+      "https://example.com/a/b",
+    );
+  });
+
+  it("normalizes the root pathname", () => {
+    // sanitizeHttpUrl sets pathname to "" for "/", but WHATWG URL
+    // serialization re-adds "/" for special schemes such as https.
+    expect(sanitizeHttpUrl("https://example.com/")).toBe(
+      "https://example.com/",
+    );
+    // For a non-special scheme the empty pathname is observable.
+    expect(sanitizeHttpUrl("custom://example.com/")).toBe(
+      "custom://example.com",
+    );
+  });
+
+  it("collapses duplicate slashes in the pathname", () => {
+    expect(sanitizeHttpUrl("https://example.com//a///b")).toBe(
+      "https://example.com/a/b",
+    );
+    expect(sanitizeHttpUrl("https://example.com//a///b//")).toBe(
+      "https://example.com/a/b",
+    );
+  });
+
+  it("trims surrounding whitespace", () => {
+    expect(sanitizeHttpUrl("  https://example.com/path  ")).toBe(
+      "https://example.com/path",
+    );
+    expect(sanitizeHttpUrl("\thttps://example.com/path\n")).toBe(
+      "https://example.com/path",
+    );
+  });
+
+  it("throws a TypeError for non-string input", () => {
+    const nonStrings: unknown[] = [123, null, undefined, {}, [], true];
+
+    for (const value of nonStrings) {
+      expect(() => sanitizeHttpUrl(value as unknown as string)).toThrow(
+        TypeError,
+      );
+    }
+  });
+
+  it("throws a TypeError for unparsable input", () => {
+    const unparsable = ["not-a-url", "", "   ", "example.com", "://bad"];
+
+    for (const value of unparsable) {
+      expect(() => sanitizeHttpUrl(value)).toThrow(TypeError);
+    }
   });
 });
