@@ -21,7 +21,7 @@ importers:
   packages/e2e:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.5
+        specifier: ^0.2.6
         version: 0.2.6
     devDependencies:
       '@faker-js/faker':
@@ -219,7 +219,7 @@ importers:
   packages/theme:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.5
+        specifier: ^0.2.6
         version: 0.2.6
       '@phosphor-icons/vue':
         specifier: ^2.2.1
