@@ -94,4 +94,75 @@ describe("updatePostEERequestBodySchema", () => {
     }
     expect(result.issues[0].message).toBe("POST_TITLE_MISSING");
   });
+
+  test("passes through a valid UUID boardId", () => {
+    const result = parseUpdate({ title: "Updated idea", boardId: VALID_UUID });
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error(JSON.stringify(result.issues));
+    }
+    expect(result.output.boardId).toBe(VALID_UUID);
+  });
+
+  test("accepts a null boardId", () => {
+    const result = parseUpdate({ title: "Updated idea", boardId: null });
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error(JSON.stringify(result.issues));
+    }
+    expect(result.output.boardId).toBeNull();
+  });
+
+  test("accepts an omitted boardId", () => {
+    const result = parseUpdate({ title: "Updated idea" });
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error(JSON.stringify(result.issues));
+    }
+    expect(result.output.boardId).toBeUndefined();
+  });
+
+  test("accepts a null roadmapId", () => {
+    const result = parseUpdate({ title: "Updated idea", roadmapId: null });
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error(JSON.stringify(result.issues));
+    }
+    expect(result.output.roadmapId).toBeNull();
+  });
+
+  test("accepts an omitted roadmapId", () => {
+    const result = parseUpdate({ title: "Updated idea" });
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error(JSON.stringify(result.issues));
+    }
+    expect(result.output.roadmapId).toBeUndefined();
+  });
+
+  test("accepts an omitted roadmap", () => {
+    const result = parseUpdate({ title: "Updated idea" });
+
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      throw new Error(JSON.stringify(result.issues));
+    }
+    expect(result.output.roadmap).toBeUndefined();
+  });
+
+  test("rejects an empty roadmap object missing notifyVoters", () => {
+    const result = parseUpdate({ title: "Updated idea", roadmap: {} });
+
+    expect(result.success).toBe(false);
+    if (result.success) {
+      throw new Error("expected parse to fail");
+    }
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0].path?.[0]?.key).toBe("roadmap");
+  });
 });
