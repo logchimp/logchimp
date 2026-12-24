@@ -42,6 +42,9 @@
     "roles": {
       "invalidRoleId": "Invalid role ID",
       "roleNotFound": "Role not found",
+      "nameMissing": "Role name missing",
+      "nameTooLong": "Role name cannot be longer than 30 characters",
+      "descriptionTooLong": "Role description cannot be longer than 50 characters",
       "notEnoughPermission": "You do not have permission to perform this action.",
       "cannotUpdateSystemRole": "Cannot update system role",
       "cannotDeleteSystemRole": "Cannot delete system role"
