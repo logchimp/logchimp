@@ -1,10 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { faker } from "@faker-js/faker";
+
+vi.mock("../../utils/logger", () => ({
+  default: {
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+  },
+}));
 
 import { generateContent } from "./generateContent";
 import { LOGCHIMP_FALLBACK_BRAND_COLOR } from "../../constants";
+import logger from "../../utils/logger";
 
 describe("generateContent", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
   it("should return undefined for invalid template", async () => {
     const result = await generateContent("invalid-template", {
       recipientEmail: faker.internet.email(),
@@ -17,6 +29,21 @@ describe("generateContent", () => {
     });
 
     expect(result).toBeUndefined();
+  });
+
+  it("should return undefined and log an error for a missing template", async () => {
+    const result = await generateContent("definitely-missing-template", {
+      recipientEmail: faker.internet.email(),
+      url: "https://test.com",
+      domain: "test.com",
+      resetLink: "https://test.com/reset",
+      siteTitle: "Test",
+      brandColor: "#000",
+      siteLogo: "https://test.com/logo.png",
+    });
+
+    expect(result).toBeUndefined();
+    expect(logger.error).toHaveBeenCalledTimes(1);
   });
 
   const customColor = "#ff6600";
