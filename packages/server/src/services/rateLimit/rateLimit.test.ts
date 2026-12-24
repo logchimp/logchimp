@@ -4,6 +4,7 @@ import { fixedWindow, slidingWindow, tokenBucket } from "./algorithms";
 import { ms } from "./duration";
 import { RateLimiter } from "./limiter";
 import { MemoryRateLimitStore } from "./store";
+import type { RateLimitScript, RateLimitStore } from "./types";
 
 const MINUTE = 60_000;
 
@@ -369,5 +370,123 @@ describe("RateLimiter", () => {
     expect(await limiter.limit("user:1")).toMatchObject({ success: true });
     expect(await limiter.limit("user:1")).toMatchObject({ success: false });
     expect(await limiter.limit("user:2")).toMatchObject({ success: true });
+  });
+
+  it("re-throws store errors when failOpen is false", async () => {
+    const store: RateLimitStore = {
+      kind: "memory",
+      evalScript: async () => {
+        throw new Error("store down");
+      },
+      delete: async () => {},
+      deleteByPrefix: async () => {},
+    };
+    const limiter = new RateLimiter({
+      limiter: fixedWindow(1, "1 h"),
+      store,
+      failOpen: false,
+    });
+
+    await expect(limiter.limit("user:1")).rejects.toThrow("store down");
+  });
+
+  it("allows the request with reason timeout when the store never resolves", async () => {
+    const store: RateLimitStore = {
+      kind: "memory",
+      evalScript: () => new Promise<never>(() => {}),
+      delete: async () => {},
+      deleteByPrefix: async () => {},
+    };
+    const limiter = new RateLimiter({
+      limiter: fixedWindow(1, "1 h"),
+      store,
+      timeout: 10,
+      failOpen: true,
+    });
+
+    await expect(limiter.limit("user:1")).resolves.toMatchObject({
+      success: true,
+      reason: "timeout",
+    });
+  });
+
+  it("bypasses the cacheBlock fast path when cache is false", async () => {
+    const inner = new MemoryRateLimitStore();
+    let evalScriptCalls = 0;
+    const store: RateLimitStore = {
+      kind: "memory",
+      evalScript: async <T>(
+        script: RateLimitScript,
+        keys: string[],
+        args: Array<string | number>,
+      ): Promise<T> => {
+        evalScriptCalls += 1;
+        return inner.evalScript<T>(script, keys, args);
+      },
+      delete: (...keys: string[]) => inner.delete(...keys),
+      deleteByPrefix: (prefix: string) => inner.deleteByPrefix(prefix),
+    };
+    const limiter = new RateLimiter({
+      limiter: fixedWindow(1, "1 h"),
+      store,
+      cache: false,
+    });
+
+    expect(await limiter.limit("user:1")).toMatchObject({ success: true });
+    expect(await limiter.limit("user:1")).toMatchObject({ success: false });
+    expect(evalScriptCalls).toBe(2);
+
+    // Without a cache the rejected identifier must hit the store again
+    // instead of being short-circuited as a cacheBlock.
+    const again = await limiter.limit("user:1");
+    expect(again).toMatchObject({ success: false });
+    expect(again.reason).not.toBe("cacheBlock");
+    expect(evalScriptCalls).toBe(3);
+  });
+
+  it("throws for a non-integer rate", async () => {
+    const limiter = new RateLimiter({
+      limiter: fixedWindow(2, "1 h"),
+      store: new MemoryRateLimitStore(),
+    });
+
+    await expect(limiter.limit("user:1", { rate: 1.5 })).rejects.toThrow(
+      /rate must be an integer/,
+    );
+  });
+
+  it("does not consume tokens via getRemaining", async () => {
+    const limiter = new RateLimiter({
+      limiter: fixedWindow(2, "1 h"),
+      store: new MemoryRateLimitStore(),
+    });
+
+    expect(await limiter.getRemaining("user:1")).toMatchObject({
+      remaining: 2,
+      limit: 2,
+    });
+    expect(await limiter.getRemaining("user:1")).toMatchObject({
+      remaining: 2,
+    });
+
+    expect(await limiter.limit("user:1")).toMatchObject({
+      success: true,
+      remaining: 1,
+    });
+    expect(await limiter.getRemaining("user:1")).toMatchObject({
+      remaining: 1,
+    });
+    expect(await limiter.getRemaining("user:1")).toMatchObject({
+      remaining: 1,
+    });
+
+    expect(await limiter.limit("user:1")).toMatchObject({
+      success: true,
+      remaining: 0,
+    });
+    expect(await limiter.getRemaining("user:1")).toMatchObject({
+      remaining: 0,
+    });
+    expect(await limiter.limit("user:1")).toMatchObject({ success: false });
   });
 });
