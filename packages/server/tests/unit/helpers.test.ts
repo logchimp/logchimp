@@ -7,6 +7,8 @@ import {
   generateHexColor,
   sanitiseName,
   sanitiseUsername,
+  sanitiseURL,
+  toSlug,
   validUUIDs,
   parseAndValidatePage,
   parseAndValidateLimit,
@@ -442,5 +444,65 @@ describe("generateUniqueUsername", () => {
 
     expect(username.length).toBe(0 + 1 + 8);
     expect(username.startsWith("_")).toBe(true);
+  });
+});
+
+describe("sanitiseURL", () => {
+  it.each([null, undefined, 12345, true, {}, []] as unknown[])(
+    'returns "" for non-string input %j',
+    (input) => {
+      expect(sanitiseURL(input as string)).toBe("");
+    },
+  );
+
+  it.each([
+    ["Hello World", "hello-world"],
+    ["HELLO WORLD", "hello-world"],
+    ["Hello, World!", "hello-world"],
+    ["a!!!b???c", "a-b-c"],
+    ["Hello   World", "hello-world"],
+    ["  Hello World  ", "hello-world"],
+    ["--Hello--", "hello"],
+    ["__hello", "hello"],
+    ["hello_world", "hello_world"],
+    ["https://example.com/path", "https-example-com-path"],
+    ["", ""],
+    ["!!!", ""],
+    ["---", ""],
+  ] as Array<[string, string]>)(
+    "sanitiseURL(%j) returns %j",
+    (input, expected) => {
+      expect(sanitiseURL(input)).toBe(expected);
+    },
+  );
+});
+
+describe("toSlug", () => {
+  it.each([null, undefined, 12345, true, {}, []] as unknown[])(
+    'returns "" for non-string input %j',
+    (input) => {
+      expect(toSlug(input)).toBe("");
+    },
+  );
+
+  it.each([
+    ["Hello World", "hello-world"],
+    ["HELLO WORLD", "hello-world"],
+    ["Hello, World!", "hello-world"],
+    ["Hello   World", "hello-world"],
+    ["Hello  World", "hello-world"],
+    ["don't stop", "dont-stop"],
+    ["C++ Programming", "c-programming"],
+    ["hello_world", "hello_world"],
+    ["Hello 123 World", "hello-123-world"],
+    ["Hello\t\tWorld", "hello-world"],
+    [" Hello World ", "hello-world"],
+    ["\tHello World\t", "hello-world"],
+    ["! Hello World", "hello-world"],
+    ["Hello World !", "hello-world"],
+    ["", ""],
+    ["!!!", ""],
+  ] as Array<[string, string]>)("toSlug(%j) returns %j", (input, expected) => {
+    expect(toSlug(input)).toBe(expected);
   });
 });
