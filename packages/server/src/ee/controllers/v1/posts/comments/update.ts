@@ -11,6 +11,7 @@ import logger from "../../../../../utils/logger";
 import error from "../../../../../errorResponse.json";
 import type { GetCommentStatement } from "../../../../middleware/commentExists";
 import { dateToISOString } from "../../../../../helpers";
+import { isFeatureEnabled } from "../../../../services/settings/labs";
 
 type ResponseBody =
   | components["schemas"]["UpdatePostCommentResponseBody"]
@@ -94,7 +95,10 @@ export async function update(
   const isSpamChange =
     reqBody.output.is_spam !== undefined &&
     reqBody.output.is_spam !== comment.is_spam;
+  const spamModerationEnabled =
+    isSpamChange && (await isFeatureEnabled("commentSpamModeration"));
   if (
+    spamModerationEnabled &&
     isSpamChange &&
     !permissions.includes(
       "comment:delete:any" satisfies components["schemas"]["Permission"],
@@ -167,7 +171,13 @@ export async function update(
     const updatedComment = await commentUpdateStatement({
       comment_id,
       is_internal: reqBody.output.is_internal ?? comment.is_internal,
-      is_spam: reqBody.output.is_spam ?? comment.is_spam,
+      ...(spamModerationEnabled
+        ? {
+            is_spam: isSpamChange
+              ? (reqBody.output.is_spam ?? comment.is_spam)
+              : comment.is_spam,
+          }
+        : {}),
       body: reqBody.output.body,
     });
 
@@ -194,7 +204,7 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
-  is_spam: boolean;
+  is_spam?: boolean;
   body: string;
 }
 
