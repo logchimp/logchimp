@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia } from "pinia";
-import { shallowMount } from "@vue/test-utils";
+import { flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
 import { nextTick } from "vue";
 import type { components } from "@logchimp/api-ts-types";
@@ -10,7 +10,40 @@ import RoleModifyPermissionScope from "./ModifyPermissionScope.vue";
 import { useSettingStore } from "../../../store/settings";
 import type { IPermissionsState } from "../../types";
 
-function makePermissions(): IPermissionsState {
+const mocks = vi.hoisted(() => ({
+  updateRole: vi.fn(),
+  alertAdd: vi.fn(),
+  routerPush: vi.fn(),
+  dashboardUpdateRole: vi.fn(),
+}));
+
+vi.mock("../../../router", () => ({
+  router: { push: mocks.routerPush },
+}));
+
+vi.mock("../../../store/user", () => ({
+  useUserStore: () => ({ permissions: ["role:update"] }),
+}));
+
+vi.mock("../../modules/roles", () => ({
+  RolesEEAPI: class {
+    UpdateRole = mocks.updateRole;
+  },
+}));
+
+vi.mock("../../store/dashboard/roles", () => ({
+  useDashboardRoles: () => ({ updateRole: mocks.dashboardUpdateRole }),
+}));
+
+vi.mock("../../../store/alert.ts", () => ({
+  useAlertStore: () => ({ add: mocks.alertAdd }),
+}));
+
+// vi.mock("vue-i18n", () => ({
+//   useI18n: () => ({ t: (key: string) => key }),
+// }));
+
+function createPermissions(): IPermissionsState {
   return {
     post: { create: false, read: false, update: false, destroy: false },
     board: {
@@ -50,7 +83,7 @@ function makePermissions(): IPermissionsState {
   };
 }
 
-function makeRole(): components["schemas"]["GetRoleByIdResponseBody"]["role"] {
+function makeRole(): components["schemas"]["RoleItem"] {
   const now = new Date().toISOString();
   return {
     id: "role-id",
@@ -59,7 +92,6 @@ function makeRole(): components["schemas"]["GetRoleByIdResponseBody"]["role"] {
     isSystem: false,
     created_at: now,
     updated_at: now,
-    permissions: [],
   };
 }
 
@@ -73,13 +105,18 @@ function mountRoleEditor() {
 
   const settingsStore = useSettingStore(pinia);
 
-  const wrapper = shallowMount(RoleEditor, {
+  const wrapper = mount(RoleEditor, {
     props: {
       title: "Editor",
       role: makeRole(),
-      permissions: makePermissions(),
+      permissions: createPermissions(),
     },
-    global: { plugins: [pinia, i18n] },
+    global: {
+      plugins: [pinia, i18n],
+      stubs: {
+        RouterLink: RouterLinkStub,
+      },
+    },
   });
 
   const deleteNote = () =>
@@ -90,6 +127,119 @@ function mountRoleEditor() {
 
   return { wrapper, settingsStore, deleteNote };
 }
+
+async function clickSaveButton(
+  wrapper: ReturnType<typeof mountRoleEditor>["wrapper"],
+) {
+  const button = wrapper
+    .findAll("button")
+    .find((item) => item.text() === "Save");
+  if (!button) throw new Error("Save button not found");
+  await button.trigger("click");
+}
+
+describe("RoleEditor validation errors", () => {
+  beforeEach(() => {
+    mocks.updateRole.mockReset();
+    mocks.alertAdd.mockReset();
+    mocks.routerPush.mockReset();
+    mocks.dashboardUpdateRole.mockReset();
+  });
+
+  it("shows an inline field error and does not toast for VALIDATION_ERROR", async () => {
+    mocks.updateRole.mockRejectedValue({
+      response: {
+        data: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid body parameters",
+          errors: [
+            {
+              field: "name",
+              message: "Role name missing",
+              code: "ROLE_NAME_MISSING",
+            },
+          ],
+        },
+      },
+    });
+
+    const { wrapper } = mountRoleEditor();
+    await clickSaveButton(wrapper);
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="input-error-message"]').text()).toBe(
+      "Role name missing",
+    );
+    expect(mocks.alertAdd).not.toHaveBeenCalled();
+    expect(mocks.routerPush).not.toHaveBeenCalled();
+  });
+
+  it("still toasts non-validation errors", async () => {
+    mocks.updateRole.mockRejectedValue({
+      response: {
+        data: {
+          code: "INVALID_PERMISSION",
+          message: "Unknown permission: foo",
+        },
+      },
+    });
+
+    const { wrapper } = mountRoleEditor();
+    await clickSaveButton(wrapper);
+    await flushPromises();
+
+    expect(mocks.alertAdd).toHaveBeenCalledWith({
+      title: "Unknown permission: foo",
+      type: "error",
+    });
+    expect(wrapper.find('[data-testid="input-error-message"]').exists()).toBe(
+      false,
+    );
+  });
+
+  it("clears field errors on a successful submit", async () => {
+    mocks.updateRole.mockRejectedValueOnce({
+      response: {
+        data: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid body parameters",
+          errors: [
+            {
+              field: "name",
+              message: "Role name missing",
+              code: "ROLE_NAME_MISSING",
+            },
+          ],
+        },
+      },
+    });
+
+    const { wrapper } = mountRoleEditor();
+    await clickSaveButton(wrapper);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="input-error-message"]').exists()).toBe(
+      true,
+    );
+
+    const role = {
+      id: "b474072b-9e8e-41c1-8bd7-a10f52bf8650",
+      name: "Support",
+      description: "",
+      isSystem: false,
+      created_at: new Date("2026-01-01").toISOString(),
+      updated_at: new Date("2026-01-01").toISOString(),
+    };
+    mocks.updateRole.mockResolvedValueOnce({ role, permissions: [] });
+
+    await clickSaveButton(wrapper);
+    await flushPromises();
+
+    expect(mocks.routerPush).toHaveBeenCalledWith("/dashboard/settings/roles");
+    expect(wrapper.find('[data-testid="input-error-message"]').exists()).toBe(
+      false,
+    );
+  });
+});
 
 describe("RoleEditor comment delete note", () => {
   it("mentions marking comments as spam only when commentSpamModeration is enabled", async () => {

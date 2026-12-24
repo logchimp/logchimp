@@ -84,8 +84,17 @@ async function createRoleHandler() {
       components["schemas"]["GenericAPIErrorResponseBody"]
     >;
 
+    const responseData = err.response?.data;
+    if (responseData?.code === "VALIDATION_ERROR") {
+      toast({
+        title: responseData.message ?? "Failed to create roles",
+        type: "error",
+      });
+      return;
+    }
+
     toast({
-      title: err.response?.data.message ?? "Failed to create roles",
+      title: responseData?.message ?? "Failed to create roles",
       type: "error",
     });
   } finally {
