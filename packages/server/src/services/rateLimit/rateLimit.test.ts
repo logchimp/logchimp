@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fixedWindow, slidingWindow, tokenBucket } from "./algorithms";
 import { ms } from "./duration";
@@ -336,6 +336,73 @@ describe("tokenBucket", () => {
       success: true,
       remaining: 1,
     });
+  });
+});
+
+describe("MemoryRateLimitStore", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("creates a string entry on first incrBy and then increments it", () => {
+    const store = new MemoryRateLimitStore();
+
+    expect(store.get("user:1")).toBeNull();
+    expect(store.incrBy("user:1", 2)).toBe(2);
+    expect(store.incrBy("user:1", 3)).toBe(5);
+    expect(store.get("user:1")).toBe(5);
+  });
+
+  it("treats an expired string entry as missing after pexpire lapses", () => {
+    vi.useFakeTimers();
+    const store = new MemoryRateLimitStore();
+
+    store.incrBy("user:1", 3);
+    store.pexpire("user:1", 1_000);
+
+    expect(store.get("user:1")).toBe(3);
+
+    vi.advanceTimersByTime(999);
+    expect(store.get("user:1")).toBe(3);
+
+    vi.advanceTimersByTime(1);
+    expect(store.get("user:1")).toBeNull();
+
+    // An expired entry does not carry its old value into the next increment.
+    expect(store.incrBy("user:1", 1)).toBe(1);
+  });
+
+  it("removes an expired hash entry from hgetall after pexpire lapses", () => {
+    vi.useFakeTimers();
+    const store = new MemoryRateLimitStore();
+
+    store.hset("user:1", { tokens: 2, refilledAt: 1_000 });
+    store.pexpire("user:1", 1_000);
+
+    expect(store.hgetall("user:1")).toEqual({ tokens: 2, refilledAt: 1_000 });
+
+    vi.advanceTimersByTime(1_000);
+    expect(store.hgetall("user:1")).toEqual({});
+  });
+
+  it("deleteByPrefix removes only keys starting with the prefix", async () => {
+    const store = new MemoryRateLimitStore();
+
+    store.incrBy("user:1:counter", 5);
+    store.incrBy("user:12:counter", 7);
+    store.incrBy("other:1:counter", 9);
+    store.hset("user:1:bucket", { tokens: 1 });
+    store.hset("user:12:bucket", { tokens: 2 });
+
+    // Callers pass a delimiter-terminated prefix ("${identifier}:"), so
+    // deleting user:1 must not touch user:12.
+    await store.deleteByPrefix("user:1:");
+
+    expect(store.get("user:1:counter")).toBeNull();
+    expect(store.hgetall("user:1:bucket")).toEqual({});
+    expect(store.get("user:12:counter")).toBe(7);
+    expect(store.hgetall("user:12:bucket")).toEqual({ tokens: 2 });
+    expect(store.get("other:1:counter")).toBe(9);
   });
 });
 
