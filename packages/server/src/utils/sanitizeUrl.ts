@@ -18,6 +18,15 @@ export function sanitizeUrl(value: string): string | null {
     }) || ""
   ).trim();
 
-  const url = sanitized.substring(10, sanitized.length - 2);
-  return url || null;
+  const match = sanitized.match(/\bsrc="([^"]*)"/);
+  const url = match?.[1].trim();
+  if (!url) {
+    return null;
+  }
+  try {
+    new URL(url);
+  } catch {
+    return null;
+  }
+  return url;
 }
