@@ -14,8 +14,11 @@ export class EveryoneRoleNotFoundError extends Error {
  * Pass the transaction used to create the user, so a failure here
  * rolls back the user as well.
  */
-export const assignEveryoneRoleQuery = async (db: Knex, userId: string) => {
-  const getRole = await db
+export const assignEveryoneRoleQuery = async (
+  trx: Knex.Transaction,
+  userId: string,
+) => {
+  const getRole = await trx
     .select<{ id: string }>("id")
     .from("roles")
     .where({
@@ -28,7 +31,7 @@ export const assignEveryoneRoleQuery = async (db: Knex, userId: string) => {
     throw new EveryoneRoleNotFoundError();
   }
 
-  await db
+  await trx
     .insert({
       id: uuidv4(),
       role_id: getRole.id,

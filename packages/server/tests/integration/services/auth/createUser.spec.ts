@@ -85,11 +85,11 @@ describe("AuthService.CreateUser", () => {
 
     // hide the role inside the same transaction, so the rollback restores it
     vi.mocked(roles.assignEveryoneRoleQuery).mockImplementationOnce(
-      async (db: Knex, userId: string) => {
-        await db("roles")
+      async (trx: Knex.Transaction, userId: string) => {
+        await trx("roles")
           .where({ name: "@everyone", is_system: 1 })
           .update({ name: "@hidden" });
-        return actual.assignEveryoneRoleQuery(db, userId);
+        return actual.assignEveryoneRoleQuery(trx, userId);
       },
     );
 
