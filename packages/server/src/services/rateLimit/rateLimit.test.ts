@@ -154,6 +154,79 @@ describe("slidingWindow", () => {
       await limiter.consume(store, "user:1", { now: 150_000 }),
     ).toMatchObject({ success: false });
   });
+
+  it("peeks at a fresh identifier without consuming", async () => {
+    const store = new MemoryRateLimitStore();
+    const limiter = slidingWindow(3, "1 m");
+    const now = MINUTE;
+
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 3,
+      limit: 3,
+      reset: 2 * MINUTE,
+    });
+    // Peeking again must not consume anything.
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 3,
+    });
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: true,
+      remaining: 2,
+    });
+  });
+
+  it("peek reflects consumed tokens, weighted from the previous window", async () => {
+    const store = new MemoryRateLimitStore();
+    const limiter = slidingWindow(3, "1 m");
+
+    await limiter.consume(store, "user:1", { now: MINUTE });
+    expect(await limiter.peek(store, "user:1", { now: MINUTE })).toMatchObject({
+      remaining: 2,
+      limit: 3,
+    });
+    await limiter.consume(store, "user:1", { now: MINUTE });
+    expect(await limiter.peek(store, "user:1", { now: MINUTE })).toMatchObject({
+      remaining: 1,
+    });
+
+    // Halfway into the next window the two previous-window requests only
+    // carry half weight: floor(0.5 * 2) = 1, so two tokens remain.
+    expect(await limiter.peek(store, "user:1", { now: 150_000 })).toMatchObject(
+      {
+        remaining: 2,
+        limit: 3,
+        reset: 3 * MINUTE,
+      },
+    );
+  });
+
+  it("reset restores the full allowance", async () => {
+    const store = new MemoryRateLimitStore();
+    const limiter = slidingWindow(3, "1 m");
+    const now = MINUTE;
+
+    for (let i = 0; i < 3; i += 1) {
+      expect((await limiter.consume(store, "user:1", { now })).success).toBe(
+        true,
+      );
+    }
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: false,
+    });
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 0,
+    });
+
+    await limiter.reset(store, "user:1");
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 3,
+      limit: 3,
+    });
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: true,
+      remaining: 2,
+    });
+  });
 });
 
 describe("tokenBucket", () => {
@@ -193,6 +266,75 @@ describe("tokenBucket", () => {
     });
 
     expect(result).toMatchObject({ success: true, remaining: 5 });
+  });
+
+  it("peek of a tokenBucket with no bucket returns maxTokens without consuming", async () => {
+    const store = new MemoryRateLimitStore();
+    const limiter = tokenBucket(2, "1 m", 2);
+    const now = 2 * MINUTE;
+
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 2,
+      limit: 2,
+      reset: 3 * MINUTE,
+    });
+    // Peeking again must not create or consume anything.
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 2,
+    });
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: true,
+      remaining: 1,
+    });
+  });
+
+  it("peek reflects consumed tokens", async () => {
+    const store = new MemoryRateLimitStore();
+    const limiter = tokenBucket(1, "1 m", 5);
+    const now = MINUTE;
+
+    await limiter.consume(store, "user:1", { now, rate: 2 });
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 3,
+      limit: 5,
+    });
+
+    await limiter.consume(store, "user:1", { now });
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 2,
+    });
+  });
+
+  it("reset restores the full allowance", async () => {
+    const store = new MemoryRateLimitStore();
+    const limiter = tokenBucket(2, "1 m", 2);
+    const now = 2 * MINUTE;
+
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: true,
+      remaining: 1,
+    });
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: true,
+      remaining: 0,
+    });
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: false,
+    });
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 0,
+    });
+
+    await limiter.reset(store, "user:1");
+    expect(await limiter.peek(store, "user:1", { now })).toMatchObject({
+      remaining: 2,
+      limit: 2,
+      reset: 3 * MINUTE,
+    });
+    expect(await limiter.consume(store, "user:1", { now })).toMatchObject({
+      success: true,
+      remaining: 1,
+    });
   });
 });
 
