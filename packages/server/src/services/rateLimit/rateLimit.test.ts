@@ -20,6 +20,49 @@ describe("ms", () => {
     expect(() => ms("10 minutes")).toThrow();
     expect(() => ms(0)).toThrow();
   });
+
+  it("parses fractional durations", () => {
+    expect(ms("1.5 h")).toBe(5_400_000);
+    expect(ms("0.5 m")).toBe(30_000);
+    expect(ms("1.5 s")).toBe(1_500);
+  });
+
+  it("parses ms, day, and week units", () => {
+    expect(ms("500 ms")).toBe(500);
+    expect(ms("1ms")).toBe(1);
+    expect(ms("1 d")).toBe(86_400_000);
+    expect(ms("2 d")).toBe(172_800_000);
+    expect(ms("1 w")).toBe(604_800_000);
+    expect(ms("2 w")).toBe(1_209_600_000);
+  });
+
+  it("accepts integer numbers and rounds fractional numbers", () => {
+    expect(ms(1)).toBe(1);
+    expect(ms(1.6)).toBe(2);
+    expect(ms(1.4)).toBe(1);
+  });
+
+  it("rejects zero, negative, NaN, and infinite numbers", () => {
+    expect(() => ms(0)).toThrow();
+    expect(() => ms(-1)).toThrow();
+    expect(() => ms(-500)).toThrow();
+    expect(() => ms(Number.NaN)).toThrow();
+    expect(() => ms(Number.POSITIVE_INFINITY)).toThrow();
+    expect(() => ms(Number.NEGATIVE_INFINITY)).toThrow();
+  });
+
+  it("rejects uppercase units, a unit without a number, and an empty string", () => {
+    // @ts-expect-error testing invalid input
+    expect(() => ms("1M")).toThrow();
+    // @ts-expect-error testing invalid input
+    expect(() => ms("1 H")).toThrow();
+    // @ts-expect-error testing invalid input
+    expect(() => ms("h")).toThrow();
+    // @ts-expect-error testing invalid input
+    expect(() => ms("ms")).toThrow();
+    // @ts-expect-error testing invalid input
+    expect(() => ms("")).toThrow();
+  });
 });
 
 describe("fixedWindow", () => {
