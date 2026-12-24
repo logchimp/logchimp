@@ -122,8 +122,10 @@ const toSlug = (value) => {
   }
 
   return value
+    .trim()
     .replace(/[^\w\s]/gi, "")
     .replace(/\s\s+/gi, " ")
+    .trim()
     .toLowerCase()
     .split(" ")
     .join("-");

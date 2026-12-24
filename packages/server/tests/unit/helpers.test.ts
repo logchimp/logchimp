@@ -496,6 +496,10 @@ describe("toSlug", () => {
     ["hello_world", "hello_world"],
     ["Hello 123 World", "hello-123-world"],
     ["Hello\t\tWorld", "hello-world"],
+    [" Hello World ", "hello-world"],
+    ["\tHello World\t", "hello-world"],
+    ["! Hello World", "hello-world"],
+    ["Hello World !", "hello-world"],
     ["", ""],
     ["!!!", ""],
   ] as Array<[string, string]>)("toSlug(%j) returns %j", (input, expected) => {
