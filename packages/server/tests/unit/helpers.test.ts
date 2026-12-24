@@ -1,4 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import _ from "lodash";
 import { faker } from "@faker-js/faker";
 import {
@@ -15,6 +18,12 @@ import {
   generateNanoID,
   generateUniqueUsername,
   sanitizeHttpUrl,
+  isHexColorWithoutHash,
+  toTrimmedString,
+  normalize,
+  arraysEqual,
+  dateToISOString,
+  readFile,
 } from "../../src/helpers";
 
 describe("validate email", () => {
@@ -573,5 +582,188 @@ describe("sanitizeHttpUrl", () => {
     for (const value of unparsable) {
       expect(() => sanitizeHttpUrl(value)).toThrow(TypeError);
     }
+  });
+});
+
+describe("isHexColorWithoutHash", () => {
+  it("accepts 3 hex chars", () => {
+    expect(isHexColorWithoutHash("abc")).toBe(true);
+    expect(isHexColorWithoutHash("ABC")).toBe(true);
+    expect(isHexColorWithoutHash("a1B")).toBe(true);
+    expect(isHexColorWithoutHash("012")).toBe(true);
+  });
+
+  it("accepts 4 hex chars", () => {
+    expect(isHexColorWithoutHash("abcd")).toBe(true);
+    expect(isHexColorWithoutHash("ABCD")).toBe(true);
+    expect(isHexColorWithoutHash("a1b2")).toBe(true);
+    expect(isHexColorWithoutHash("0123")).toBe(true);
+  });
+
+  it("accepts 6 hex chars", () => {
+    expect(isHexColorWithoutHash("aabbcc")).toBe(true);
+    expect(isHexColorWithoutHash("AABBCC")).toBe(true);
+    expect(isHexColorWithoutHash("a1B2c3")).toBe(true);
+    expect(isHexColorWithoutHash("012345")).toBe(true);
+  });
+
+  it("rejects a '#' prefix", () => {
+    expect(isHexColorWithoutHash("#abc")).toBe(false);
+    expect(isHexColorWithoutHash("#abcd")).toBe(false);
+    expect(isHexColorWithoutHash("#aabbcc")).toBe(false);
+  });
+
+  it("rejects 5 and 7 hex chars", () => {
+    expect(isHexColorWithoutHash("abcde")).toBe(false);
+    expect(isHexColorWithoutHash("abcdefg")).toBe(false);
+  });
+
+  it("rejects other lengths", () => {
+    expect(isHexColorWithoutHash("")).toBe(false);
+    expect(isHexColorWithoutHash("ab")).toBe(false);
+    expect(isHexColorWithoutHash("aabbccdd")).toBe(false);
+  });
+
+  it("rejects non-hex characters", () => {
+    expect(isHexColorWithoutHash("abg")).toBe(false);
+    expect(isHexColorWithoutHash("xyz123")).toBe(false);
+    expect(isHexColorWithoutHash("ggg")).toBe(false);
+    expect(isHexColorWithoutHash("aabbcc ")).toBe(false);
+  });
+
+  it("rejects non-strings", () => {
+    expect(isHexColorWithoutHash(123)).toBe(false);
+    expect(isHexColorWithoutHash(null)).toBe(false);
+    expect(isHexColorWithoutHash(undefined)).toBe(false);
+    expect(isHexColorWithoutHash(true)).toBe(false);
+    expect(isHexColorWithoutHash({})).toBe(false);
+    expect(isHexColorWithoutHash([])).toBe(false);
+  });
+});
+
+describe("toTrimmedString", () => {
+  it("trims leading and trailing whitespace from strings", () => {
+    expect(toTrimmedString("  hello  ")).toBe("hello");
+    expect(toTrimmedString("\thello world\n")).toBe("hello world");
+    expect(toTrimmedString("  hello world  ")).toBe("hello world");
+  });
+
+  it("returns the string unchanged when it has no surrounding whitespace", () => {
+    expect(toTrimmedString("hello")).toBe("hello");
+  });
+
+  it("returns an empty string for empty or whitespace-only strings", () => {
+    expect(toTrimmedString("")).toBe("");
+    expect(toTrimmedString("   ")).toBe("");
+  });
+
+  it("returns null for non-strings", () => {
+    expect(toTrimmedString(null)).toBeNull();
+    expect(toTrimmedString(undefined)).toBeNull();
+    expect(toTrimmedString(123)).toBeNull();
+    expect(toTrimmedString(true)).toBeNull();
+    expect(toTrimmedString({})).toBeNull();
+    expect(toTrimmedString([])).toBeNull();
+  });
+});
+
+describe("normalize", () => {
+  it("deduplicates and sorts", () => {
+    expect(normalize(["read", "write", "read", "admin"])).toEqual([
+      "admin",
+      "read",
+      "write",
+    ]);
+    expect(normalize(["zebra", "apple", "mango", "apple"])).toEqual([
+      "apple",
+      "mango",
+      "zebra",
+    ]);
+  });
+
+  it("returns an empty array for an empty array", () => {
+    expect(normalize([])).toEqual([]);
+  });
+
+  it("returns the same values when already deduplicated and sorted", () => {
+    expect(normalize(["a", "b", "c"])).toEqual(["a", "b", "c"]);
+  });
+
+  it("collapses repeated values to a single entry", () => {
+    expect(normalize(["a", "a", "a"])).toEqual(["a"]);
+  });
+
+  it("does not mutate the input array", () => {
+    const input = ["b", "a", "b"];
+    normalize(input);
+    expect(input).toEqual(["b", "a", "b"]);
+  });
+});
+
+describe("arraysEqual", () => {
+  it("returns true for arrays with the same elements in the same order", () => {
+    expect(arraysEqual(["a", "b", "c"], ["a", "b", "c"])).toBe(true);
+  });
+
+  it("returns true for two empty arrays", () => {
+    expect(arraysEqual([], [])).toBe(true);
+  });
+
+  it("is order-sensitive", () => {
+    expect(arraysEqual(["a", "b", "c"], ["c", "b", "a"])).toBe(false);
+    expect(arraysEqual(["b", "a"], ["a", "b"])).toBe(false);
+  });
+
+  it("returns false on length mismatch", () => {
+    expect(arraysEqual(["a", "b"], ["a", "b", "c"])).toBe(false);
+    expect(arraysEqual(["a", "b", "c"], ["a", "b"])).toBe(false);
+    expect(arraysEqual([], ["a"])).toBe(false);
+    expect(arraysEqual(["a"], [])).toBe(false);
+  });
+
+  it("returns false when an element differs", () => {
+    expect(arraysEqual(["a", "b", "c"], ["a", "x", "c"])).toBe(false);
+  });
+});
+
+describe("dateToISOString", () => {
+  it("converts a Date to an ISO string", () => {
+    const date = new Date("2023-01-15T10:30:00.000Z");
+    expect(dateToISOString(date)).toBe("2023-01-15T10:30:00.000Z");
+    expect(dateToISOString(date)).toBe(date.toISOString());
+  });
+
+  it("passes strings through unchanged", () => {
+    expect(dateToISOString("2023-01-15T10:30:00.000Z")).toBe(
+      "2023-01-15T10:30:00.000Z",
+    );
+    expect(dateToISOString("2023-01-15")).toBe("2023-01-15");
+    expect(dateToISOString("not-a-date")).toBe("not-a-date");
+  });
+});
+
+describe("readFile", () => {
+  let tempDir: string;
+  let filePath: string;
+  const contents = "hello from a temp file";
+
+  beforeAll(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "helpers-readfile-"));
+    filePath = path.join(tempDir, "example.txt");
+    fs.writeFileSync(filePath, contents, "utf-8");
+  });
+
+  afterAll(() => {
+    if (tempDir) {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("resolves with the file contents for a real file", async () => {
+    await expect(readFile(filePath)).resolves.toBe(contents);
+  });
+
+  it("rejects for a missing path", async () => {
+    await expect(readFile(path.join(tempDir, "missing.txt"))).rejects.toThrow();
   });
 });
