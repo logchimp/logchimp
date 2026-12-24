@@ -8,11 +8,12 @@ import logger from "../../../utils/logger";
 import { ValidationError } from "../../../utils/error";
 import { dateToISOString } from "../../../helpers";
 import error from "../../../errorResponse.json";
+import type { CreateRoleArgs } from "../../controllers/v1/roles/schema";
 
-interface CreateRoleArgs {
+interface CreateRoleWithPermissionsArgs {
   id?: string;
   name: string;
-  description?: string;
+  description?: string | null;
 }
 
 interface IRolePermissionsTableColumns {
@@ -28,38 +29,24 @@ export class RolesService {
     this.permissionService = new PermissionService();
   }
 
-  async create() {
-    const res = await database
-      .insert({
-        id: uuidv4(),
-        name: "new role",
-      })
-      .into("roles")
-      .returning([
-        "id",
-        "name",
-        "description",
-        "is_system",
-        "created_at",
-        "updated_at",
-      ]);
+  async create(args: CreateRoleArgs = {}) {
+    const roleId = uuidv4();
 
-    if (!res.length) return null;
+    await this.createRoleWithPermissions(
+      {
+        id: roleId,
+        name: args.name ?? "new role",
+        description: args.description ?? null,
+      },
+      args.permissions ?? [],
+    );
 
-    const role = res[0];
-    return {
-      id: role.id,
-      name: role.name,
-      description: role.description,
-      isSystem: !!role.is_system,
-      created_at: dateToISOString(role.created_at),
-      updated_at: dateToISOString(role.updated_at),
-    };
+    return new RoleIdService(roleId).getRole();
   }
 
   async createRoleWithPermissions(
-    role: CreateRoleArgs,
-    permissions: Array<components["schemas"]["Permission"]>,
+    role: CreateRoleWithPermissionsArgs,
+    permissions: string[],
     options?: {
       isSystem?: number;
       enableLogging?: boolean;
