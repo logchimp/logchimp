@@ -707,9 +707,14 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
     expect(persisted.body).toBe(newCommentBody);
   });
 
-  it.skip("should not update is_spam when updating a comment", async () => {
+  it("should throw 'NOT_ENOUGH_PERMISSION' when author without 'comment:delete:any' changes 'is_spam'", async () => {
     const { user: authUser } = await createUser();
-    const post = await generatePost({ userId: authUser.userId }, true);
+    const post = await generatePost(
+      {
+        userId: authUser.userId,
+      },
+      true,
+    );
     const { comment } = await generateComment(authUser.userId, post.postId);
     const newCommentBody = faker.lorem.sentence();
 
@@ -721,13 +726,13 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
         is_spam: true,
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.comment.body).toBe(newCommentBody);
-    expect(res.body.comment.is_spam).toBe(false);
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
 
     const persisted = await database("posts_comments")
       .where({ id: comment.id })
       .first();
+    expect(persisted.body).toBe(comment.body);
     expect(persisted.is_spam).toBe(false);
   });
 });
