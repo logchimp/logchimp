@@ -21,7 +21,7 @@
     "@unhead/vue": "^3.4.3",
     "@vueuse/components": "14.3.0",
     "@vueuse/core": "14.3.0",
-    "axios": "1.20.0",
+    "axios": "1.22.0",
     "canvas-confetti": "^1.9.4",
     "dayjs": "1.11.23",
     "deepmerge": "^4.3.1",
