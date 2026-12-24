@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import logger from "../../utils/logger";
 import { fixedWindow, slidingWindow, tokenBucket } from "./algorithms";
 import { ms } from "./duration";
 import { RateLimiter } from "./limiter";
@@ -455,6 +456,35 @@ describe("RateLimiter", () => {
     });
 
     await expect(limiter.limit("user:1")).rejects.toThrow("store down");
+  });
+
+  it("allows the request with reason error when the store throws and failOpen defaults to true", async () => {
+    const store: RateLimitStore = {
+      kind: "memory",
+      evalScript: async () => {
+        throw new Error("store down");
+      },
+      delete: async () => {},
+      deleteByPrefix: async () => {},
+    };
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => logger);
+    const limiter = new RateLimiter({
+      limiter: fixedWindow(1, "1 h"),
+      store,
+    });
+
+    try {
+      await expect(limiter.limit("user:1")).resolves.toMatchObject({
+        success: true,
+        reason: "error",
+      });
+      expect(errorSpy).toHaveBeenCalledWith({
+        message: "rate limit store failed, allowing request",
+        error: expect.any(Error),
+      });
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("allows the request with reason timeout when the store never resolves", async () => {
