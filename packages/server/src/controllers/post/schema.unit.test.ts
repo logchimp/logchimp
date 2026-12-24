@@ -64,7 +64,7 @@ describe("createPostRequestBodySchema", () => {
   });
 
   describe("contentMarkdown", () => {
-    test.each([null, ""])("%j becomes null", (contentMarkdown) => {
+    test.each([null, "", "   "])("%j becomes null", (contentMarkdown) => {
       const result = parseCreate({ contentMarkdown });
 
       expect(result.success).toBe(true);
