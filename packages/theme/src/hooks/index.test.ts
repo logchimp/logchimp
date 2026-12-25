@@ -36,4 +36,23 @@ describe("useTrim", () => {
     expect(useTrim("hello", 5)).toBe("hello");
     expect(useTrim(" hello", 6, "...")).toBe("hello");
   });
+
+  it("returns only the trail for a size of zero", () => {
+    expect(useTrim("hello", 0, "...")).toBe("...");
+    expect(useTrim("hello", 0)).toBe("");
+  });
+
+  it("returns an empty string for whitespace-only input", () => {
+    expect(useTrim("   ", 5, "...")).toBe("");
+    expect(useTrim("\t\n ", 10)).toBe("");
+  });
+
+  it("treats an empty trail the same as no trail", () => {
+    expect(useTrim("hello world", 5, "")).toBe("hello");
+  });
+
+  it("uses JavaScript slice semantics for a negative size", () => {
+    // slice(0, -1) drops the last character of the input.
+    expect(useTrim("hello", -1)).toBe("hell");
+  });
 });
