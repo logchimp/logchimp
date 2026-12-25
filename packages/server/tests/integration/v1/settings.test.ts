@@ -253,6 +253,15 @@ describe("PATCH /api/v1/settings/site", () => {
           );
           // validate success
 
+          const savedLogo = response.body.settings.logo;
+          expect(savedLogo).toBeTypeOf("string");
+          expect(savedLogo).toMatch(/^https?:\/\//);
+          // Accepted URLs are stored in their parsed/normalized form.
+          // Raw markup or control characters must not survive, otherwise
+          // the value could break out when interpolated into HTML.
+          // biome-ignore lint/suspicious/noControlCharactersInRegex: intentionally
+          expect(savedLogo).not.toMatch(/[\u0000-\u0020\u007F"<>`\\]/);
+
           // expect site settings from cache
           const getSiteSettingsCache = await cache.valkey.get(
             CACHE_KEYS.SITE_SETTINGS,

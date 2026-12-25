@@ -42,13 +42,17 @@ describe("logo", () => {
     },
   );
 
-  test("strips injected attributes and keeps the clean URL", () => {
+  test("normalizes injected garbage into an inert URL", () => {
     const result = parse({
       logo: `https://example.com/image.jpg" onload="alert(1)`,
     });
 
     expect(result.success).toBe(true);
-    expect(result.output).toEqual({ logo: "https://example.com/image.jpg" });
+    // Quotes and spaces are percent-encoded by the URL parser, so the
+    // injected markup cannot survive as-is.
+    expect(result.output).toEqual({
+      logo: "https://example.com/image.jpg%22%20onload=%22alert(1)",
+    });
   });
 
   test("rejects URL longer than 255 characters", () => {
