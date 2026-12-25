@@ -275,7 +275,7 @@
             v-model="permissions.comment.delete"
             :disabled="disableRoleEditorForm"
             label="Delete"
-            note="This permission allows you to delete comments."
+            :note="commentDeleteNote"
           />
         </div>
       </div>
@@ -377,6 +377,7 @@ import type { AxiosError } from "axios";
 // modules
 import { router } from "../../../router";
 import { useUserStore } from "../../../store/user";
+import { useSettingStore } from "../../../store/settings";
 import { RolesEEAPI } from "../../modules/roles";
 import { useDashboardRoles } from "../../store/dashboard/roles";
 import { useAlertStore } from "../../../store/alert.ts";
@@ -396,6 +397,7 @@ import type { IPermissionsState } from "../../types";
 
 const { add: toast } = useAlertStore();
 const { permissions: userPermissions } = useUserStore();
+const { labs } = useSettingStore();
 const dashboardRoles = useDashboardRoles();
 const rolesEEAPI = new RolesEEAPI();
 const { t } = useI18n();
@@ -410,6 +412,12 @@ const props = defineProps<Props>();
 const role = ref<components["schemas"]["RoleItem"]>(props.role);
 const permissions = reactive<IPermissionsState>(props.permissions);
 const updateRoleButtonLoading = ref(false);
+
+const commentDeleteNote = computed(() =>
+  labs.commentSpamModeration
+    ? "This permission allows you to delete comments. The comment:delete:any scope allows you to mark comments as spam."
+    : "This permission allows you to delete comments.",
+);
 
 const disableRoleEditorForm = computed(() => {
   if (role.value.isSystem) return true;
