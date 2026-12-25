@@ -50,7 +50,7 @@ function makePermissions(): IPermissionsState {
   };
 }
 
-function makeRole(): components["schemas"]["RoleItem"] {
+function makeRole(): components["schemas"]["GetRoleByIdResponseBody"]["role"] {
   const now = new Date().toISOString();
   return {
     id: "role-id",
