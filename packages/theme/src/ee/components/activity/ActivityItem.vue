@@ -92,6 +92,7 @@ import { Avatar } from "../../../components/ui/Avatar";
 import LTextarea from "../../../components/ui/input/LTextarea.vue";
 import LButton from "../../../components/ui/Button.vue";
 import { usePostActivityEEStore } from "../../store/postActivity";
+import { useSettingsEEStore } from "../../store/settings";
 
 const DeleteCommentDialog = defineAsyncComponent(
   () => import("./DeleteCommentDialog.vue"),
@@ -101,6 +102,7 @@ dayjs.extend(relativeTime);
 const { permissions, getUserId } = useUserStore();
 const { t } = useI18n();
 const postActivityEEStore = usePostActivityEEStore();
+const settingsEEStore = useSettingsEEStore();
 const postsEEAPI = new PostsEE();
 
 interface Props {
@@ -118,7 +120,10 @@ const openConfirmDialog = ref(false);
 const commentUpdateAuthor = computed(() => {
   if (
     props.activity.comment.is_internal &&
-    !permissions.includes("comment:create_internal")
+    !(
+      settingsEEStore.license.hierarchy >= 2 &&
+      permissions.includes("comment:create_internal")
+    )
   )
     return false;
 

@@ -6,6 +6,7 @@ import type { components } from "@logchimp/api-ts-types";
 
 import ActivityItem from "./ActivityItem.vue";
 import { useUserStore } from "../../../store/user";
+import { useSettingsEEStore } from "../../store/settings";
 
 type Permission = components["schemas"]["Permission"];
 
@@ -43,10 +44,12 @@ function mountActivityItem({
   isInternal,
   permissions,
   userId = AUTHOR_ID,
+  licenseHierarchy = 2,
 }: {
   isInternal: boolean;
   permissions: Permission[];
   userId?: string;
+  licenseHierarchy?: number;
 }) {
   const pinia = createPinia();
   const i18n = createI18n({
@@ -58,6 +61,9 @@ function mountActivityItem({
   const userStore = useUserStore(pinia);
   userStore.user.userId = userId;
   userStore.setPermissions(permissions);
+
+  const settingsEEStore = useSettingsEEStore(pinia);
+  settingsEEStore.license.hierarchy = licenseHierarchy;
 
   return shallowMount(ActivityItem, {
     props: { postId: "post-id", activity: makeActivity(isInternal) },
@@ -134,6 +140,26 @@ describe("ActivityItem edit affordance", () => {
       isInternal: true,
       permissions: ["comment:update:any", "comment:create_internal"],
       userId: OTHER_USER_ID,
+    });
+
+    expect(hasEditControl(wrapper)).toBe(true);
+  });
+
+  it("hides Edit for the author of an internal comment on a pro license with comment:create_internal", () => {
+    const wrapper = mountActivityItem({
+      isInternal: true,
+      permissions: ["comment:update:own", "comment:create_internal"],
+      licenseHierarchy: 1,
+    });
+
+    expect(hasEditControl(wrapper)).toBe(false);
+  });
+
+  it("shows Edit for the author of a public comment on a pro license", () => {
+    const wrapper = mountActivityItem({
+      isInternal: false,
+      permissions: ["comment:update:own"],
+      licenseHierarchy: 1,
     });
 
     expect(hasEditControl(wrapper)).toBe(true);
