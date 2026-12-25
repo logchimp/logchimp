@@ -11,6 +11,7 @@ import logger from "../../../../../utils/logger";
 import error from "../../../../../errorResponse.json";
 import type { GetCommentStatement } from "../../../../middleware/commentExists";
 import { dateToISOString } from "../../../../../helpers";
+import { isFeatureEnabled } from "../../../../services/settings/labs";
 
 type ResponseBody =
   | components["schemas"]["UpdatePostCommentResponseBody"]
@@ -106,10 +107,10 @@ export async function update(
     return;
   }
 
-  const ownComment = permissions.includes(
-    "comment:update:own" satisfies components["schemas"]["Permission"],
+  const canUpdateAnyComment = permissions.includes(
+    "comment:update:any" satisfies components["schemas"]["Permission"],
   );
-  if (ownComment) {
+  if (!canUpdateAnyComment) {
     let isAuthor: {
       id: string;
     };
@@ -147,10 +148,46 @@ export async function update(
     }
   }
 
+  const isSpamChange =
+    reqBody.output.is_spam !== undefined &&
+    reqBody.output.is_spam !== comment.is_spam;
+  if (isSpamChange) {
+    const spamModerationEnabled = await isFeatureEnabled(
+      "commentSpamModeration",
+    );
+    if (!spamModerationEnabled) {
+      res.status(400).send({
+        message: "Invalid request body",
+        code: "VALIDATION_ERROR",
+        errors: [
+          {
+            field: "is_spam",
+            code: "LABS_DISABLED",
+            message: error.api.labs.disabled,
+          },
+        ],
+      });
+      return;
+    }
+
+    if (
+      !permissions.includes(
+        "comment:delete:any" satisfies components["schemas"]["Permission"],
+      )
+    ) {
+      res.status(403).send({
+        message: error.api.roles.notEnoughPermission,
+        code: "NOT_ENOUGH_PERMISSION",
+      });
+      return;
+    }
+  }
+
   try {
     const updatedComment = await commentUpdateStatement({
       comment_id,
       is_internal: reqBody.output.is_internal ?? comment.is_internal,
+      is_spam: isSpamChange ? reqBody.output.is_spam : undefined,
       body: reqBody.output.body,
     });
 
@@ -177,12 +214,14 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
+  is_spam?: boolean;
   body: string;
 }
 
 async function commentUpdateStatement({
   comment_id,
   is_internal,
+  is_spam,
   body,
 }: IUpdateCommentStmt) {
   const comment = await database
@@ -190,6 +229,7 @@ async function commentUpdateStatement({
       body,
       is_internal,
       is_edited: true,
+      is_spam,
       updated_at: new Date().toJSON(),
     })
     .from("posts_comments")

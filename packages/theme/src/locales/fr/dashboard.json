@@ -13,6 +13,10 @@
       "vote_on_behalf": {
         "label": "Voter au nom de",
         "note": "Autoriser les utilisateurs à voter au nom d'autres personnes"
+      },
+      "comment_spam_moderation": {
+        "label": "Modération des spams dans les commentaires",
+        "note": "Autoriser les modérateurs à marquer les commentaires comme spam"
       }
     }
   }

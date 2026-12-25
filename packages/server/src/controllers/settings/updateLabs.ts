@@ -45,6 +45,9 @@ export async function updateLabs(
   if (typeof req.body.voteOnBehalf === "boolean") {
     labsObject.voteOnBehalf = req.body.voteOnBehalf;
   }
+  if (typeof req.body.commentSpamModeration === "boolean") {
+    labsObject.commentSpamModeration = req.body.commentSpamModeration;
+  }
 
   const labsStringify = JSON.stringify(labsObject);
 
