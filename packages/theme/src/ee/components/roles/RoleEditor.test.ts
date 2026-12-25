@@ -99,8 +99,8 @@ describe("RoleEditor comment delete note", () => {
 
     settingsStore.updateLabs({ commentSpamModeration: true });
     await nextTick();
-    expect(deleteNote()).toContain("comment:delete:any");
-    expect(deleteNote()).toContain("mark comments as spam");
+    expect(deleteNote()).toContain("marking them as spam");
+    expect(deleteNote()).toContain("Own applies to their own comments");
 
     settingsStore.updateLabs({ commentSpamModeration: false });
     await nextTick();

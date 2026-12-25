@@ -415,7 +415,7 @@ const updateRoleButtonLoading = ref(false);
 
 const commentDeleteNote = computed(() =>
   labs.commentSpamModeration
-    ? "This permission allows you to delete comments. The comment:delete:any scope allows you to mark comments as spam."
+    ? "Controls who can delete comments: None disables it, Own applies to their own comments, and Any applies to all comments and allows marking them as spam."
     : "This permission allows you to delete comments.",
 );
 
