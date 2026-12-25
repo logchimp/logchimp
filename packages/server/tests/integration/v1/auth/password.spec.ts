@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
@@ -19,6 +20,30 @@ async function resetPassword() {
   await database("resetPassword").insert({
     email: user.email,
     token,
+    createdAt: new Date(),
+  });
+
+  return { user, token };
+}
+
+const sha256 = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+
+/**
+ * A reset request as the server stores it now: the database holds only
+ * the SHA-256 digest, and the raw JWT goes to the user in the email link.
+ */
+async function resetPasswordWithDigest() {
+  const { user } = await createUser();
+
+  const token = createToken(
+    { userId: user.userId, email: user.email, type: "resetPassword" },
+    { expiresIn: "2h" },
+  );
+
+  await database("resetPassword").insert({
+    email: user.email,
+    token: sha256(token),
     createdAt: new Date(),
   });
 
@@ -59,6 +84,20 @@ describe("POST /api/v1/auth/password/reset", () => {
       response.body satisfies components["schemas"]["SendPasswordResetEmailResponseBody"];
     expect(body).toHaveProperty("reset.success");
     expect(body.reset.success).toBe(true);
+  });
+
+  it("should store a SHA-256 digest of the reset token, not the raw JWT", async () => {
+    const { user } = await createUser();
+
+    const response = await supertest(app)
+      .post("/api/v1/auth/password/reset")
+      .send({ email: user.email });
+    expect(response.status).toBe(200);
+
+    const row = await database("resetPassword")
+      .where({ email: user.email })
+      .first();
+    expect(row.token).toMatch(/^[a-f0-9]{64}$/);
   });
 });
 
@@ -109,6 +148,18 @@ describe("POST /api/v1/auth/password/validateToken", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.body.reset.valid).toBe(true);
+    expect(response.body.reset.email).toBe(user.email);
+  });
+
+  it("should accept the raw token when the stored row holds its digest", async () => {
+    const { user, token } = await resetPasswordWithDigest();
+
+    const response = await supertest(app)
+      .post("/api/v1/auth/password/validateToken")
+      .send({ token });
+
+    expect(response.status).toBe(200);
     expect(response.body.reset.valid).toBe(true);
     expect(response.body.reset.email).toBe(user.email);
   });
@@ -195,6 +246,27 @@ describe("POST /api/v1/password/set", () => {
 
     expect(loginResponse.status).toBe(200);
     expect(loginResponse.headers["content-type"]).toContain("application/json");
+  });
+
+  it("should reset the password when the stored row holds the token digest", async () => {
+    const { user, token } = await resetPasswordWithDigest();
+    const newPassword = "newStrongPassword123";
+
+    const response = await supertest(app)
+      .post("/api/v1/auth/password/set")
+      .send({ token, password: newPassword });
+    expect(response.status).toBe(200);
+
+    const loginResponse = await supertest(app).post("/api/v1/auth/login").send({
+      email: user.email,
+      password: newPassword,
+    });
+    expect(loginResponse.status).toBe(200);
+
+    const row = await database("resetPassword")
+      .where({ email: user.email })
+      .first();
+    expect(row).toBeUndefined();
   });
 
   it("should only reset password from the request originating email", async () => {

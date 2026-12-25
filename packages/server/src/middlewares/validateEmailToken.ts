@@ -8,6 +8,7 @@ import database from "../database";
 // utils
 import logger from "../utils/logger";
 import { configManager } from "../utils/logchimpConfig";
+import { digestToken } from "../services/token.service";
 import error from "../errorResponse.json";
 import type {
   IPasswordResetJwtPayload,
@@ -62,9 +63,12 @@ export async function validateEmailToken(
       return;
     }
 
+    // Reset rows hold a digest. Rows written before the change hold the raw JWT.
+    const storedTokens =
+      tokenType === "resetPassword" ? [digestToken(token), token] : [token];
     const emailToken = await database<TEmailVerification>(tokenType)
       .select()
-      .where({ token })
+      .whereIn("token", storedTokens)
       .first();
 
     if (!emailToken) {
