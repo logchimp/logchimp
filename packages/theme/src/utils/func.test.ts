@@ -15,6 +15,18 @@ describe("getQueryParam", () => {
     expect(getQueryParam(undefined)).toBeUndefined();
   });
 
+  it("returns an empty string as-is", () => {
+    expect(getQueryParam("")).toBe("");
+  });
+
+  it("returns the first element of a single-element array", () => {
+    expect(getQueryParam(["only"])).toBe("only");
+  });
+
+  it("returns an empty first element instead of falling through", () => {
+    expect(getQueryParam(["", "second"])).toBe("");
+  });
+
   it("returns undefined for an empty array", () => {
     expect(getQueryParam([])).toBeUndefined();
   });
@@ -55,7 +67,10 @@ describe("isHexColorWithoutHash", () => {
     "#abcdef",
     "#ABCDEF",
     "#123456",
+    "a",
     "abcde",
+    "abcdef0",
+    "abcdef123",
     "abcdefg",
     "ab",
     "abcdef12",
@@ -77,6 +92,7 @@ describe("isHexColorWithoutHash", () => {
     ["number", 123456],
     ["zero", 0],
     ["boolean", true],
+    ["boolean", false],
     ["null", null],
     ["undefined", undefined],
     ["object", {}],
