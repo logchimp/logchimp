@@ -116,6 +116,12 @@ const comment = ref(props.activity.comment.body);
 const openConfirmDialog = ref(false);
 
 const commentUpdateAuthor = computed(() => {
+  if (
+    props.activity.comment.is_internal &&
+    !permissions.includes("comment:create_internal")
+  )
+    return false;
+
   const commentUpdateAny = permissions.includes("comment:update:any");
   const commentUpdateOwn = permissions.includes("comment:update:own");
 
@@ -134,6 +140,7 @@ const commentDeleteAuthor = computed(() => {
 });
 
 async function updateCommentHandler() {
+  if (!commentUpdateAuthor.value) return;
   if (!comment.value) return;
   if (isLoading.value) return;
 
