@@ -6,6 +6,11 @@ const window = new JSDOM("").window;
 // @ts-expect-error
 const DOMPurify = createDOMPurify(window as unknown);
 
+// Only allow web URL schemes. `new URL` accepts other schemes (e.g.
+// javascript:, data:, mailto:, ftp:) without throwing, so check the
+// parsed protocol against an allowlist here.
+const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
+
 export function sanitizeUrl(value: string): string | null {
   const imgDiv = `<img src="${value}">`;
 
@@ -23,9 +28,13 @@ export function sanitizeUrl(value: string): string | null {
   if (!url) {
     return null;
   }
+  let parsed: URL;
   try {
-    new URL(url);
+    parsed = new URL(url);
   } catch {
+    return null;
+  }
+  if (!ALLOWED_PROTOCOLS.has(parsed.protocol)) {
     return null;
   }
   return url;

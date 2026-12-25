@@ -19,6 +19,16 @@ describe("sanitizeUrl", () => {
     );
   });
 
+  test.each([
+    ["data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=="],
+    ["mailto:test@example.com"],
+    ["ftp://example.com/logo.png"],
+    ["javascript:alert(1)"],
+    ["JAVASCRIPT:alert(1)"],
+  ])("returns null for %s", (input) => {
+    expect(sanitizeUrl(input)).toBeNull();
+  });
+
   test("returns null for an empty string", () => {
     expect(sanitizeUrl("")).toBeNull();
   });
