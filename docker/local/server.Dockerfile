@@ -1,4 +1,4 @@
-FROM node:24-bullseye
+FROM node:24.20.0-bullseye
 
 WORKDIR /app
 COPY ./packages/server/ ./packages/server/
