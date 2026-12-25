@@ -58,8 +58,19 @@ export async function update(
   }
 
   // @ts-expect-error
+  const userId = req.user.userId;
+
+  // @ts-expect-error
+  const permissions = (req.user?.permissions || []) as Array<
+    components["schemas"]["Permission"]
+  >;
+
+  const isInternalComment =
+    comment.is_internal || reqBody.output.is_internal === true;
+
+  // @ts-expect-error
   const subscription = req?.subscription;
-  if (!(subscription?.hierarchy >= (comment.is_internal ? 2 : 1))) {
+  if (!(subscription?.hierarchy >= (isInternalComment ? 2 : 1))) {
     res.status(403).send({
       message: error.middleware.license.higherPlan,
       code: "LICENSE_INSUFFICIENT_TIER",
@@ -67,13 +78,19 @@ export async function update(
     return;
   }
 
-  // @ts-expect-error
-  const userId = req.user.userId;
+  if (
+    isInternalComment &&
+    !permissions.includes(
+      "comment:create_internal" satisfies components["schemas"]["Permission"],
+    )
+  ) {
+    res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+    return;
+  }
 
-  // @ts-expect-error
-  const permissions = (req.user?.permissions || []) as Array<
-    components["schemas"]["Permission"]
-  >;
   const requiredPermission = [
     "comment:update:own",
     "comment:update:any",
@@ -131,18 +148,17 @@ export async function update(
   }
 
   try {
-    const comment = await commentUpdateStatement({
+    const updatedComment = await commentUpdateStatement({
       comment_id,
-      is_internal: reqBody.output.is_internal,
-      is_spam: reqBody.output.is_spam,
+      is_internal: reqBody.output.is_internal ?? comment.is_internal,
       body: reqBody.output.body,
     });
 
     res.status(200).send({
       comment: {
-        ...comment,
-        created_at: dateToISOString(comment.created_at),
-        updated_at: dateToISOString(comment.updated_at),
+        ...updatedComment,
+        created_at: dateToISOString(updatedComment.created_at),
+        updated_at: dateToISOString(updatedComment.updated_at),
       },
     });
   } catch (err) {
@@ -161,14 +177,12 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
-  is_spam: boolean;
   body: string;
 }
 
 async function commentUpdateStatement({
   comment_id,
   is_internal,
-  is_spam,
   body,
 }: IUpdateCommentStmt) {
   const comment = await database
@@ -176,7 +190,6 @@ async function commentUpdateStatement({
       body,
       is_internal,
       is_edited: true,
-      is_spam,
       updated_at: new Date().toJSON(),
     })
     .from("posts_comments")

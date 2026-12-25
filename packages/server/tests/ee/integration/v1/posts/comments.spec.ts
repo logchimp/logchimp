@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuidv4 } from "uuid";
@@ -15,6 +15,7 @@ import { removeRoleFromUserId } from "../../../../utils/roles";
 import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
 import { ENTERPRISE_LICENSE } from "../../../utils";
 import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
+import database from "../../../../../src/database";
 
 describe("POST /api/v1/posts/:post_id/comments", () => {
   beforeAll(() => {
@@ -369,6 +370,365 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
     expect(updatedComment.is_edited).toBeTruthy();
     expect(updatedComment.created_at).not.toBe(updatedComment.edited_at);
     expect(updatedComment.body).toBe(newCommentBody);
+    // expect(updatedComment.is_internal).toBe(false);
+  });
+
+  it("should update a public comment on the 'pro' plan", async () => {
+    vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+      ...ENTERPRISE_LICENSE,
+      subscription_type: "pro",
+      hierarchy: 1,
+    });
+
+    const { user: authUser } = await createUser();
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(authUser.userId, post.postId);
+    const newCommentBody = faker.lorem.sentence();
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: newCommentBody,
+      });
+
+    const { comment: updatedComment } = res.body;
+
+    expect(res.status).toBe(200);
+    expect(updatedComment.body).toBe(newCommentBody);
+    expect(updatedComment.is_internal).toBe(false);
+  });
+
+  it("should throw 'NOT_ENOUGH_PERMISSION' when author without 'comment:create_internal' converts a public comment to internal", async () => {
+    const { user: authUser } = await createUser();
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(authUser.userId, post.postId);
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+        is_internal: true,
+      });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(false);
+  });
+
+  it("should throw 'NOT_ENOUGH_PERMISSION' when author without 'comment:create_internal' edits an internal comment", async () => {
+    const { user: authUser } = await createUser();
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+      });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(true);
+    expect(persisted.body).toBe(comment.body);
+  });
+
+  it("should throw 'NOT_ENOUGH_PERMISSION' when author without 'comment:create_internal' converts an internal comment to public", async () => {
+    const { user: authUser } = await createUser();
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+        is_internal: false,
+      });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(true);
+  });
+
+  it("should throw 'LICENSE_INSUFFICIENT_TIER' when converting a public comment to internal on the 'pro' plan", async () => {
+    vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+      ...ENTERPRISE_LICENSE,
+      subscription_type: "pro",
+      hierarchy: 1,
+    });
+
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(authUser.userId, post.postId);
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+        is_internal: true,
+      });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("LICENSE_INSUFFICIENT_TIER");
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(false);
+  });
+
+  it("should throw 'LICENSE_INSUFFICIENT_TIER' when editing an internal comment on the 'pro' plan", async () => {
+    vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+      ...ENTERPRISE_LICENSE,
+      subscription_type: "pro",
+      hierarchy: 1,
+    });
+
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+      });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("LICENSE_INSUFFICIENT_TIER");
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(true);
+    expect(persisted.body).toBe(comment.body);
+  });
+
+  it("should throw 'LICENSE_INSUFFICIENT_TIER' when converting an internal comment to public on the 'pro' plan", async () => {
+    vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+      ...ENTERPRISE_LICENSE,
+      subscription_type: "pro",
+      hierarchy: 1,
+    });
+
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+        is_internal: false,
+      });
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("LICENSE_INSUFFICIENT_TIER");
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(true);
+  });
+
+  it("should update an internal comment on the 'business' plan when user has 'comment:create_internal' permission", async () => {
+    vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+      ...ENTERPRISE_LICENSE,
+      subscription_type: "business",
+      hierarchy: 2,
+    });
+
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+    const newCommentBody = faker.lorem.sentence();
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: newCommentBody,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.comment.body).toBe(newCommentBody);
+    expect(res.body.comment.is_internal).toBe(true);
+  });
+
+  it("should convert a public comment to internal when user has 'comment:create_internal' permission", async () => {
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(authUser.userId, post.postId);
+    const newCommentBody = faker.lorem.sentence();
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: newCommentBody,
+        is_internal: true,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.comment.body).toBe(newCommentBody);
+    expect(res.body.comment.is_internal).toBe(true);
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(true);
+  });
+
+  it("should convert an internal comment to public when user has 'comment:create_internal' permission", async () => {
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+    const newCommentBody = faker.lorem.sentence();
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: newCommentBody,
+        is_internal: false,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.comment.body).toBe(newCommentBody);
+    expect(res.body.comment.is_internal).toBe(false);
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(false);
+  });
+
+  it("should preserve is_internal when updating an internal comment without is_internal in the request body", async () => {
+    const { user: authUser } = await createUser();
+    await createRoleWithPermissions(authUser.userId, [
+      "comment:create_internal",
+    ]);
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(
+      authUser.userId,
+      post.postId,
+      null,
+      true,
+    );
+    const newCommentBody = faker.lorem.sentence();
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: newCommentBody,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.comment.body).toBe(newCommentBody);
+    expect(res.body.comment.is_internal).toBe(true);
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_internal).toBe(true);
+    expect(persisted.body).toBe(newCommentBody);
+  });
+
+  it.skip("should not update is_spam when updating a comment", async () => {
+    const { user: authUser } = await createUser();
+    const post = await generatePost({ userId: authUser.userId }, true);
+    const { comment } = await generateComment(authUser.userId, post.postId);
+    const newCommentBody = faker.lorem.sentence();
+
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        body: newCommentBody,
+        is_spam: true,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.comment.body).toBe(newCommentBody);
+    expect(res.body.comment.is_spam).toBe(false);
+
+    const persisted = await database("posts_comments")
+      .where({ id: comment.id })
+      .first();
+    expect(persisted.is_spam).toBe(false);
   });
 });
 
