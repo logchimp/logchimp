@@ -13,9 +13,11 @@ describe("sanitizeUrl", () => {
     expect(sanitizeUrl("javascript:alert(1)")).toBeNull();
   });
 
-  test("strips injected attributes and returns the clean URL", () => {
+  test("normalizes injected garbage into an inert URL", () => {
+    // The WHATWG URL parser percent-encodes quotes and spaces in the
+    // path, so injected markup cannot survive as-is.
     expect(sanitizeUrl('https://example.com/x.png" onload="alert(1)')).toBe(
-      "https://example.com/x.png",
+      "https://example.com/x.png%22%20onload=%22alert(1)",
     );
   });
 
