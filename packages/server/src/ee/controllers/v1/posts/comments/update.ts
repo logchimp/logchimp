@@ -92,25 +92,6 @@ export async function update(
     return;
   }
 
-  const isSpamChange =
-    reqBody.output.is_spam !== undefined &&
-    reqBody.output.is_spam !== comment.is_spam;
-  const spamModerationEnabled =
-    isSpamChange && (await isFeatureEnabled("commentSpamModeration"));
-  if (
-    spamModerationEnabled &&
-    isSpamChange &&
-    !permissions.includes(
-      "comment:delete:any" satisfies components["schemas"]["Permission"],
-    )
-  ) {
-    res.status(403).send({
-      message: error.api.roles.notEnoughPermission,
-      code: "NOT_ENOUGH_PERMISSION",
-    });
-    return;
-  }
-
   const requiredPermission = [
     "comment:update:own",
     "comment:update:any",
@@ -126,10 +107,10 @@ export async function update(
     return;
   }
 
-  const ownComment = permissions.includes(
-    "comment:update:own" satisfies components["schemas"]["Permission"],
+  const canUpdateAnyComment = permissions.includes(
+    "comment:update:any" satisfies components["schemas"]["Permission"],
   );
-  if (ownComment) {
+  if (!canUpdateAnyComment) {
     let isAuthor: {
       id: string;
     };
@@ -167,17 +148,46 @@ export async function update(
     }
   }
 
+  const isSpamChange =
+    reqBody.output.is_spam !== undefined &&
+    reqBody.output.is_spam !== comment.is_spam;
+  if (isSpamChange) {
+    const spamModerationEnabled = await isFeatureEnabled(
+      "commentSpamModeration",
+    );
+    if (!spamModerationEnabled) {
+      res.status(400).send({
+        message: "Invalid request body",
+        code: "VALIDATION_ERROR",
+        errors: [
+          {
+            field: "is_spam",
+            code: "LABS_DISABLED",
+            message: error.api.labs.disabled,
+          },
+        ],
+      });
+      return;
+    }
+
+    if (
+      !permissions.includes(
+        "comment:delete:any" satisfies components["schemas"]["Permission"],
+      )
+    ) {
+      res.status(403).send({
+        message: error.api.roles.notEnoughPermission,
+        code: "NOT_ENOUGH_PERMISSION",
+      });
+      return;
+    }
+  }
+
   try {
     const updatedComment = await commentUpdateStatement({
       comment_id,
       is_internal: reqBody.output.is_internal ?? comment.is_internal,
-      ...(spamModerationEnabled
-        ? {
-            is_spam: isSpamChange
-              ? (reqBody.output.is_spam ?? comment.is_spam)
-              : comment.is_spam,
-          }
-        : {}),
+      is_spam: reqBody.output.is_spam ?? comment.is_spam,
       body: reqBody.output.body,
     });
 
@@ -204,7 +214,7 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
-  is_spam?: boolean;
+  is_spam: boolean;
   body: string;
 }
 
