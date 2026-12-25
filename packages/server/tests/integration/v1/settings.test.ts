@@ -259,6 +259,7 @@ describe("PATCH /api/v1/settings/site", () => {
           // Accepted URLs are stored in their parsed/normalized form.
           // Raw markup or control characters must not survive, otherwise
           // the value could break out when interpolated into HTML.
+          // biome-ignore lint/suspicious/noControlCharactersInRegex: intentionally
           expect(savedLogo).not.toMatch(/[\u0000-\u0020\u007F"<>`\\]/);
 
           // expect site settings from cache
