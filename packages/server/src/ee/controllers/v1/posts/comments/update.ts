@@ -187,7 +187,7 @@ export async function update(
     const updatedComment = await commentUpdateStatement({
       comment_id,
       is_internal: reqBody.output.is_internal ?? comment.is_internal,
-      is_spam: reqBody.output.is_spam ?? comment.is_spam,
+      is_spam: isSpamChange ? reqBody.output.is_spam : undefined,
       body: reqBody.output.body,
     });
 
@@ -214,7 +214,7 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
-  is_spam: boolean;
+  is_spam?: boolean;
   body: string;
 }
 
