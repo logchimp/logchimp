@@ -2,6 +2,7 @@ import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuidv4 } from "uuid";
+import type { components } from "@logchimp/api-ts-types";
 
 import app from "../../../utils/app";
 import { createUser } from "../../../../utils/seed/user";
@@ -16,6 +17,7 @@ import { licenseService } from "../../../../../src/ee/do-not-remove/services/Lic
 import { ENTERPRISE_LICENSE } from "../../../utils";
 import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermissions";
 import database from "../../../../../src/database";
+import error from "../../../../../src/errorResponse.json";
 
 describe("POST /api/v1/posts/:post_id/comments", () => {
   beforeAll(() => {
@@ -738,36 +740,136 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
     expect(persisted.is_spam).toBe(false);
   });
 
-  it("should ignore 'is_spam' changes when 'commentSpamModeration' is disabled", async () => {
-    vi.mocked(labsService.isFeatureEnabled).mockResolvedValueOnce(false);
+  const disabledSpamChangeCases: Array<{
+    description: string;
+    permissions: Array<components["schemas"]["Permission"]>;
+  }> = [
+    { description: "without 'comment:delete:any' permission", permissions: [] },
+    {
+      description: "with 'comment:delete:any' permission",
+      permissions: ["comment:delete:any"],
+    },
+  ];
 
-    const { user: authUser } = await createUser();
-    const post = await generatePost(
-      {
-        userId: authUser.userId,
-      },
-      true,
-    );
-    const { comment } = await generateComment(authUser.userId, post.postId);
-    const newCommentBody = faker.lorem.sentence();
+  it.each(disabledSpamChangeCases)(
+    "should reject 'is_spam' changes when 'commentSpamModeration' is disabled $description",
+    async ({ permissions }) => {
+      vi.mocked(labsService.isFeatureEnabled).mockResolvedValueOnce(false);
 
-    const res = await supertest(app)
-      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
-      .set("Authorization", `Bearer ${authUser.authToken}`)
-      .send({
-        body: newCommentBody,
-        is_spam: true,
+      const { user: authUser } = await createUser();
+      if (permissions.length > 0) {
+        await createRoleWithPermissions(authUser.userId, permissions);
+      }
+      const post = await generatePost(
+        {
+          userId: authUser.userId,
+        },
+        true,
+      );
+      const { comment } = await generateComment(authUser.userId, post.postId);
+
+      const res = await supertest(app)
+        .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          body: faker.lorem.sentence(),
+          is_spam: true,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        message: "Invalid request body",
+        code: "VALIDATION_ERROR",
+        errors: [
+          {
+            field: "is_spam",
+            code: "LABS_DISABLED",
+            message: error.api.labs.disabled,
+          },
+        ],
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.comment.body).toBe(newCommentBody);
-    expect(res.body.comment.is_spam).toBe(false);
+      const persisted = await database("posts_comments")
+        .where({ id: comment.id })
+        .first();
+      expect(persisted.body).toBe(comment.body);
+      expect(persisted.is_spam).toBe(false);
+      expect(persisted.is_edited).toBe(false);
+    },
+  );
 
-    const persisted = await database("posts_comments")
-      .where({ id: comment.id })
-      .first();
-    expect(persisted.body).toBe(newCommentBody);
-    expect(persisted.is_spam).toBe(false);
+  it.each([
+    { description: "is omitted on a non-spam comment", stored: false },
+    { description: "is omitted on a spam comment", stored: true },
+    {
+      description: "is unchanged on a non-spam comment",
+      stored: false,
+      is_spam: false,
+    },
+    {
+      description: "is unchanged on a spam comment",
+      stored: true,
+      is_spam: true,
+    },
+  ])(
+    "should update a comment when 'commentSpamModeration' is disabled and 'is_spam' $description",
+    async ({ stored, is_spam }) => {
+      const { user: authUser } = await createUser();
+      const post = await generatePost(
+        {
+          userId: authUser.userId,
+        },
+        true,
+      );
+      const { comment } = await generateComment(authUser.userId, post.postId);
+      await database("posts_comments")
+        .where({ id: comment.id })
+        .update({ is_spam: stored });
+      const newCommentBody = faker.lorem.sentence();
+
+      vi.mocked(labsService.isFeatureEnabled).mockResolvedValue(false);
+      const res = await supertest(app)
+        .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          body: newCommentBody,
+          is_spam,
+        });
+      vi.mocked(labsService.isFeatureEnabled).mockResolvedValue(true);
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.comment.body).toBe(newCommentBody);
+      expect(res.body.comment.is_spam).toBe(stored);
+
+      const persisted = await database("posts_comments")
+        .where({ id: comment.id })
+        .first();
+      expect(persisted.body).toBe(newCommentBody);
+      expect(persisted.is_spam).toBe(stored);
+    },
+  );
+
+  it("should throw 'UNAUTHORIZED_NOT_AUTHOR' before rejecting 'is_spam' when 'commentSpamModeration' is disabled", async () => {
+    const { user: author } = await createUser();
+    const { user: anotherUser } = await createUser();
+    const post = await generatePost({ userId: author.userId }, true);
+    const { comment } = await generateComment(author.userId, post.postId);
+
+    vi.mocked(labsService.isFeatureEnabled).mockResolvedValue(false);
+    const res = await supertest(app)
+      .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
+      .set("Authorization", `Bearer ${anotherUser.authToken}`)
+      .send({
+        body: faker.lorem.sentence(),
+        is_spam: true,
+      });
+    vi.mocked(labsService.isFeatureEnabled).mockResolvedValue(true);
+
+    expect(res.headers["content-type"]).toContain("application/json");
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe("UNAUTHORIZED_NOT_AUTHOR");
   });
 
   it("should update 'is_spam' when user has 'comment:delete:any' permission and 'commentSpamModeration' is enabled", async () => {
@@ -803,37 +905,33 @@ describe("PUT /api/v1/posts/:post_id/comments/:comment_id", () => {
     expect(persisted.is_spam).toBe(true);
   });
 
-  it("should ignore 'is_spam' changes when 'commentSpamModeration' is disabled even with 'comment:delete:any' permission", async () => {
-    vi.mocked(labsService.isFeatureEnabled).mockResolvedValueOnce(false);
-
-    const { user: authUser } = await createUser();
-    await createRoleWithPermissions(authUser.userId, ["comment:delete:any"]);
-    const post = await generatePost(
-      {
-        userId: authUser.userId,
-      },
-      true,
-    );
-    const { comment } = await generateComment(authUser.userId, post.postId);
-    const newCommentBody = faker.lorem.sentence();
+  it("should mark another user's comment as spam when user has both 'comment:update:own' and 'comment:update:any' permissions", async () => {
+    const { user: author } = await createUser();
+    const { user: moderator } = await createUser();
+    await createRoleWithPermissions(moderator.userId, [
+      "comment:update:own",
+      "comment:update:any",
+      "comment:delete:any",
+    ]);
+    const post = await generatePost({ userId: author.userId }, true);
+    const { comment } = await generateComment(author.userId, post.postId);
 
     const res = await supertest(app)
       .put(`/api/v1/posts/${post.postId}/comments/${comment.id}`)
-      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .set("Authorization", `Bearer ${moderator.authToken}`)
       .send({
-        body: newCommentBody,
+        body: comment.body,
         is_spam: true,
       });
 
+    expect(res.headers["content-type"]).toContain("application/json");
     expect(res.status).toBe(200);
-    expect(res.body.comment.body).toBe(newCommentBody);
-    expect(res.body.comment.is_spam).toBe(false);
+    expect(res.body.comment.is_spam).toBe(true);
 
     const persisted = await database("posts_comments")
       .where({ id: comment.id })
       .first();
-    expect(persisted.body).toBe(newCommentBody);
-    expect(persisted.is_spam).toBe(false);
+    expect(persisted.is_spam).toBe(true);
   });
 });
 
