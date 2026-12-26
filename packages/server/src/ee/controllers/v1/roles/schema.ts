@@ -15,10 +15,7 @@ export interface CreateRoleArgs {
  * Request body schema for creating a role.
  *
  * `name` may be omitted or null (legacy clients send no body), in which case
- * it falls back to `"new role"`. When provided, it must be non-empty after
- * trimming (`ROLE_NAME_MISSING`) and at most `ROLE_NAME_MAX_LENGTH` code
- * points (`NAME_TOO_LONG`). `description` and `permissions` are optional and
- * default to no description and an empty permissions list.
+ * it falls back to `"new role"`.
  */
 export const createRoleEERequestBodySchema = v.object({
   name: v.pipe(
