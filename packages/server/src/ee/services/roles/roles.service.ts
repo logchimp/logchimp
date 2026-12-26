@@ -56,6 +56,7 @@ export class RolesService {
     const roleId = role?.id ?? uuidv4();
 
     const rows: IRolePermissionsTableColumns[] = [];
+    const permissionIds = new Set<string>();
     for (const permission of permissions) {
       const permissionStr = (permission || "").trim();
       if (!permissionStr) continue;
@@ -68,6 +69,9 @@ export class RolesService {
           "INVALID_PERMISSION",
         );
       }
+
+      if (permissionIds.has(permissionId)) continue;
+      permissionIds.add(permissionId);
 
       rows.push({
         id: uuidv4(),
@@ -195,6 +199,7 @@ export class RoleIdService {
       }
 
       const rows: IRolePermissionsTableColumns[] = [];
+      const permissionIds = new Set<string>();
       for (const permission of permissions) {
         const permissionStr = (permission || "").trim();
         if (!permissionStr) continue;
@@ -208,6 +213,9 @@ export class RoleIdService {
           );
         }
 
+        if (permissionIds.has(permissionId)) continue;
+        permissionIds.add(permissionId);
+
         rows.push({
           id: uuidv4(),
           permission_id: permissionId,
@@ -215,6 +223,9 @@ export class RoleIdService {
         });
       }
 
+      if (rows.length === 0) {
+        return;
+      }
       await trx("permissions_roles").insert(rows);
     });
   }
