@@ -8,7 +8,6 @@ import logger from "../../../utils/logger";
 import { ValidationError } from "../../../utils/error";
 import { dateToISOString } from "../../../helpers";
 import error from "../../../errorResponse.json";
-import type { CreateRoleArgs } from "../../controllers/v1/roles/schema";
 
 export interface CreateRoleWithPermissionsArgs {
   id?: string;
