@@ -5,6 +5,7 @@ import * as v from "valibot";
 // utils
 import error from "../../../../errorResponse.json";
 import logger from "../../../../utils/logger";
+import { formatValidationIssues } from "../../../../utils/schema";
 import { RoleIdService } from "../../../services/roles/roles.service";
 import { ValidationError } from "../../../../utils/error";
 import { schemaBodyErrorMap, updateRoleEERequestBodySchema } from "./schema";
@@ -51,13 +52,7 @@ export async function update(
     res.status(400).json({
       code: "VALIDATION_ERROR",
       message: "Invalid body parameters",
-      errors: body.issues.map((issue) => ({
-        field: v.getDotPath(issue),
-        message: schemaBodyErrorMap[issue.message]
-          ? schemaBodyErrorMap[issue.message]
-          : undefined,
-        code: issue.message,
-      })),
+      errors: formatValidationIssues(body.issues, schemaBodyErrorMap),
     });
     return;
   }
