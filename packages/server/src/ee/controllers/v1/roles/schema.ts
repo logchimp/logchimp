@@ -32,13 +32,16 @@ export const createRoleEERequestBodySchema = v.object({
   description: v.optional(
     v.nullable(
       v.pipe(
-        v.string(),
+        v.string("STRING_EXPECTED"),
         v.trim(),
         v.maxCodePoints(ROLE_DESCRIPTION_MAX_LENGTH, "DESCRIPTION_TOO_LONG"),
       ),
     ),
   ),
-  permissions: v.optional(v.array(v.string()), []),
+  permissions: v.optional(
+    v.array(v.string("STRING_EXPECTED"), "ARRAY_EXPECTED"),
+    [],
+  ),
 });
 
 /**

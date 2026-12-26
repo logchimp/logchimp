@@ -97,6 +97,13 @@ describe("createRoleEERequestBodySchema", () => {
     });
   });
 
+  test("non-string description fails with STRING_EXPECTED", () => {
+    const result = parseCreate({ name: "Support", description: 1 });
+
+    expect(result.success).toBe(false);
+    expect(result.issues?.[0].message).toBe("STRING_EXPECTED");
+  });
+
   test(`description over ${ROLE_DESCRIPTION_MAX_LENGTH} code points fails with DESCRIPTION_TOO_LONG`, () => {
     const result = parseCreate({
       name: "Support",
@@ -107,13 +114,27 @@ describe("createRoleEERequestBodySchema", () => {
     expect(result.issues?.[0].message).toBe("DESCRIPTION_TOO_LONG");
   });
 
-  test("permissions not an array fails", () => {
+  test.each(["role:read", {}, null])(
+    "non-array permissions value %j fails with ARRAY_EXPECTED",
+    (permissions) => {
+      const result = parseCreate({ name: "Support", permissions });
+
+      expect(result.success).toBe(false);
+      expect(result.issues?.[0].message).toBe("ARRAY_EXPECTED");
+    },
+  );
+
+  test("non-string permission item fails with STRING_EXPECTED", () => {
     const result = parseCreate({
       name: "Support",
-      permissions: "role:read",
+      permissions: ["role:read", 1],
     });
 
     expect(result.success).toBe(false);
+    expect(result.issues?.[0].message).toBe("STRING_EXPECTED");
+    if (!result.success) {
+      expect(v.getDotPath(result.issues[0])).toBe("permissions.1");
+    }
   });
 
   test("array of arbitrary strings passes", () => {
@@ -139,6 +160,30 @@ describe("createRoleEERequestBodySchema", () => {
       name: "Support",
       permissions: [],
     });
+  });
+
+  test("maps every validation code emitted by the schema", () => {
+    const invalidBodies = [
+      { name: 123 },
+      { name: "a".repeat(ROLE_NAME_MAX_LENGTH + 1) },
+      { name: "Support", description: 1 },
+      {
+        name: "Support",
+        description: "a".repeat(ROLE_DESCRIPTION_MAX_LENGTH + 1),
+      },
+      { name: "Support", permissions: "role:read" },
+      { name: "Support", permissions: ["role:read", 1] },
+    ];
+
+    const errorCodes = invalidBodies.flatMap(
+      (body) => parseCreate(body).issues?.map((issue) => issue.message) ?? [],
+    );
+
+    expect(errorCodes.length).toBeGreaterThan(0);
+    for (const code of errorCodes) {
+      expect(schemaBodyErrorMap).toHaveProperty(code);
+      expect(schemaBodyErrorMap[code]).toEqual(expect.any(String));
+    }
   });
 });
 
