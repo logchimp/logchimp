@@ -9,7 +9,7 @@ import { ValidationError } from "../../../utils/error";
 import { dateToISOString } from "../../../helpers";
 import error from "../../../errorResponse.json";
 
-interface CreateRoleWithPermissionsArgs {
+export interface CreateRoleWithPermissionsArgs {
   id?: string;
   name: string;
   description?: string | null;
