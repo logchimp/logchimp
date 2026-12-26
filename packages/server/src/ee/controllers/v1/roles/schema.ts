@@ -5,12 +5,6 @@ import {
 import error from "../../../../errorResponse.json";
 import * as v from "valibot";
 
-export interface CreateRoleArgs {
-  name?: string;
-  description?: string | null;
-  permissions?: string[];
-}
-
 /**
  * Request body schema for creating a role.
  *

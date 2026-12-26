@@ -8,7 +8,6 @@ import logger from "../../../utils/logger";
 import { ValidationError } from "../../../utils/error";
 import { dateToISOString } from "../../../helpers";
 import error from "../../../errorResponse.json";
-import type { CreateRoleArgs } from "../../controllers/v1/roles/schema";
 
 interface CreateRoleWithPermissionsArgs {
   id?: string;
@@ -29,7 +28,7 @@ export class RolesService {
     this.permissionService = new PermissionService();
   }
 
-  async create(args: CreateRoleArgs = {}) {
+  async create(args: components["schemas"]["CreateRoleRequestBody"] = {}) {
     const roleId = uuidv4();
 
     await this.createRoleWithPermissions(

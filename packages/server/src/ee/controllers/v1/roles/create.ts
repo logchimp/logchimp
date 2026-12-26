@@ -10,23 +10,20 @@ import {
   RoleIdService,
   RolesService,
 } from "../../../services/roles/roles.service";
-import {
-  type CreateRoleArgs,
-  createRoleEERequestBodySchema,
-  schemaBodyErrorMap,
-} from "./schema";
+import { createRoleEERequestBodySchema, schemaBodyErrorMap } from "./schema";
 
-type CreateRoleResponseBody =
-  components["schemas"]["CreateRoleResponseBody"] & {
-    permissions: Array<components["schemas"]["Permission"]>;
-  };
+type CreateRoleResponseBody = components["schemas"]["CreateRoleResponseBody"];
 
 type ResponseBody =
   | CreateRoleResponseBody
   | components["schemas"]["GenericAPIErrorResponseBody"];
 
 export async function create(
-  req: Request<unknown, unknown, CreateRoleArgs>,
+  req: Request<
+    unknown,
+    unknown,
+    components["schemas"]["CreateRoleRequestBody"]
+  >,
   res: Response<ResponseBody>,
 ) {
   // @ts-expect-error
