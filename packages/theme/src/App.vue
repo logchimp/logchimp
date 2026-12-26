@@ -1,6 +1,7 @@
 <template>
   <Teleport to="body">
     <div
+      v-bind="{ [TOAST_CONTAINER_ATTR]: '' }"
       role="status"
       aria-live="polite"
       aria-label="Notifications"
@@ -38,6 +39,7 @@ import { useUserStore } from "./store/user";
 import { useAlertStore } from "./store/alert";
 import { MeAPI } from "./modules/me";
 import tokenError from "./utils/tokenError";
+import { TOAST_CONTAINER_ATTR } from "./constants";
 
 // components
 import { Alert } from "./components/ui/Alert";
