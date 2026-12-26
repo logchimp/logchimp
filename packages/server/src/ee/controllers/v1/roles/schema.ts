@@ -21,20 +21,24 @@ export const updateRoleEERequestBodySchema = v.object({
   description: v.optional(
     v.nullable(
       v.pipe(
-        v.string(),
+        v.string("STRING_EXPECTED"),
         v.trim(),
         v.maxCodePoints(ROLE_DESCRIPTION_MAX_LENGTH, "DESCRIPTION_TOO_LONG"),
       ),
     ),
   ),
-  permissions: v.optional(v.array(v.string())),
+  permissions: v.optional(
+    v.array(v.string("STRING_EXPECTED"), "ARRAY_EXPECTED"),
+  ),
 });
 
 /**
  * Maps valibot issue codes to human-readable messages from `errorResponse.json`
  */
-export const schemaBodyErrorMap: Record<string, string | undefined> = {
+export const schemaBodyErrorMap: Record<string, string> = {
   ROLE_NAME_MISSING: error.api.roles.nameMissing,
   NAME_TOO_LONG: error.api.roles.nameTooLong,
   DESCRIPTION_TOO_LONG: error.api.roles.descriptionTooLong,
+  STRING_EXPECTED: error.general.stringValue,
+  ARRAY_EXPECTED: error.general.arrayValue,
 };
