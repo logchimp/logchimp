@@ -40,6 +40,7 @@ import { DialogContent, DialogDescription, DialogTitle } from "reka-ui";
 
 import type { DialogContentProps } from "./types";
 import DialogCloseIconButton from "./DialogCloseIconButton.vue";
+import { TOAST_CONTAINER_ATTR } from "../../../constants";
 
 withDefaults(defineProps<DialogContentProps>(), {
   size: "md",
@@ -49,7 +50,10 @@ withDefaults(defineProps<DialogContentProps>(), {
 // Don't let clicking one close the dialog (#2187).
 function onInteractOutside(event: Event) {
   const target = event.target;
-  if (target instanceof Element && target.closest("[data-toast-container]")) {
+  if (
+    target instanceof Element &&
+    target.closest(`[${TOAST_CONTAINER_ATTR}]`)
+  ) {
     event.preventDefault();
   }
 }
