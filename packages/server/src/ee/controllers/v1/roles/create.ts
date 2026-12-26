@@ -11,6 +11,7 @@ import {
   RolesService,
 } from "../../../services/roles/roles.service";
 import { createRoleEERequestBodySchema, schemaBodyErrorMap } from "./schema";
+import { formatValidationIssues } from "../../../../utils/schema";
 
 type CreateRoleResponseBody = components["schemas"]["CreateRoleResponseBody"];
 
@@ -44,13 +45,7 @@ export async function create(
     res.status(400).json({
       code: "VALIDATION_ERROR",
       message: "Invalid body parameters",
-      errors: body.issues.map((issue) => ({
-        field: v.getDotPath(issue),
-        message: schemaBodyErrorMap[issue.message]
-          ? schemaBodyErrorMap[issue.message]
-          : undefined,
-        code: issue.message,
-      })),
+      errors: formatValidationIssues(body.issues, schemaBodyErrorMap),
     });
     return;
   }
