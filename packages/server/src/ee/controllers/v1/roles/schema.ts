@@ -5,6 +5,24 @@ import {
 import error from "../../../../errorResponse.json";
 import * as v from "valibot";
 
+const rolePermissionsSchema = v.array(
+  v.string("STRING_EXPECTED"),
+  "ARRAY_EXPECTED",
+);
+
+const upsertRoleRequestBodySchema = v.object({
+  description: v.optional(
+    v.nullable(
+      v.pipe(
+        v.string("STRING_EXPECTED"),
+        v.trim(),
+        v.maxCodePoints(ROLE_DESCRIPTION_MAX_LENGTH, "DESCRIPTION_TOO_LONG"),
+      ),
+    ),
+  ),
+  permissions: v.optional(rolePermissionsSchema),
+});
+
 /**
  * Request body schema for creating a role.
  *
@@ -29,19 +47,8 @@ export const createRoleEERequestBodySchema = v.object({
     ),
     v.transform((value) => value ?? "new role"),
   ),
-  description: v.optional(
-    v.nullable(
-      v.pipe(
-        v.string("STRING_EXPECTED"),
-        v.trim(),
-        v.maxCodePoints(ROLE_DESCRIPTION_MAX_LENGTH, "DESCRIPTION_TOO_LONG"),
-      ),
-    ),
-  ),
-  permissions: v.optional(
-    v.array(v.string("STRING_EXPECTED"), "ARRAY_EXPECTED"),
-    [],
-  ),
+  ...upsertRoleRequestBodySchema.entries,
+  permissions: v.optional(rolePermissionsSchema, []),
 });
 
 /**
@@ -57,18 +64,7 @@ export const updateRoleEERequestBodySchema = v.object({
     ),
     "ROLE_NAME_MISSING",
   ),
-  description: v.optional(
-    v.nullable(
-      v.pipe(
-        v.string("STRING_EXPECTED"),
-        v.trim(),
-        v.maxCodePoints(ROLE_DESCRIPTION_MAX_LENGTH, "DESCRIPTION_TOO_LONG"),
-      ),
-    ),
-  ),
-  permissions: v.optional(
-    v.array(v.string("STRING_EXPECTED"), "ARRAY_EXPECTED"),
-  ),
+  ...upsertRoleRequestBodySchema.entries,
 });
 
 /**
