@@ -30,6 +30,7 @@ export const useAlertStore = defineStore("alerts", () => {
   }
 
   function remove(payload: number) {
+    if (payload < 0 || payload >= alert.value.length) return;
     alert.value.splice(payload, 1);
   }
 
