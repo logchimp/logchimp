@@ -39,10 +39,6 @@ vi.mock("../../../store/alert.ts", () => ({
   useAlertStore: () => ({ add: mocks.alertAdd }),
 }));
 
-// vi.mock("vue-i18n", () => ({
-//   useI18n: () => ({ t: (key: string) => key }),
-// }));
-
 function createPermissions(): IPermissionsState {
   return {
     post: { create: false, read: false, update: false, destroy: false },
