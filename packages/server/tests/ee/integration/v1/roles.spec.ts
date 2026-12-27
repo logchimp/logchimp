@@ -1,4 +1,4 @@
-import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 import { faker } from "@faker-js/faker";
@@ -349,6 +349,32 @@ describe("POST /api/v1/roles", () => {
     expect(createdPermissions).toHaveLength(2);
   });
 
+  it("should deduplicate repeated permissions when creating a role", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:create"], {
+      roleName: "Role creator",
+    });
+
+    const response = await supertest(app)
+      .post("/api/v1/roles")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({
+        name: "Duplicate permissions role",
+        permissions: ["post:read", "post:read"],
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(201);
+
+    const role = response.body.role;
+    expect(response.body.permissions).toEqual(["post:read"]);
+
+    const createdPermissions = await database("permissions_roles").where({
+      role_id: role.id,
+    });
+    expect(createdPermissions).toHaveLength(1);
+  });
+
   describe("Validation Errors", () => {
     const validationErrorCases = [
       {
@@ -616,6 +642,35 @@ describe("PATCH /api/v1/roles", () => {
 
     expect(response.body.permissions).toStrictEqual([]);
     expect(response.body.permissions).toHaveLength(0);
+  });
+
+  it("should deduplicate repeated permissions when updating a role", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:update"], {
+      roleName: "Role updater",
+    });
+    const targetRoleId = await createRoleWithPermissions("", ["role:read"], {
+      roleName: "Target role",
+    });
+
+    const response = await supertest(app)
+      .patch("/api/v1/roles")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({
+        id: targetRoleId,
+        name: "Target role",
+        permissions: ["post:read", "post:read"],
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(200);
+
+    expect(response.body.permissions).toEqual(["post:read"]);
+
+    const updatedPermissions = await database("permissions_roles").where({
+      role_id: targetRoleId,
+    });
+    expect(updatedPermissions).toHaveLength(1);
   });
 
   describe("Validation Errors", () => {
