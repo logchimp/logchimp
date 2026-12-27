@@ -601,6 +601,22 @@ export async function updatePost(
     return;
   }
 
+  const boardPermission = newBoardId ? "board:assign" : "board:unassign";
+  const roadmapPermission = newRoadmapId
+    ? "roadmap:assign"
+    : "roadmap:unassign";
+
+  if (
+    (hasBoardId && !permissions.includes(boardPermission)) ||
+    (hasRoadmapId && !permissions.includes(roadmapPermission))
+  ) {
+    res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+    return;
+  }
+
   const { title: rawTitle, contentMarkdown: rawContentMarkdown } = body.output;
   const title = xss((String(rawTitle) || "").trim());
   const contentMarkdown = xss(String(rawContentMarkdown || "").trim()) || null;

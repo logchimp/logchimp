@@ -846,6 +846,11 @@ describe("POST /api/v1/posts", () => {
         const newBoard = await generateBoard({}, true);
         const { user: author } = await createUser({ isVerified: true });
 
+        // Moving a post between boards needs `board:assign`.
+        await createRoleWithPermissions(author.userId, ["board:assign"], {
+          roleName: "BoardMover",
+        });
+
         const createResponse = await supertest(app)
           .post("/api/v1/posts")
           .set("Authorization", `Bearer ${author.authToken}`)
@@ -899,9 +904,13 @@ describe("PATCH /api/v1/posts", () => {
     const { user: author } = await createUser({ isVerified: true });
     const { user: moderator } = await createUser({ isVerified: true });
 
-    await createRoleWithPermissions(moderator.userId, ["post:update"], {
-      roleName: "Moderator",
-    });
+    await createRoleWithPermissions(
+      moderator.userId,
+      ["post:update", "roadmap:assign"],
+      {
+        roleName: "Moderator",
+      },
+    );
 
     const post = await generatePost(
       {
