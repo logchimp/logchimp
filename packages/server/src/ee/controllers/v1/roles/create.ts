@@ -1,16 +1,32 @@
 import type { Request, Response } from "express";
 import type { components } from "@logchimp/api-ts-types";
+import * as v from "valibot";
 
 // utils
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
-import { RolesService } from "../../../services/roles/roles.service";
+import { ValidationError } from "../../../../utils/error";
+import {
+  RoleIdService,
+  RolesService,
+} from "../../../services/roles/roles.service";
+import { createRoleEERequestBodySchema, schemaBodyErrorMap } from "./schema";
+import { formatValidationIssues } from "../../../../utils/schema";
+
+type CreateRoleResponseBody = components["schemas"]["CreateRoleResponseBody"];
 
 type ResponseBody =
-  | components["schemas"]["CreateRoleResponseBody"]
+  | CreateRoleResponseBody
   | components["schemas"]["GenericAPIErrorResponseBody"];
 
-export async function create(req: Request, res: Response<ResponseBody>) {
+export async function create(
+  req: Request<
+    unknown,
+    unknown,
+    components["schemas"]["CreateRoleRequestBody"]
+  >,
+  res: Response<ResponseBody>,
+) {
   // @ts-expect-error
   const permissions = req.user.permissions as Array<
     components["schemas"]["Permission"]
@@ -24,20 +40,44 @@ export async function create(req: Request, res: Response<ResponseBody>) {
     return;
   }
 
+  const body = v.safeParse(createRoleEERequestBodySchema, req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: "Invalid body parameters",
+      errors: formatValidationIssues(body.issues, schemaBodyErrorMap),
+    });
+    return;
+  }
+
   const rolesService = new RolesService();
 
   try {
-    const role = await rolesService.create();
+    const role = await rolesService.create(body.output);
     if (!role) {
       throw new Error("failed to create role in DB");
     }
 
-    res.status(201).send({ role });
+    const roleIdService = new RoleIdService(role.id);
+    const rolePermissions = await roleIdService.getRolePermissions();
+
+    res.status(201).send({
+      role,
+      permissions: rolePermissions?.permissions || [],
+    });
   } catch (err) {
     logger.error({
       message: "failed to create role in DB",
       err,
     });
+
+    if (err instanceof ValidationError) {
+      res.status(400).send({
+        message: err.message,
+        code: err.code,
+      });
+      return;
+    }
 
     res.status(500).send({
       message: error.general.serverError,

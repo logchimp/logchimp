@@ -4,7 +4,11 @@
 
 import type { components } from "@logchimp/api-ts-types";
 
-import { RoleIdService, RolesService } from "./roles.service";
+import {
+  type CreateRoleWithPermissionsArgs,
+  RoleIdService,
+  RolesService,
+} from "./roles.service";
 import { PermissionService } from "./permission.service";
 import logger from "../../../utils/logger";
 import { arraysEqual, normalize } from "../../../helpers";
@@ -100,7 +104,7 @@ export async function seedSystemPermissions() {
       id: role.id,
       name: role.name,
       description: role.description,
-    };
+    } satisfies CreateRoleWithPermissionsArgs;
 
     if (!roleExists) {
       try {

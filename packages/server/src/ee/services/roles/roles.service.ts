@@ -9,10 +9,10 @@ import { ValidationError } from "../../../utils/error";
 import { dateToISOString } from "../../../helpers";
 import error from "../../../errorResponse.json";
 
-interface CreateRoleArgs {
+export interface CreateRoleWithPermissionsArgs {
   id?: string;
   name: string;
-  description?: string;
+  description?: string | null;
 }
 
 interface IRolePermissionsTableColumns {
@@ -28,38 +28,24 @@ export class RolesService {
     this.permissionService = new PermissionService();
   }
 
-  async create() {
-    const res = await database
-      .insert({
-        id: uuidv4(),
-        name: "new role",
-      })
-      .into("roles")
-      .returning([
-        "id",
-        "name",
-        "description",
-        "is_system",
-        "created_at",
-        "updated_at",
-      ]);
+  async create(args: components["schemas"]["CreateRoleRequestBody"] = {}) {
+    const roleId = uuidv4();
 
-    if (!res.length) return null;
+    await this.createRoleWithPermissions(
+      {
+        id: roleId,
+        name: args.name ?? "new role",
+        description: args.description ?? null,
+      },
+      args.permissions ?? [],
+    );
 
-    const role = res[0];
-    return {
-      id: role.id,
-      name: role.name,
-      description: role.description,
-      isSystem: !!role.is_system,
-      created_at: dateToISOString(role.created_at),
-      updated_at: dateToISOString(role.updated_at),
-    };
+    return new RoleIdService(roleId).getRole();
   }
 
   async createRoleWithPermissions(
-    role: CreateRoleArgs,
-    permissions: Array<components["schemas"]["Permission"]>,
+    role: CreateRoleWithPermissionsArgs,
+    permissions: string[],
     options?: {
       isSystem?: number;
       enableLogging?: boolean;
@@ -70,6 +56,7 @@ export class RolesService {
     const roleId = role?.id ?? uuidv4();
 
     const rows: IRolePermissionsTableColumns[] = [];
+    const permissionIds = new Set<string>();
     for (const permission of permissions) {
       const permissionStr = (permission || "").trim();
       if (!permissionStr) continue;
@@ -82,6 +69,9 @@ export class RolesService {
           "INVALID_PERMISSION",
         );
       }
+
+      if (permissionIds.has(permissionId)) continue;
+      permissionIds.add(permissionId);
 
       rows.push({
         id: uuidv4(),
@@ -209,6 +199,7 @@ export class RoleIdService {
       }
 
       const rows: IRolePermissionsTableColumns[] = [];
+      const permissionIds = new Set<string>();
       for (const permission of permissions) {
         const permissionStr = (permission || "").trim();
         if (!permissionStr) continue;
@@ -222,6 +213,9 @@ export class RoleIdService {
           );
         }
 
+        if (permissionIds.has(permissionId)) continue;
+        permissionIds.add(permissionId);
+
         rows.push({
           id: uuidv4(),
           permission_id: permissionId,
@@ -229,6 +223,9 @@ export class RoleIdService {
         });
       }
 
+      if (rows.length === 0) {
+        return;
+      }
       await trx("permissions_roles").insert(rows);
     });
   }
