@@ -888,7 +888,7 @@ describe("POST /api/v1/posts", () => {
   });
 });
 
-describe.only("PATCH /api/v1/posts", () => {
+describe("PATCH /api/v1/posts", () => {
   beforeAll(() => {
     vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
       ENTERPRISE_LICENSE,
