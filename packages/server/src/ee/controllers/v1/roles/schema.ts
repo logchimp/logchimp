@@ -1,0 +1,44 @@
+import {
+  ROLE_DESCRIPTION_MAX_LENGTH,
+  ROLE_NAME_MAX_LENGTH,
+} from "../../../constants";
+import error from "../../../../errorResponse.json";
+import * as v from "valibot";
+
+/**
+ * Request body schema for updating a role.
+ */
+export const updateRoleEERequestBodySchema = v.object({
+  name: v.message(
+    v.pipe(
+      v.optional(v.string(), ""),
+      v.trim(),
+      v.nonEmpty(),
+      v.maxCodePoints(ROLE_NAME_MAX_LENGTH, "NAME_TOO_LONG"),
+    ),
+    "ROLE_NAME_MISSING",
+  ),
+  description: v.optional(
+    v.nullable(
+      v.pipe(
+        v.string("STRING_EXPECTED"),
+        v.trim(),
+        v.maxCodePoints(ROLE_DESCRIPTION_MAX_LENGTH, "DESCRIPTION_TOO_LONG"),
+      ),
+    ),
+  ),
+  permissions: v.optional(
+    v.array(v.string("STRING_EXPECTED"), "ARRAY_EXPECTED"),
+  ),
+});
+
+/**
+ * Maps valibot issue codes to human-readable messages from `errorResponse.json`
+ */
+export const schemaBodyErrorMap: Record<string, string> = {
+  ROLE_NAME_MISSING: error.api.roles.nameMissing,
+  NAME_TOO_LONG: error.api.roles.nameTooLong,
+  DESCRIPTION_TOO_LONG: error.api.roles.descriptionTooLong,
+  STRING_EXPECTED: error.general.stringValue,
+  ARRAY_EXPECTED: error.general.arrayValue,
+};

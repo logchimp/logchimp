@@ -1,7 +1,11 @@
 import { describe, expect, test } from "vitest";
 import * as v from "valibot";
 
-import { clearable } from "./schema";
+import {
+  clearable,
+  formatValidationIssues,
+  UNMAPPED_VALIDATION_ERROR_CODE,
+} from "./schema";
 
 const inner = v.pipe(v.string(), v.minLength(3, "TOO_SHORT"));
 const schema = v.object({ field: clearable(inner) });
@@ -100,5 +104,132 @@ describe("clearable", () => {
     const result = v.safeParse(schema, { field: value });
 
     expect(result.success).toBe(false);
+  });
+});
+
+describe("formatValidationIssues", () => {
+  test("keeps a mapped error's code and uses its mapped message", () => {
+    const result = v.safeParse(
+      v.object({ field: v.string("STRING_EXPECTED") }),
+      { field: 1 },
+    );
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    expect(
+      formatValidationIssues(result.issues, {
+        STRING_EXPECTED: "String value expected",
+      }),
+    ).toEqual([
+      {
+        field: "field",
+        code: "STRING_EXPECTED",
+        message: "String value expected",
+      },
+    ]);
+  });
+
+  test("uses INVALID_VALUE and Valibot's message for an unmapped issue", () => {
+    const result = v.safeParse(v.object({ field: v.number() }), {
+      field: "not a number",
+    });
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    const [error] = formatValidationIssues(result.issues, {});
+
+    expect(error).toEqual({
+      field: "field",
+      code: UNMAPPED_VALIDATION_ERROR_CODE,
+      message: result.issues[0].message,
+    });
+    expect(error.code).not.toBe(error.message);
+  });
+
+  test("formats nested issue paths as dotted paths", () => {
+    const result = v.safeParse(
+      v.object({ permissions: v.array(v.string("STRING_EXPECTED")) }),
+      { permissions: ["role:read", 1] },
+    );
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    expect(
+      formatValidationIssues(result.issues, {
+        STRING_EXPECTED: "String value expected",
+      }),
+    ).toEqual([
+      {
+        field: "permissions.1",
+        code: "STRING_EXPECTED",
+        message: "String value expected",
+      },
+    ]);
+  });
+
+  test("preserves a null field for an issue at the root value", () => {
+    const result = v.safeParse(v.object({ field: v.string() }), null);
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    const [error] = formatValidationIssues(result.issues, {});
+
+    expect(error).toEqual({
+      field: null,
+      code: UNMAPPED_VALIDATION_ERROR_CODE,
+      message: result.issues[0].message,
+    });
+  });
+
+  test("returns one error per issue in issue order with only three keys", () => {
+    const result = v.safeParse(
+      v.object({
+        name: v.string("NAME_EXPECTED"),
+        description: v.string("DESCRIPTION_EXPECTED"),
+      }),
+      { name: 1, description: false },
+    );
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    const errors = formatValidationIssues(result.issues, {});
+
+    expect(errors.map((error) => error.field)).toEqual(["name", "description"]);
+    expect(errors).toHaveLength(2);
+    for (const error of errors) {
+      expect(Object.keys(error).sort()).toEqual(["code", "field", "message"]);
+      expect(error.code).toBe(UNMAPPED_VALIDATION_ERROR_CODE);
+      expect(error.message).not.toBe("");
+      expect(error.code).not.toBe(error.message);
+    }
+  });
+
+  test("maps custom issues raised through clearable", () => {
+    const result = v.safeParse(
+      v.object({
+        field: clearable(v.pipe(v.string(), v.minLength(3, "TOO_SHORT"))),
+      }),
+      { field: "ab" },
+    );
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+
+    expect(
+      formatValidationIssues(result.issues, {
+        TOO_SHORT: "Value is too short",
+      }),
+    ).toEqual([
+      {
+        field: "field",
+        code: "TOO_SHORT",
+        message: "Value is too short",
+      },
+    ]);
   });
 });

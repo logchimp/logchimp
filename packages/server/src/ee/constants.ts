@@ -5,3 +5,5 @@ export const GET_ROLES_FILTER_COUNT = 10;
 
 export const BOARD_NAME_MAX_LENGTH = 50;
 export const ROADMAP_NAME_MAX_LENGTH = 50;
+export const ROLE_NAME_MAX_LENGTH = 30;
+export const ROLE_DESCRIPTION_MAX_LENGTH = 50;
