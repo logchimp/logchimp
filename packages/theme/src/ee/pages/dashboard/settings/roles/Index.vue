@@ -85,14 +85,6 @@ async function createRoleHandler() {
     >;
 
     const responseData = err.response?.data;
-    if (responseData?.code === "VALIDATION_ERROR") {
-      toast({
-        title: responseData.message ?? "Failed to create roles",
-        type: "error",
-      });
-      return;
-    }
-
     toast({
       title: responseData?.message ?? "Failed to create roles",
       type: "error",
