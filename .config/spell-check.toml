@@ -10,3 +10,5 @@ extend-exclude = [
 [default.extend-words]
 # inject-app-env.sh
 ba = "ba"
+# URL-encoded café is tokenized as "caf" in the API test output.
+caf = "caf"
