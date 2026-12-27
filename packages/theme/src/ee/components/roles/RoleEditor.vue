@@ -57,6 +57,8 @@
             label="Name"
             placeholder="Role name"
             :disabled="disableRoleEditorForm"
+            :error="nameError"
+            @hide-error="hideNameError"
           />
         </div>
 
@@ -68,6 +70,8 @@
             rows="4"
             name="Role description"
             placeholder="What's about this role?"
+            :error="descriptionError"
+            @hide-error="hideDescriptionError"
             @update:model-value="
               (value: string) => (role.description = value ?? null)
             "
@@ -383,6 +387,7 @@ import { useDashboardRoles } from "../../store/dashboard/roles";
 import { useAlertStore } from "../../../store/alert.ts";
 
 // components
+import type { FormFieldErrorType } from "../../../components/ui/input/formBaseProps";
 import Button from "../../../components/ui/Button.vue";
 import LText from "../../../components/ui/input/LText.vue";
 import LTextarea from "../../../components/ui/input/LTextarea.vue";
@@ -394,6 +399,7 @@ import DashboardPageHeader from "../../../components/dashboard/PageHeader.vue";
 import Alert from "../../../components/ui/Alert/Alert.vue";
 import RoleModifyPermissionScope from "./ModifyPermissionScope.vue";
 import type { IPermissionsState } from "../../types";
+import { mapRoleValidationErrors } from "./validationErrors";
 
 const { add: toast } = useAlertStore();
 const { permissions: userPermissions } = useUserStore();
@@ -412,6 +418,24 @@ const props = defineProps<Props>();
 const role = ref<components["schemas"]["RoleItem"]>(props.role);
 const permissions = reactive<IPermissionsState>(props.permissions);
 const updateRoleButtonLoading = ref(false);
+const nameError = ref<FormFieldErrorType>({ show: false, message: "" });
+const descriptionError = ref<FormFieldErrorType>({
+  show: false,
+  message: "",
+});
+
+function hideNameError(event: FormFieldErrorType) {
+  nameError.value = { ...event };
+}
+
+function hideDescriptionError(event: FormFieldErrorType) {
+  descriptionError.value = { ...event };
+}
+
+function clearFieldErrors() {
+  nameError.value = { show: false, message: "" };
+  descriptionError.value = { show: false, message: "" };
+}
 
 const commentDeleteNote = computed(() =>
   labs.commentSpamModeration
@@ -427,6 +451,7 @@ const disableRoleEditorForm = computed(() => {
 
 async function updateRoleHandler() {
   updateRoleButtonLoading.value = true;
+  clearFieldErrors();
 
   const activePermissions: Array<components["schemas"]["Permission"]> = [];
   for (const permissionType in permissions) {
@@ -462,6 +487,7 @@ async function updateRoleHandler() {
       permissions: activePermissions,
     });
 
+    clearFieldErrors();
     dashboardRoles.updateRole(response.role);
     router.push("/dashboard/settings/roles");
   } catch (error) {
@@ -469,8 +495,23 @@ async function updateRoleHandler() {
       components["schemas"]["GenericAPIErrorResponseBody"]
     >;
 
+    const responseData = err.response?.data;
+    const fieldErrors = mapRoleValidationErrors(responseData?.errors);
+
+    if (
+      responseData?.code === "VALIDATION_ERROR" &&
+      Object.keys(fieldErrors).length > 0
+    ) {
+      nameError.value = fieldErrors.name ?? { show: false, message: "" };
+      descriptionError.value = fieldErrors.description ?? {
+        show: false,
+        message: "",
+      };
+      return;
+    }
+
     toast({
-      title: err.response?.data.message ?? "Failed to save role",
+      title: responseData?.message ?? "Failed to save role",
       type: "error",
     });
   } finally {
