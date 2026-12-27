@@ -591,6 +591,16 @@ export async function updatePost(
   const hasRoadmapId = Object.hasOwn(body.output, "roadmapId");
   const newRoadmapId = hasRoadmapId ? validUUID(req.body.roadmapId) : undefined;
 
+  // @ts-expect-error
+  const subscription = req?.subscription;
+  if ((hasBoardId || hasRoadmapId) && !(subscription?.hierarchy >= 1)) {
+    res.status(403).send({
+      message: error.middleware.license.higherPlan,
+      code: "LICENSE_INSUFFICIENT_TIER",
+    });
+    return;
+  }
+
   const { title: rawTitle, contentMarkdown: rawContentMarkdown } = body.output;
   const title = xss((String(rawTitle) || "").trim());
   const contentMarkdown = xss(String(rawContentMarkdown || "").trim()) || null;
