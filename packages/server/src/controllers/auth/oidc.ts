@@ -8,6 +8,7 @@ import { config } from "../../utils/logchimpConfig";
 import { AuthService } from "../../services/auth/auth.service";
 import {
   AuthenticationFailedError,
+  EmailNotVerifiedError,
   OIDCAuthenticationFailedError,
 } from "../../services/auth/errors";
 import {
@@ -68,6 +69,11 @@ export async function OIDCLoginCallback(
     } catch (err) {
       if (err instanceof OIDCAuthenticationFailedError) {
         redirectURI.searchParams.set("error", err.code);
+        res.redirect(redirectURI.toString());
+        return;
+      }
+      if (err instanceof EmailNotVerifiedError) {
+        redirectURI.searchParams.set("error", "email_not_verified");
         res.redirect(redirectURI.toString());
         return;
       }
