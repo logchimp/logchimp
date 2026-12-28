@@ -231,6 +231,46 @@ describe("GET /api/v1/auth/oidc/callback", () => {
     });
   });
 
+  it("should link a verified OIDC identity to an existing account by email", async () => {
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+    const { user } = await createUser({ email });
+
+    const { response } = await requestOIDCCallback({
+      sub: subject,
+      email: email.toUpperCase(),
+      email_verified: true,
+    });
+
+    expectOIDCRedirect(response);
+
+    const token = extractAuthToken(response.headers["set-cookie"]);
+    expect(token).toBeDefined();
+
+    const tokenPayload = verifyToken(token as string) as {
+      userId: string;
+      email: string;
+    };
+    expect(tokenPayload.userId).toBe(user.userId);
+    expect(tokenPayload.email).toBe(email);
+
+    const usersWithEmail = await database("users").where({ email });
+    expect(usersWithEmail).toHaveLength(1);
+    expect(usersWithEmail[0].userId).toBe(user.userId);
+
+    const identity = await database("auth_identities")
+      .where({ provider: OIDC_ISSUER, subject })
+      .first();
+
+    expect(identity).toMatchObject({
+      user_id: user.userId,
+      provider: OIDC_ISSUER,
+      subject,
+      email,
+      email_verified: true,
+    });
+  });
+
   const unverifiedEmailCases = [
     { description: "missing", value: undefined },
     { description: "false", value: false },
