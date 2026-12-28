@@ -62,7 +62,7 @@ export function validateEmailToken(expectedType: EmailTokenType) {
         return;
       }
 
-      const emailToken = await database<TEmailVerification>(tokenType)
+      const emailToken = await database<TEmailVerification>(expectedType)
         .select()
         .where({ token })
         .first();
