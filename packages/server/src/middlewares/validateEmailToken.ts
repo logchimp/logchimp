@@ -22,79 +22,81 @@ type RequestBody =
   | components["schemas"]["SetNewPasswordRequestBody"];
 type ResponseBody = components["schemas"]["GenericAPIErrorResponseBody"];
 
-const TOKEN_TYPES = ["emailVerification", "resetPassword"];
+type EmailTokenType = "emailVerification" | "resetPassword";
 
-export async function validateEmailToken(
-  req: Request<unknown, unknown, RequestBody>,
-  res: Response<ResponseBody>,
-  next: NextFunction,
-) {
-  const token = req.body.token;
+export function validateEmailToken(expectedType: EmailTokenType) {
+  return async function validateEmailTokenMiddleware(
+    req: Request<unknown, unknown, RequestBody>,
+    res: Response<ResponseBody>,
+    next: NextFunction,
+  ) {
+    const token = req.body.token;
 
-  if (!token) {
-    res.status(400).send({
-      message: "Invalid body parameters",
-      code: "VALIDATION_ERROR",
-      errors: [
-        token
-          ? undefined
-          : {
-              field: "token",
-              message: error.api.emailVerify.tokenMissing,
-              code: "MISSING_TOKEN",
-            },
-      ],
-    });
-    return;
-  }
-
-  try {
-    // validate JWT token
-    const decoded = jwt.verify(token, config.secretKey) as JwtPayload &
-      (IVerifyEmailJwtPayload | IPasswordResetJwtPayload);
-
-    const tokenType = decoded.type;
-    if (!TOKEN_TYPES.includes(tokenType)) {
+    if (!token) {
       res.status(400).send({
-        message: error.api.emailVerify.invalidToken,
-        code: "INVALID_TOKEN",
+        message: "Invalid body parameters",
+        code: "VALIDATION_ERROR",
+        errors: [
+          {
+            field: "token",
+            message: error.api.emailVerify.tokenMissing,
+            code: "MISSING_TOKEN",
+          },
+        ],
       });
       return;
     }
 
-    const emailToken = await database<TEmailVerification>(tokenType)
-      .select()
-      .where({ token })
-      .first();
+    try {
+      // validate JWT token
+      const decoded = jwt.verify(token, config.secretKey) as JwtPayload &
+        (IVerifyEmailJwtPayload | IPasswordResetJwtPayload);
 
-    if (!emailToken) {
-      res.status(404).send({
-        message: error.api.emailVerify.invalidToken,
-        code: "INVALID_TOKEN",
+      if (decoded.type !== expectedType) {
+        res.status(400).send({
+          message: error.api.emailVerify.invalidToken,
+          code: "INVALID_TOKEN",
+        });
+        return;
+      }
+
+      const emailToken = await database<TEmailVerification>(expectedType)
+        .select()
+        .where({ token })
+        .first();
+
+      if (!emailToken) {
+        res.status(404).send({
+          message: error.api.emailVerify.invalidToken,
+          code: "INVALID_TOKEN",
+        });
+        return;
+      }
+
+      // @ts-expect-error
+      req.email = emailToken.email;
+      // @ts-expect-error
+      req.token = emailToken;
+      next();
+    } catch (err) {
+      logger.error({
+        message: err,
       });
-      return;
+
+      if (
+        err.name === "TokenExpiredError" ||
+        err.name === "JsonWebTokenError"
+      ) {
+        res.status(401).send({
+          message: error.middleware.auth.invalidToken,
+          code: "INVALID_TOKEN",
+        });
+      } else {
+        res.status(500).send({
+          message: error.general.serverError,
+          code: "SERVER_ERROR",
+        });
+      }
     }
-
-    // @ts-expect-error
-    req.email = emailToken.email;
-    // @ts-expect-error
-    req.token = emailToken;
-    next();
-  } catch (err) {
-    logger.error({
-      message: err,
-    });
-
-    if (err.name === "TokenExpiredError" || err.name === "JsonWebTokenError") {
-      res.status(401).send({
-        message: error.middleware.auth.invalidToken,
-        code: "INVALID_TOKEN",
-      });
-    } else {
-      res.status(500).send({
-        message: error.general.serverError,
-        code: "SERVER_ERROR",
-      });
-    }
-  }
+  };
 }
