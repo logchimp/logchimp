@@ -37,13 +37,11 @@ export function validateEmailToken(expectedType: EmailTokenType) {
         message: "Invalid body parameters",
         code: "VALIDATION_ERROR",
         errors: [
-          token
-            ? undefined
-            : {
-                field: "token",
-                message: error.api.emailVerify.tokenMissing,
-                code: "MISSING_TOKEN",
-              },
+          {
+            field: "token",
+            message: error.api.emailVerify.tokenMissing,
+            code: "MISSING_TOKEN",
+          },
         ],
       });
       return;
