@@ -10,6 +10,10 @@ import {
 import logger from "../../../utils/logger";
 import { domainBlacklistManager } from "../../services/auth/auth.service";
 import error from "../../../errorResponse.json";
+import {
+  computePermissions,
+  getUserInfoWithRoles,
+} from "../../../middlewares/auth/helpers";
 
 const oidcService = new OIDCService();
 const authService = new AuthService();
@@ -62,6 +66,18 @@ export async function OIDCLoginCallback(
       res.status(403).send({
         message: error.middleware.user.userBlocked,
         code: "USER_BLOCK",
+      });
+      return;
+    }
+
+    const getUserWithRoles = await getUserInfoWithRoles(user.userId);
+    const permissions = await computePermissions(getUserWithRoles);
+
+    const hasPermissions = Array.isArray(permissions) && permissions.length > 0;
+    if (!hasPermissions) {
+      res.status(403).send({
+        message: error.middleware.auth.accessDenied,
+        code: "ACCESS_DENIED",
       });
       return;
     }
