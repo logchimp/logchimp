@@ -1352,6 +1352,124 @@ describe("PATCH /api/v1/posts", () => {
       expect(persisted.boardId).toBe(board.boardId);
       expect(persisted.roadmap_id).toBe(roadmap.id);
     });
+
+    it("should allow updating a post without board/roadmap permissions or paid tier when echoing unchanged boardId and roadmapId", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 0,
+      });
+
+      const board = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const newTitle = `Author edited ${faker.word.words(2)}`;
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: newTitle,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.title).toBe(newTitle);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(board.boardId);
+      expect(persisted.roadmap_id).toBe(roadmap.id);
+    });
+
+    it("should allow updating a post without unassign permissions or paid tier when boardId and roadmapId remain null", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 0,
+      });
+
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+        },
+        true,
+      );
+
+      const newTitle = `Author edited null ${faker.word.words(2)}`;
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: newTitle,
+          boardId: null,
+          roadmapId: null,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.title).toBe(newTitle);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBeNull();
+      expect(persisted.roadmap_id).toBeNull();
+    });
+
+    it("should only require permission for the field that actually changes", async () => {
+      const previousBoard = await generateBoard({}, true);
+      const newBoard = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:assign"], {
+        roleName: "BoardAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: previousBoard.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: newBoard.boardId,
+          roadmapId: roadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(newBoard.boardId);
+      expect(persisted.roadmap_id).toBe(roadmap.id);
+    });
   });
 });
 
