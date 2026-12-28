@@ -4,6 +4,7 @@ import cache from "../../cache";
 import { sanitizeHttpUrl } from "../../helpers";
 import {
   AuthenticationFailedError,
+  EmailNotVerifiedError,
   OIDCAuthenticationFailedError,
 } from "./errors";
 import {
@@ -133,8 +134,11 @@ export class OIDCService {
       typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
     const emailVerified = claims.email_verified === true;
 
-    if (!email || !emailVerified) {
+    if (!email) {
       throw new AuthenticationFailedError();
+    }
+    if (!emailVerified) {
+      throw new EmailNotVerifiedError();
     }
 
     return {
