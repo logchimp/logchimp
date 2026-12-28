@@ -1,0 +1,369 @@
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import supertest from "supertest";
+import { v4 as uuid } from "uuid";
+import * as oidc from "openid-client";
+
+const cacheStore = vi.hoisted(() => new Map<string, string>());
+
+vi.hoisted(() => {
+  process.env.LOGCHIMP_OIDC_ISSUER ||= "https://oidc.integration.test";
+  process.env.LOGCHIMP_OIDC_CLIENT_ID ||= "test-client-id";
+  process.env.LOGCHIMP_OIDC_CLIENT_SECRET ||= "test-client-secret";
+  process.env.LOGCHIMP_API_URL ||= "https://api.integration.test";
+  process.env.LOGCHIMP_WEB_URL ||= "https://web.integration.test";
+});
+
+vi.mock("openid-client", () => {
+  class AuthorizationResponseError extends Error {
+    error?: string;
+
+    constructor(error?: string) {
+      super(error ?? "authorization error");
+      this.name = "AuthorizationResponseError";
+      this.error = error;
+    }
+  }
+
+  return {
+    AuthorizationResponseError,
+    authorizationCodeGrant: vi.fn(),
+    buildAuthorizationUrl: vi.fn(),
+    calculatePKCECodeChallenge: vi.fn(),
+    discovery: vi.fn().mockResolvedValue({}),
+    randomNonce: vi.fn(),
+    randomPKCECodeVerifier: vi.fn(),
+    randomState: vi.fn(),
+  };
+});
+
+vi.mock("../../../../../src/cache", () => ({
+  default: {
+    getdel: vi.fn((key: string) => {
+      const value = cacheStore.get(key) ?? null;
+      cacheStore.delete(key);
+      return Promise.resolve(value);
+    }),
+    set: vi.fn((key: string, value: string) => {
+      cacheStore.set(key, value);
+      return Promise.resolve("OK");
+    }),
+  },
+  isActive: false,
+  valkey: null,
+}));
+
+import app from "../../../utils/app";
+import database from "../../../../../src/database";
+import { config } from "../../../../../src/utils/logchimpConfig";
+import { verifyToken } from "../../../../../src/services/token.service";
+import { OIDCService } from "../../../../../src/services/auth/oidc.service";
+import { createUser } from "../../../../utils/seed/user";
+import { removeRoleFromUserId } from "../../../../utils/roles";
+import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
+import { mailWorker } from "../../../../../src/worker/handler/mail";
+import { mailQueue } from "../../../../../src/worker/tasks/mail";
+import { ENTERPRISE_LICENSE } from "../../../utils";
+
+const OIDC_ISSUER = "https://oidc.integration.test";
+const OIDC_CALLBACK_PATH = "/api/v1/auth/oidc/callback";
+const ALLOWED_EMAIL_DOMAIN = "oidc-allowed.test";
+
+function generateEmail() {
+  return `oidc-${uuid()}@${ALLOWED_EMAIL_DOMAIN}`;
+}
+
+async function requestOIDCCallback(
+  claimsOverrides: Record<string, unknown> = {},
+) {
+  const state = `state-${uuid()}`;
+  const claims = {
+    iss: OIDC_ISSUER,
+    sub: `subject-${uuid()}`,
+    email: generateEmail(),
+    email_verified: true,
+    name: "OIDC Test User",
+    ...claimsOverrides,
+  };
+
+  vi.mocked(oidc.authorizationCodeGrant).mockResolvedValue({
+    claims: () => claims,
+  } as unknown as Awaited<ReturnType<typeof oidc.authorizationCodeGrant>>);
+
+  cacheStore.set(
+    `oidc:transaction:${state}`,
+    JSON.stringify({
+      codeVerifier: "test-code-verifier",
+      nonce: "test-nonce",
+      state,
+    }),
+  );
+
+  const response = await supertest(app)
+    .get(OIDC_CALLBACK_PATH)
+    .query({ code: "test-authorization-code", state });
+
+  return { claims, response, state };
+}
+
+function expectOIDCRedirect(
+  response: { status: number; headers: { location?: string } },
+  expectedError?: string,
+) {
+  expect(response.status).toBe(302);
+
+  const location = new URL(response.headers.location ?? "");
+  const expectedRedirect = new URL(`${config.webUrl}/oauth/logchimp`);
+
+  expect(location.origin).toBe(expectedRedirect.origin);
+  expect(location.pathname).toBe(expectedRedirect.pathname);
+  expect(location.searchParams.get("error")).toBe(expectedError ?? null);
+}
+
+function extractAuthToken(setCookie: unknown): string | undefined {
+  if (!Array.isArray(setCookie)) return undefined;
+
+  const cookie = setCookie.find(
+    (value): value is string =>
+      typeof value === "string" && value.startsWith("lc-auth-token="),
+  );
+  if (!cookie) return undefined;
+
+  return cookie.split(";")[0].slice("lc-auth-token=".length);
+}
+
+async function linkAuthIdentity({
+  userId,
+  subject,
+  email,
+}: {
+  userId: string;
+  subject: string;
+  email: string;
+}) {
+  await database("auth_identities").insert({
+    id: uuid(),
+    user_id: userId,
+    provider: OIDC_ISSUER,
+    subject,
+    email,
+    email_verified: true,
+  });
+}
+
+describe("GET /api/v1/auth/oidc/callback", () => {
+  const mailWorkerWasRunning = mailWorker.isRunning;
+
+  beforeAll(() => {
+    mailWorker.isRunning = true;
+    vi.spyOn(mailQueue, "sendAccountVerificationEmail").mockResolvedValue(
+      undefined as never,
+    );
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
+  afterAll(() => {
+    mailWorker.isRunning = mailWorkerWasRunning;
+    vi.restoreAllMocks();
+  });
+
+  beforeEach(() => {
+    cacheStore.clear();
+    vi.mocked(oidc.authorizationCodeGrant).mockReset();
+  });
+
+  it("should create the user and issue an auth token for a verified email", async () => {
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+    const name = "OIDC Test User";
+    const picture = "https://cdn.logchimp.codecarrot.net/test-avatar.png";
+
+    const { response } = await requestOIDCCallback({
+      sub: subject,
+      email: `  ${email.toUpperCase()}  `,
+      email_verified: true,
+      name,
+      picture,
+    });
+
+    expectOIDCRedirect(response);
+
+    const token = extractAuthToken(response.headers["set-cookie"]);
+    expect(token).toBeDefined();
+
+    const tokenPayload = verifyToken(token as string) as {
+      userId: string;
+      email: string;
+    };
+    expect(tokenPayload.email).toBe(email);
+
+    const user = await database("users")
+      .select("userId", "email", "name", "avatar", "password")
+      .where({ email })
+      .first();
+
+    expect(user).toBeDefined();
+    expect(user.userId).toBe(tokenPayload.userId);
+    expect(user.email).toBe(email);
+    expect(user.name).toBe(name);
+    expect(user.avatar).toBe(picture);
+    expect(user.password).toBeNull();
+
+    const identity = await database("auth_identities")
+      .where({ provider: OIDC_ISSUER, subject })
+      .first();
+
+    expect(identity).toMatchObject({
+      user_id: user.userId,
+      provider: OIDC_ISSUER,
+      subject,
+      email,
+      email_verified: true,
+    });
+  });
+
+  const unverifiedEmailCases = [
+    { description: "missing", value: undefined },
+    { description: "false", value: false },
+    { description: "a string", value: "true" },
+  ];
+
+  it.each(unverifiedEmailCases)(
+    "should reject OIDC login when email_verified is $description",
+    async ({ value }) => {
+      const email = generateEmail();
+      const subject = `subject-${uuid()}`;
+
+      const { response } = await requestOIDCCallback({
+        sub: subject,
+        email,
+        email_verified: value,
+      });
+
+      expectOIDCRedirect(response, "not_allowed");
+      expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+
+      const user = await database("users").where({ email }).first();
+      expect(user).toBeUndefined();
+
+      const identity = await database("auth_identities")
+        .where({ provider: OIDC_ISSUER, subject })
+        .first();
+      expect(identity).toBeUndefined();
+    },
+  );
+
+  it("should reject an already linked identity when email_verified is missing", async () => {
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+    const { user } = await createUser({ email });
+
+    await linkAuthIdentity({
+      userId: user.userId,
+      subject,
+      email: user.email,
+    });
+
+    const { response } = await requestOIDCCallback({
+      sub: subject,
+      email: user.email,
+      email_verified: undefined,
+    });
+
+    expectOIDCRedirect(response, "not_allowed");
+    expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+  });
+
+  it("should reject an unverified identity before linking it to an account", async () => {
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+
+    const verifyCallbackSpy = vi
+      .spyOn(OIDCService.prototype, "VerifyCallback")
+      .mockResolvedValue({
+        issuer: OIDC_ISSUER,
+        subject,
+        email,
+        emailVerified: false,
+      });
+
+    try {
+      const response = await supertest(app)
+        .get(OIDC_CALLBACK_PATH)
+        .query({ state: "test-state" });
+
+      expectOIDCRedirect(response, "not_allowed");
+      expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+
+      const user = await database("users").where({ email }).first();
+      expect(user).toBeUndefined();
+
+      const identity = await database("auth_identities")
+        .where({ provider: OIDC_ISSUER, subject })
+        .first();
+      expect(identity).toBeUndefined();
+    } finally {
+      verifyCallbackSpy.mockRestore();
+    }
+  });
+
+  it("should reject a blocked user before issuing an auth token", async () => {
+    const userId = uuid();
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+
+    await createUser({
+      id: userId,
+      email,
+      isBlocked: true,
+    });
+    await linkAuthIdentity({ userId, subject, email });
+
+    const { response } = await requestOIDCCallback({
+      sub: subject,
+      email,
+    });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("USER_BLOCK");
+    expect(response.body.message).toBe("User is Blocked");
+    expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+  });
+
+  it("should reject a user without permissions before issuing an auth token", async () => {
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+    const { user } = await createUser({ email });
+
+    await removeRoleFromUserId(user.userId, {
+      name: "@everyone",
+      isSystem: true,
+    });
+    await linkAuthIdentity({
+      userId: user.userId,
+      subject,
+      email: user.email,
+    });
+
+    const { response } = await requestOIDCCallback({
+      sub: subject,
+      email: user.email,
+    });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("ACCESS_DENIED");
+    expect(response.body.message).toBe("Access denied");
+    expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+  });
+});
