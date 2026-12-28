@@ -77,6 +77,44 @@ describe("POST /api/v1/auth/email/validate", () => {
     expect(response.body.code).toBe("INVALID_TOKEN");
   });
 
+  it("should reject a resetPassword token", async () => {
+    const { user } = await createUser();
+    const tokenPayload = {
+      userId: user.userId,
+      email: user.email,
+      type: "resetPassword",
+    };
+
+    const token = createToken(tokenPayload, {
+      expiresIn: "2h",
+    });
+
+    await database
+      .insert({
+        email: tokenPayload.email,
+        token,
+      })
+      .into("resetPassword");
+
+    const response = await supertest(app)
+      .post("/api/v1/auth/email/validate")
+      .send({
+        token,
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("INVALID_TOKEN");
+
+    const getToken = await database
+      .select()
+      .from("resetPassword")
+      .where({ email: user.email })
+      .first();
+
+    expect(getToken).toBeDefined();
+  });
+
   it("should validate email token", async () => {
     const { user } = await createUser();
     const tokenPayload = {

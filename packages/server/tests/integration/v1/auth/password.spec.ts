@@ -100,6 +100,34 @@ describe("POST /api/v1/auth/password/validateToken", () => {
     expect(response.body.code).toBe("INVALID_TOKEN");
   });
 
+  it("should reject an emailVerification token", async () => {
+    const { user } = await createUser();
+    const tokenPayload = {
+      userId: user.userId,
+      email: user.email,
+      type: "emailVerification",
+    };
+
+    const token = createToken(tokenPayload, {
+      expiresIn: "2h",
+    });
+
+    await database
+      .insert({
+        email: tokenPayload.email,
+        token,
+      })
+      .into("emailVerification");
+
+    const response = await supertest(app)
+      .post("/api/v1/auth/password/validateToken")
+      .send({ token });
+
+    expect(response.status).toBe(400);
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.body.code).toBe("INVALID_TOKEN");
+  });
+
   it("should return 200 and reset.valid = true for a valid token", async () => {
     const { user, token } = await resetPassword();
 
@@ -168,6 +196,45 @@ describe("POST /api/v1/password/set", () => {
         expect.objectContaining({ code: "PASSWORD_MISSING" }),
       ]),
     );
+  });
+
+  it("should reject an emailVerification token", async () => {
+    const { user } = await createUser();
+    const tokenPayload = {
+      userId: user.userId,
+      email: user.email,
+      type: "emailVerification",
+    };
+
+    const token = createToken(tokenPayload, {
+      expiresIn: "2h",
+    });
+
+    await database
+      .insert({
+        email: tokenPayload.email,
+        token,
+      })
+      .into("emailVerification");
+
+    const response = await supertest(app)
+      .post("/api/v1/auth/password/set")
+      .send({
+        token,
+        password: "newPassword123",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.body.code).toBe("INVALID_TOKEN");
+
+    const getToken = await database
+      .select()
+      .from("emailVerification")
+      .where({ email: user.email })
+      .first();
+
+    expect(getToken).toBeDefined();
   });
 
   it("should successfully reset password and return 200", async () => {
