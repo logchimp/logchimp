@@ -283,9 +283,10 @@ describe("GET /api/v1/auth/oidc/callback", () => {
     expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
   });
 
-  it("should reject an unverified identity before linking it to an account", async () => {
+  it("should reject an unverified identity before linking it to an existing account", async () => {
     const email = generateEmail();
     const subject = `subject-${uuid()}`;
+    const { user } = await createUser({ email });
 
     const verifyCallbackSpy = vi
       .spyOn(OIDCService.prototype, "VerifyCallback")
@@ -304,13 +305,15 @@ describe("GET /api/v1/auth/oidc/callback", () => {
       expectOIDCRedirect(response, "not_allowed");
       expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
 
-      const user = await database("users").where({ email }).first();
-      expect(user).toBeUndefined();
-
       const identity = await database("auth_identities")
         .where({ provider: OIDC_ISSUER, subject })
         .first();
       expect(identity).toBeUndefined();
+
+      const userRow = await database("users")
+        .where({ userId: user.userId })
+        .first();
+      expect(userRow).toBeDefined();
     } finally {
       verifyCallbackSpy.mockRestore();
     }
