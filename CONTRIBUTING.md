@@ -102,6 +102,22 @@ This will run the both API and the LogChimp theme inside Docker.
 docker compose -f ./docker/local/docker-compose.dev.yml up -d
 ```
 
+#### OIDC mock (development only)
+
+The `oidc_mock` service is behind the `oidc-mock` Docker Compose profile, so step 4 does not start it. Start it with:
+
+```shell
+docker compose -f ./docker/local/docker-compose.dev.yml --profile oidc-mock up -d
+```
+
+Then configure `LOGCHIMP_OIDC_ISSUER`, `LOGCHIMP_OIDC_CLIENT_ID`, and `LOGCHIMP_OIDC_CLIENT_SECRET` in `packages/server/.env` (see `packages/server/.env.example`; the issuer is `https://oidc-mock.logchimp.dev`), and seed a dummy user:
+
+```shell
+./scripts/seed-oidc-mock-user.sh
+```
+
+This creates `alice@logchimp.dev` with `email_verified: true`. Set `EMAIL_VERIFIED=false` to seed an unverified user instead and exercise the rejection path.
+
 ### 2. GitHub CodeSpaces
 
 There are no prerequisites for software or hardware requirements except for the Web Browser.
