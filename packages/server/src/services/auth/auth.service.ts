@@ -195,6 +195,10 @@ export class AuthService {
       };
     }
 
+    if (emailVerified !== true) {
+      throw new AuthenticationFailedError();
+    }
+
     // check if an existing email needs to be linked
     let user = await getUserByEmail(database, email);
     if (!user) {

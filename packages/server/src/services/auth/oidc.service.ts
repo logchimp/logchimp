@@ -131,8 +131,9 @@ export class OIDCService {
 
     const email =
       typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
+    const emailVerified = claims.email_verified === true;
 
-    if (!email) {
+    if (!email || !emailVerified) {
       throw new AuthenticationFailedError();
     }
 
@@ -141,10 +142,7 @@ export class OIDCService {
       subject,
       name: typeof claims.name === "string" ? claims.name.trim() : "",
       email,
-      emailVerified:
-        typeof claims.email_verified === "boolean"
-          ? claims.email_verified
-          : undefined,
+      emailVerified,
       picture: typeof claims.picture === "string" ? claims.picture : undefined,
     };
   }
