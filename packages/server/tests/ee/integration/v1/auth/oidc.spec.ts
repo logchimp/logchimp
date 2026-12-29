@@ -207,7 +207,7 @@ describe("GET /api/v1/auth/oidc/callback", () => {
     expect(tokenPayload.email).toBe(email);
 
     const user = await database("users")
-      .select("userId", "email", "name", "avatar", "password")
+      .select("userId", "email", "name", "avatar", "password", "isVerified")
       .where({ email })
       .first();
 
@@ -217,6 +217,7 @@ describe("GET /api/v1/auth/oidc/callback", () => {
     expect(user.name).toBe(name);
     expect(user.avatar).toBe(picture);
     expect(user.password).toBeNull();
+    expect(user.isVerified).toBe(true);
 
     const identity = await database("auth_identities")
       .where({ provider: OIDC_ISSUER, subject })
