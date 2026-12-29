@@ -211,7 +211,7 @@ export class AuthService {
         },
         options: {
           sendAccountVerificationEmail:
-            typeof emailVerified === "boolean" ? emailVerified : true,
+            typeof emailVerified === "boolean" ? !emailVerified : true,
         },
       });
 
