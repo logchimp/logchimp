@@ -290,7 +290,7 @@ describe("GET /api/v1/auth/oidc/callback", () => {
         email_verified: value,
       });
 
-      expectOIDCRedirect(response, "not_allowed");
+      expectOIDCRedirect(response, "email_not_verified");
       expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
 
       const user = await database("users").where({ email }).first();
@@ -302,6 +302,18 @@ describe("GET /api/v1/auth/oidc/callback", () => {
       expect(identity).toBeUndefined();
     },
   );
+
+  it("should reject OIDC login with not_allowed when the email claim is missing", async () => {
+    const subject = `subject-${uuid()}`;
+
+    const { response } = await requestOIDCCallback({
+      sub: subject,
+      email: undefined,
+    });
+
+    expectOIDCRedirect(response, "not_allowed");
+    expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+  });
 
   it("should reject an already linked identity when email_verified is missing", async () => {
     const email = generateEmail();
@@ -320,7 +332,7 @@ describe("GET /api/v1/auth/oidc/callback", () => {
       email_verified: undefined,
     });
 
-    expectOIDCRedirect(response, "not_allowed");
+    expectOIDCRedirect(response, "email_not_verified");
     expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
   });
 
@@ -343,7 +355,7 @@ describe("GET /api/v1/auth/oidc/callback", () => {
         .get(OIDC_CALLBACK_PATH)
         .query({ state: "test-state" });
 
-      expectOIDCRedirect(response, "not_allowed");
+      expectOIDCRedirect(response, "email_not_verified");
       expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
 
       const identity = await database("auth_identities")

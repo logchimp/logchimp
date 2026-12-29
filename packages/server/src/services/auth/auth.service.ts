@@ -35,6 +35,7 @@ import { sendAccountVerificationEmail } from "../mail/worker.service";
 import { createToken } from "../token.service";
 import {
   AuthenticationFailedError,
+  EmailNotVerifiedError,
   FailedToCreateUser,
   IncorrectPasswordError,
   InvalidEmailError,
@@ -197,7 +198,7 @@ export class AuthService {
     }
 
     if (emailVerified !== true) {
-      throw new AuthenticationFailedError();
+      throw new EmailNotVerifiedError();
     }
 
     // check if an existing email needs to be linked

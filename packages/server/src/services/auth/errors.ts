@@ -7,6 +7,13 @@ export class AuthenticationFailedError extends Error {
   }
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super("Email not verified");
+    this.name = "EmailNotVerifiedError";
+  }
+}
+
 export class InvalidEmailError extends Error {
   constructor() {
     super("Invalid email");
