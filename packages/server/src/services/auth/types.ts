@@ -7,6 +7,7 @@ export type CreateUserOptions = {
     password?: string;
     name?: string;
     avatar?: string;
+    isVerified?: boolean;
   };
   options?: {
     sendAccountVerificationEmail?: boolean;
