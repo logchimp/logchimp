@@ -141,6 +141,7 @@ export class AuthService {
       email: userEmail,
       hashedPassword,
       avatar,
+      isVerified: options.user.isVerified,
     });
 
     await assignEveryoneRoleQuery(newUser.userId);
@@ -206,10 +207,11 @@ export class AuthService {
         user: {
           name,
           avatar: picture,
+          isVerified: emailVerified,
         },
         options: {
           sendAccountVerificationEmail:
-            typeof emailVerified === "boolean" ? emailVerified : true,
+            typeof emailVerified === "boolean" ? !emailVerified : true,
         },
       });
 
