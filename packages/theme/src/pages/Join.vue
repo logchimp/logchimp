@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 import { useHead } from "@unhead/vue";
 import type { AxiosError } from "axios";
 import type { components } from "@logchimp/api-ts-types";
@@ -161,11 +161,6 @@ async function join() {
 }
 
 onMounted(() => {
-  if (!siteSettings.allowSignup) {
-    router.replace("/login");
-    return;
-  }
-
   /**
    * Redirect the user to homepage or "redirect" query param
    * If the user is already authenticated.
@@ -175,6 +170,16 @@ onMounted(() => {
     router.push(redirect ? redirect : "/");
   }
 });
+
+watch(
+  () => siteSettings.allowSignup,
+  (allowSignup) => {
+    if (!allowSignup) {
+      router.replace("/login");
+    }
+  },
+  { immediate: true },
+);
 
 useHead({
   title: "Join",
