@@ -9,6 +9,7 @@ import { createUser } from "../../utils/seed/user";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
 import { updateSettings } from "../../utils/seed/settings";
 import { CACHE_KEYS } from "../../../src/cache/keys";
+import { OIDCService } from "../../../src/services/auth/oidc.service";
 
 describe("GET /api/v1/settings/site", () => {
   it("should get all settings", async () => {
@@ -60,6 +61,13 @@ describe("GET /api/v1/settings/site", () => {
 
     // labs
     expect(settings.labs.voteOnBehalf).toBe(updateLabs.voteOnBehalf);
+  });
+
+  it("should report whether OIDC login is enabled", async () => {
+    const response = await supertest(app).get("/api/v1/settings/site");
+
+    expect(response.status).toBe(200);
+    expect(response.body.settings.oidcLogin).toBe(OIDCService.isEnabled);
   });
 });
 
@@ -448,6 +456,7 @@ describe("PATCH /api/v1/settings/site", () => {
     const settings = response.body.settings;
     expect(settings.title).toBe(title);
     expect(settings.accentColor).toBe(accentColor);
+    expect(typeof settings.oidcLogin).toBe("boolean");
 
     const getSiteSettingsCache = await cache.valkey.get(
       CACHE_KEYS.SITE_SETTINGS,
