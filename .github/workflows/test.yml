@@ -159,6 +159,8 @@ jobs:
       LOGCHIMP_MAIL_PASSWORD: test
       LOGCHIMP_MAIL_PORT: 1025
       LOGCHIMP_OIDC_ISSUER: "http://localhost:9400"
+      LOGCHIMP_OIDC_CLIENT_ID: "my-client-id"
+      LOGCHIMP_OIDC_CLIENT_SECRET: "secret"
       SKIP_EE_TESTS: ${{ secrets.LC_SUBMODULES_TOKEN == '' && 'true' || 'false' }}
 
     strategy:
