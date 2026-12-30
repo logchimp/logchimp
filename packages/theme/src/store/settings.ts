@@ -16,6 +16,7 @@ export const useSettingStore = defineStore("settings", () => {
     allowSignup: true,
     developer_mode: false,
     hasValidLicense: false,
+    oidcLogin: false,
 
     // experimental features
     labs: {

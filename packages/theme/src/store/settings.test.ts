@@ -26,6 +26,7 @@ function makeSettings(overrides: Partial<SiteSettings> = {}): SiteSettings {
     allowSignup: false,
     developer_mode: true,
     hasValidLicense: true,
+    oidcLogin: true,
     labs: {
       voteOnBehalf: true,
       commentSpamModeration: true,
@@ -65,6 +66,7 @@ describe("useSettingStore", () => {
         allowSignup: true,
         developer_mode: false,
         hasValidLicense: false,
+        oidcLogin: false,
         labs: {
           voteOnBehalf: false,
           commentSpamModeration: false,
@@ -222,6 +224,7 @@ describe("useSettingStore", () => {
           allowSignup: false,
           developer_mode: false,
           hasValidLicense: false,
+          oidcLogin: false,
           labs: { voteOnBehalf: false, commentSpamModeration: false },
         }),
       );
@@ -236,6 +239,7 @@ describe("useSettingStore", () => {
       expect(store.settings.allowSignup).toBe(false);
       expect(store.settings.developer_mode).toBe(false);
       expect(store.settings.hasValidLicense).toBe(false);
+      expect(store.settings.oidcLogin).toBe(false);
       expect(store.labs).toEqual({
         voteOnBehalf: false,
         commentSpamModeration: false,
