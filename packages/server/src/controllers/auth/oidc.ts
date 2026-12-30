@@ -25,6 +25,14 @@ export async function OIDCLogin(
   _req: Request,
   res: Response<OIDCLoginResponse>,
 ) {
+  if (!OIDCService.isEnabled) {
+    res.status(403).send({
+      message: error.middleware.auth.accessDenied,
+      code: "ACCESS_DENIED",
+    });
+    return;
+  }
+
   try {
     const { authorizationUrl } = await oidcService.CreateAuthorizationUrl();
 
@@ -49,6 +57,14 @@ export async function OIDCLoginCallback(
   req: Request,
   res: Response<OIDCLoginCallbackResponse>,
 ) {
+  if (!OIDCService.isEnabled) {
+    res.status(403).send({
+      message: error.middleware.auth.accessDenied,
+      code: "ACCESS_DENIED",
+    });
+    return;
+  }
+
   const redirectURI = new URL(`${config.webUrl}/oauth/logchimp`);
 
   const stateParam = req.query.state;
