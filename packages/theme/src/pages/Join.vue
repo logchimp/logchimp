@@ -6,30 +6,35 @@
 
     <server-error v-if="serverError" @close="serverError = false" />
 
-    <form class="card" data-testid="signup-form" @submit.prevent="join">
-      <l-text
-        v-model="email"
-        label="Email Address"
-        type="email"
-        name="email"
-        placeholder="Email address"
-        :error="emailError"
-        @keyup-enter="join"
-        @hide-error="hideEmailError"
-      />
-      <l-text
-        v-model="password"
-        label="Password"
-        type="password"
-        name="password"
-        placeholder="Password"
-        :error="passwordError"
-        @keyup-enter="join"
-        @hide-error="hidePasswordError"
-      />
+    <form data-testid="signup-form" @submit.prevent="join">
+      <div>
+        <input-label html-for="email">Email Address</input-label>
+        <l-text
+          v-model="email"
+          type="email"
+          name="email"
+          placeholder="Email address"
+          :error="emailError"
+          @keyup-enter="join"
+          @hide-error="hideEmailError"
+        />
+      </div>
+      <div>
+        <input-label html-for="password">Password</input-label>
+        <l-text
+          v-model="password"
+          type="password"
+          name="password"
+          placeholder="Password"
+          :error="passwordError"
+          @keyup-enter="join"
+          @hide-error="hidePasswordError"
+        />
+      </div>
 
       <div class="flex justify-center">
         <Button
+          :full-width="true"
           type="primary"
           :loading="buttonLoading"
           :disabled="buttonLoading || !siteSettings.allowSignup"
@@ -68,6 +73,7 @@ import LText from "../components/ui/input/LText.vue";
 import Button from "../components/ui/Button.vue";
 import AuthFormHeader from "../components/auth/AuthFormHeader.vue";
 import { getQueryParam } from "../utils/func.ts";
+import InputLabel from "../components/ui/input/InputLabel.vue";
 
 const router = useRouter();
 const route = useRoute();
