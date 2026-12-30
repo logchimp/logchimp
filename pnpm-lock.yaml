@@ -21,8 +21,8 @@ importers:
   packages/e2e:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.6
-        version: 0.2.6
+        specifier: ^0.2.10
+        version: 0.2.10
     devDependencies:
       '@faker-js/faker':
         specifier: ^10.6.0
@@ -41,7 +41,7 @@ importers:
     dependencies:
       '@maizzle/framework':
         specifier: latest
-        version: 6.4.4(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.48(typescript@6.0.3))
+        version: 6.4.5(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.48(typescript@6.0.3))
       '@maizzle/tailwindcss':
         specifier: ^1.5.6
         version: 1.5.6
@@ -77,8 +77,8 @@ importers:
   packages/server:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.6
-        version: 0.2.6
+        specifier: ^0.2.10
+        version: 0.2.10
       '@valkey/valkey-glide':
         specifier: ^2.6.0
         version: 2.6.0
@@ -91,9 +91,6 @@ importers:
       cors:
         specifier: ^2.8.6
         version: 2.8.6
-      dompurify:
-        specifier: ^3.5.2
-        version: 3.5.2
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -112,9 +109,6 @@ importers:
       iovalkey:
         specifier: ^0.3.3
         version: 0.3.3(supports-color@5.5.0)
-      jsdom:
-        specifier: ^20.0.3
-        version: 20.0.3(supports-color@5.5.0)
       jsonwebtoken:
         specifier: ^9.0.3
         version: 9.0.3
@@ -161,18 +155,12 @@ importers:
       '@types/cors':
         specifier: ^2.8.19
         version: 2.8.19
-      '@types/dompurify':
-        specifier: ^3.2.0
-        version: 3.2.0
       '@types/express':
         specifier: ^5.0.3
         version: 5.0.6
       '@types/html-to-text':
         specifier: ^9.0.4
         version: 9.0.4
-      '@types/jsdom':
-        specifier: ^21.1.7
-        version: 21.1.7
       '@types/jsonwebtoken':
         specifier: ^9.0.10
         version: 9.0.10
@@ -219,8 +207,8 @@ importers:
   packages/theme:
     dependencies:
       '@logchimp/api-ts-types':
-        specifier: ^0.2.6
-        version: 0.2.6
+        specifier: ^0.2.10
+        version: 0.2.10
       '@phosphor-icons/vue':
         specifier: ^2.2.1
         version: 2.2.1(vue@3.5.48(typescript@5.9.3))
@@ -772,16 +760,16 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@logchimp/api-ts-types@0.2.6':
-    resolution: {integrity: sha512-u36M+0QqKNESwWF2m6PYvcAXTP2Fp405w1LlPF43dGi83mQWhc21dla+5o1Y53Li2Z5gCkWwr91jeprV35Y0zw==}
+  '@logchimp/api-ts-types@0.2.10':
+    resolution: {integrity: sha512-vaWrKnFNw35Jb7jPHzXEI7ns+qcVn6g2Wwst/v8iJOZeYqeKjQDfC2bPAhXbobiuutWU8D4siGlXNTyfNiyIvQ==}
 
   '@lucide/vue@1.73.0':
     resolution: {integrity: sha512-QVVRSgu2rqRX3NAUktT9venW0Bvtr03aCZjhFRLwnV3uqLyR7KCTOx5mMlukhw0aiyjC3D6w2b+fmy4MeM5R3Q==}
     peerDependencies:
       vue: '>=3.0.1'
 
-  '@maizzle/framework@6.4.4':
-    resolution: {integrity: sha512-U6t+D1ErRac2lK+blfEUtjqnENECE5/AHBleKSjEJWH5FdbjmJQsph9PSZoyJR1kPFicEyGz6CEeUqK4TWO+cg==}
+  '@maizzle/framework@6.4.5':
+    resolution: {integrity: sha512-dJI0srt6vmlFDlL5AWNFzyaqfJ6dnD1SRhcvZd9zZ4H1RcCI9IUFgDQt/PCySvLV0nfZniChYLV6bhenmW5Y8w==}
     hasBin: true
     peerDependencies:
       shiki: ^1 || ^2 || ^3 || ^4
@@ -1468,10 +1456,6 @@ packages:
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
-  '@types/dompurify@3.2.0':
-    resolution: {integrity: sha512-Fgg31wv9QbLDA0SpTOXO3MaxySc4DKGLi8sna4/Utjo4r3ZRPdCt4UQee8BWr+Q5z21yifghREPJGYaEOEIACg==}
-    deprecated: This is a stub types definition. dompurify provides its own type definitions, so you do not need this installed.
-
   '@types/esrecurse@4.3.1':
     resolution: {integrity: sha512-xJBAbDifo5hpffDBuHl0Y8ywswbiAp/Wi7Y/GtAgSlZyIABppyurxVueOPE8LUQOxdlgi6Zqce7uoEpqNTeiUw==}
 
@@ -1495,9 +1479,6 @@ packages:
 
   '@types/js-cookie@3.0.6':
     resolution: {integrity: sha512-wkw9yd1kEXOPnvEeEV1Go1MmxtBJL0RR79aOTAApecWFVu7w0NNXNqhcWgvw2YgZDYadliXkl14pa3WXw5jlCQ==}
-
-  '@types/jsdom@21.1.7':
-    resolution: {integrity: sha512-yOriVnggzrnQ3a9OKOCxaVuSug3w3/SbOj5i7VwXWZEyUNl3bLF9V3MfxGbZKuwqJOQyRfqXyROBB1CoZLFWzA==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -1558,9 +1539,6 @@ packages:
 
   '@types/supertest@7.2.1':
     resolution: {integrity: sha512-4CbBvoYVLHL7+yhbYrZET0vsvuyXTC05aRe7dNQkwMzm56auceoy6Yu3K50uZmwfHna1os3CMSgM/3QVkUtPTw==}
-
-  '@types/tough-cookie@4.0.5':
-    resolution: {integrity: sha512-/Ad8+nIOV7Rl++6f1BdKxFSMgmoqEoYbHRpPcx3JEfv8VRsQe9Z4mCXeJBzxs7mbHY/XOZZuXlRNfhpVPbs6ZA==}
 
   '@types/triple-beam@1.3.5':
     resolution: {integrity: sha512-6WaYesThRMCl19iryMYP7/x2OVgCtbIVflDGFpWnb9irXI3UjYE4AzmYuiUKY1AJstGijoY+MgUszMgRxIYTYw==}
@@ -5084,7 +5062,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@logchimp/api-ts-types@0.2.6': {}
+  '@logchimp/api-ts-types@0.2.10': {}
 
   '@lucide/vue@1.73.0(vue@3.5.48(typescript@5.9.3))':
     dependencies:
@@ -5094,7 +5072,7 @@ snapshots:
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
 
-  '@maizzle/framework@6.4.4(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.48(typescript@6.0.3))':
+  '@maizzle/framework@6.4.5(@oxc-project/types@0.156.0)(@types/node@24.19.2)(@vue/compiler-sfc@3.5.48)(lightningcss@1.33.0)(rolldown@1.2.19)(rollup@4.68.2)(shiki@4.6.0)(tailwind-merge@3.7.0)(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       '@lucide/vue': 1.73.0(vue@3.5.48(typescript@6.0.3))
       '@maizzle/tailwindcss': 1.5.6
@@ -5649,10 +5627,6 @@ snapshots:
 
   '@types/deep-eql@4.0.2': {}
 
-  '@types/dompurify@3.2.0':
-    dependencies:
-      dompurify: 3.5.2
-
   '@types/esrecurse@4.3.1': {}
 
   '@types/estree@1.0.10': {}
@@ -5679,12 +5653,6 @@ snapshots:
   '@types/http-errors@2.0.5': {}
 
   '@types/js-cookie@3.0.6': {}
-
-  '@types/jsdom@21.1.7':
-    dependencies:
-      '@types/node': 24.19.2
-      '@types/tough-cookie': 4.0.5
-      parse5: 7.3.0
 
   '@types/json-schema@7.0.15': {}
 
@@ -5754,8 +5722,6 @@ snapshots:
     dependencies:
       '@types/methods': 1.1.4
       '@types/superagent': 8.1.11
-
-  '@types/tough-cookie@4.0.5': {}
 
   '@types/triple-beam@1.3.5': {}
 

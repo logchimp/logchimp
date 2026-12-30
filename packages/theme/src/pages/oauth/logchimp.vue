@@ -42,6 +42,8 @@ const OIDC_ERROR_MESSAGES: Record<string, string> = {
   unsupported_response_type:
     "Sign-in isn't configured correctly. Please contact support.",
   invalid_scope: "Sign-in isn't configured correctly. Please contact support.",
+  email_not_verified:
+    "We couldn't verify your email with your sign-in provider.",
   authorization_failed:
     "We couldn't sign you in. Please try again, or contact support if the problem persists.",
 };

@@ -17,6 +17,8 @@ server-integration-test:
 	LOGCHIMP_MAIL_USER=test \
 	LOGCHIMP_MAIL_PASSWORD=test \
 	LOGCHIMP_VALKEY_URL=localhost:6379 \
+	LOGCHIMP_API_URL="https://api.logchimp.dev" \
+	LOGCHIMP_OIDC_ISSUER="https://oidc-mock.logchimp.dev" \
     $(PNPM_CMD) vitest run \
 		--config ./vitest.config.integration.ts \
 		./tests/integration/base.spec.js

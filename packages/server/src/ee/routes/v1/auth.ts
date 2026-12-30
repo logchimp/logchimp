@@ -54,7 +54,7 @@ router.post(
 );
 router.post(
   "/auth/email/validate",
-  validateEmailToken,
+  validateEmailToken("emailVerification"),
   withLicenseGuardWrapper(domainBlacklist("emailToken"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,
@@ -74,12 +74,12 @@ router.post(
 );
 router.post(
   "/auth/password/validateToken",
-  validateEmailToken,
+  validateEmailToken("resetPassword"),
   auth.password.validateToken,
 );
 router.post(
   "/auth/password/set",
-  validateEmailToken,
+  validateEmailToken("resetPassword"),
   withLicenseGuardWrapper(domainBlacklist("emailToken"), {
     requiredPlan: ["pro", "business", "enterprise"],
     skipHandlerOnFailure: true,

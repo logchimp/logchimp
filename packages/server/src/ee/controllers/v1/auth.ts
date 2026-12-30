@@ -5,11 +5,16 @@ import { OIDCService } from "../../../services/auth/oidc.service";
 import { AuthService } from "../../../services/auth/auth.service";
 import {
   AuthenticationFailedError,
+  EmailNotVerifiedError,
   OIDCAuthenticationFailedError,
 } from "../../../services/auth/errors";
 import logger from "../../../utils/logger";
 import { domainBlacklistManager } from "../../services/auth/auth.service";
 import error from "../../../errorResponse.json";
+import {
+  computePermissions,
+  getUserInfoWithRoles,
+} from "../../../middlewares/auth/helpers";
 
 const oidcService = new OIDCService();
 const authService = new AuthService();
@@ -55,7 +60,32 @@ export async function OIDCLoginCallback(
         res.redirect(redirectURI.toString());
         return;
       }
+      if (err instanceof EmailNotVerifiedError) {
+        redirectURI.searchParams.set("error", "email_not_verified");
+        res.redirect(redirectURI.toString());
+        return;
+      }
       throw err;
+    }
+
+    if (user.isBlocked) {
+      res.status(403).send({
+        message: error.middleware.user.userBlocked,
+        code: "USER_BLOCK",
+      });
+      return;
+    }
+
+    const getUserWithRoles = await getUserInfoWithRoles(user.userId);
+    const permissions = await computePermissions(getUserWithRoles);
+
+    const hasPermissions = Array.isArray(permissions) && permissions.length > 0;
+    if (!hasPermissions) {
+      res.status(403).send({
+        message: error.middleware.auth.accessDenied,
+        code: "ACCESS_DENIED",
+      });
+      return;
     }
 
     const authToken = authService.generateUserAuthToken(

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 import { faker } from "@faker-js/faker";
@@ -310,6 +310,240 @@ describe("POST /api/v1/roles", () => {
     expect(role.name).toBe("new role");
     expect(role.description).toBeNull();
   });
+
+  it("should create a role with name, description and permissions", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:create"], {
+      roleName: "Role creator",
+    });
+
+    const response = await supertest(app)
+      .post("/api/v1/roles")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({
+        name: "  Support agents  ",
+        description: "  Handles support requests  ",
+        permissions: ["post:read", "post:create"],
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(201);
+
+    const role = response.body.role;
+    expect(role.id).toBeDefined();
+    expect(role.name).toBe("Support agents");
+    expect(role.description).toBe("Handles support requests");
+    expect([...response.body.permissions].sort()).toEqual([
+      "post:create",
+      "post:read",
+    ]);
+
+    const createdRole = await database("roles").where({ id: role.id }).first();
+    expect(createdRole).toBeDefined();
+    expect(createdRole.name).toBe("Support agents");
+    expect(createdRole.description).toBe("Handles support requests");
+
+    const createdPermissions = await database("permissions_roles").where({
+      role_id: role.id,
+    });
+    expect(createdPermissions).toHaveLength(2);
+  });
+
+  it("should deduplicate repeated permissions when creating a role", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:create"], {
+      roleName: "Role creator",
+    });
+
+    const response = await supertest(app)
+      .post("/api/v1/roles")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({
+        name: "Duplicate permissions role",
+        permissions: ["post:read", "post:read"],
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(201);
+
+    const role = response.body.role;
+    expect(response.body.permissions).toEqual(["post:read"]);
+
+    const createdPermissions = await database("permissions_roles").where({
+      role_id: role.id,
+    });
+    expect(createdPermissions).toHaveLength(1);
+  });
+
+  describe("Validation Errors", () => {
+    const validationErrorCases = [
+      {
+        name: "empty role name",
+        fields: { name: "" },
+        errors: [
+          {
+            field: "name",
+            code: "ROLE_NAME_MISSING",
+            message: "Role name missing",
+          },
+        ],
+      },
+      {
+        name: "non-string role name",
+        fields: { name: 1 },
+        errors: [
+          {
+            field: "name",
+            code: "ROLE_NAME_MISSING",
+            message: "Role name missing",
+          },
+        ],
+      },
+      {
+        name: "overlong role name",
+        fields: { name: "a".repeat(31) },
+        errors: [
+          {
+            field: "name",
+            code: "NAME_TOO_LONG",
+            message: "Role name cannot be longer than 30 characters",
+          },
+        ],
+      },
+      {
+        name: "overlong description",
+        fields: { name: "Support", description: "a".repeat(51) },
+        errors: [
+          {
+            field: "description",
+            code: "DESCRIPTION_TOO_LONG",
+            message: "Role description cannot be longer than 50 characters",
+          },
+        ],
+      },
+      {
+        name: "non-string description",
+        fields: { name: "Support", description: 1 },
+        errors: [
+          {
+            field: "description",
+            code: "STRING_EXPECTED",
+            message: "String value expected",
+          },
+        ],
+      },
+      {
+        name: "non-array permissions",
+        fields: { name: "Support", permissions: "role:read" },
+        errors: [
+          {
+            field: "permissions",
+            code: "ARRAY_EXPECTED",
+            message: "Array value expected",
+          },
+        ],
+      },
+      {
+        name: "non-string permission item",
+        fields: { name: "Support", permissions: ["role:read", 1] },
+        errors: [
+          {
+            field: "permissions.1",
+            code: "STRING_EXPECTED",
+            message: "String value expected",
+          },
+        ],
+      },
+      {
+        name: "multiple invalid fields",
+        fields: { name: "a".repeat(31), description: 1 },
+        errors: [
+          {
+            field: "name",
+            code: "NAME_TOO_LONG",
+            message: "Role name cannot be longer than 30 characters",
+          },
+          {
+            field: "description",
+            code: "STRING_EXPECTED",
+            message: "String value expected",
+          },
+        ],
+      },
+    ];
+
+    it.each(validationErrorCases)("$name", async ({ fields, errors }) => {
+      const { user } = await createUser();
+      await createRoleWithPermissions(user.userId, ["role:create"], {
+        roleName: "Role creator",
+      });
+
+      const response = await supertest(app)
+        .post("/api/v1/roles")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .send(fields);
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("VALIDATION_ERROR");
+      expect(response.body.message).toBe("Invalid body parameters");
+      expect(response.body.errors).toEqual(errors);
+      for (const error of response.body.errors) {
+        expect(Object.keys(error).sort()).toEqual(["code", "field", "message"]);
+        expect(error.code).not.toBe("VALIDATION_ERROR");
+        expect(error.code).not.toBe(error.message);
+      }
+    });
+
+    it("does not create a role when validation fails", async () => {
+      const { user } = await createUser();
+      await createRoleWithPermissions(user.userId, ["role:create"], {
+        roleName: "Role creator",
+      });
+
+      const response = await supertest(app)
+        .post("/api/v1/roles")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .send({
+          name: "SupportValidationProbe",
+          description: 1,
+          permissions: ["post:read"],
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("VALIDATION_ERROR");
+
+      const role = await database("roles")
+        .where({ name: "SupportValidationProbe" })
+        .first();
+      expect(role).toBeUndefined();
+    });
+
+    it("returns INVALID_PERMISSION for an unknown permission string", async () => {
+      const { user } = await createUser();
+      await createRoleWithPermissions(user.userId, ["role:create"], {
+        roleName: "Role creator",
+      });
+
+      const response = await supertest(app)
+        .post("/api/v1/roles")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .send({
+          name: "SupportUnknownPermissionProbe",
+          permissions: ["unknown:permission"],
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_PERMISSION");
+      expect(response.body.message).toBe(
+        "Unknown permission: unknown:permission",
+      );
+
+      const role = await database("roles")
+        .where({ name: "SupportUnknownPermissionProbe" })
+        .first();
+      expect(role).toBeUndefined();
+    });
+  });
 });
 
 describe("PATCH /api/v1/roles", () => {
@@ -345,6 +579,26 @@ describe("PATCH /api/v1/roles", () => {
     expect(response.headers["content-type"]).toContain("application/json");
     expect(response.status).toBe(403);
     expect(response.body.code).toBe("NOT_ENOUGH_PERMISSION");
+  });
+
+  it("should not update a system role before validating the request body", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:update"], {
+      roleName: "Role updater",
+    });
+    const systemRole = await database("roles")
+      .where({ name: "@everyone", is_system: 1 })
+      .first();
+
+    expect(systemRole).toBeDefined();
+
+    const response = await supertest(app)
+      .patch("/api/v1/roles")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({ id: systemRole.id });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe("CANNOT_UPDATE_SYSTEM_ROLE");
   });
 
   it('should throw error "ROLE_NOT_FOUND"', async () => {
@@ -390,7 +644,230 @@ describe("PATCH /api/v1/roles", () => {
     expect(response.body.permissions).toHaveLength(0);
   });
 
-  // TODO: handle case to update permissions as well
+  it("should deduplicate repeated permissions when updating a role", async () => {
+    const { user } = await createUser();
+    await createRoleWithPermissions(user.userId, ["role:update"], {
+      roleName: "Role updater",
+    });
+    const targetRoleId = await createRoleWithPermissions("", ["role:read"], {
+      roleName: "Target role",
+    });
+
+    const response = await supertest(app)
+      .patch("/api/v1/roles")
+      .set("Authorization", `Bearer ${user.authToken}`)
+      .send({
+        id: targetRoleId,
+        name: "Target role",
+        permissions: ["post:read", "post:read"],
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(200);
+
+    expect(response.body.permissions).toEqual(["post:read"]);
+
+    const updatedPermissions = await database("permissions_roles").where({
+      role_id: targetRoleId,
+    });
+    expect(updatedPermissions).toHaveLength(1);
+  });
+
+  describe("Validation Errors", () => {
+    const validationErrorCases = [
+      {
+        name: "missing role name",
+        fields: {},
+        errors: [
+          {
+            field: "name",
+            code: "ROLE_NAME_MISSING",
+            message: "Role name missing",
+          },
+        ],
+      },
+      {
+        name: "overlong role name",
+        fields: { name: "a".repeat(31) },
+        errors: [
+          {
+            field: "name",
+            code: "NAME_TOO_LONG",
+            message: "Role name cannot be longer than 30 characters",
+          },
+        ],
+      },
+      {
+        name: "overlong description",
+        fields: { name: "Support", description: "a".repeat(51) },
+        errors: [
+          {
+            field: "description",
+            code: "DESCRIPTION_TOO_LONG",
+            message: "Role description cannot be longer than 50 characters",
+          },
+        ],
+      },
+      {
+        name: "non-string description",
+        fields: { name: "Support", description: 1 },
+        errors: [
+          {
+            field: "description",
+            code: "STRING_EXPECTED",
+            message: "String value expected",
+          },
+        ],
+      },
+      {
+        name: "non-array permissions",
+        fields: { name: "Support", permissions: "role:read" },
+        errors: [
+          {
+            field: "permissions",
+            code: "ARRAY_EXPECTED",
+            message: "Array value expected",
+          },
+        ],
+      },
+      {
+        name: "non-string permission item",
+        fields: { name: "Support", permissions: ["role:read", 1] },
+        errors: [
+          {
+            field: "permissions.1",
+            code: "STRING_EXPECTED",
+            message: "String value expected",
+          },
+        ],
+      },
+      {
+        name: "multiple invalid fields",
+        fields: { name: "a".repeat(31), description: 1 },
+        errors: [
+          {
+            field: "name",
+            code: "NAME_TOO_LONG",
+            message: "Role name cannot be longer than 30 characters",
+          },
+          {
+            field: "description",
+            code: "STRING_EXPECTED",
+            message: "String value expected",
+          },
+        ],
+      },
+    ];
+
+    it.each(validationErrorCases)("$name", async ({ fields, errors }) => {
+      const { user } = await createUser();
+      const roleId = await createRoleWithPermissions(
+        user.userId,
+        ["role:update"],
+        { roleName: "Role updater" },
+      );
+
+      const response = await supertest(app)
+        .patch("/api/v1/roles")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .send({ id: roleId, ...fields });
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("VALIDATION_ERROR");
+      expect(response.body.message).toBe("Invalid body parameters");
+      expect(response.body.errors).toEqual(errors);
+      for (const error of response.body.errors) {
+        expect(Object.keys(error).sort()).toEqual(["code", "field", "message"]);
+        expect(error.code).not.toBe("VALIDATION_ERROR");
+        expect(error.code).not.toBe(error.message);
+      }
+    });
+
+    it("does not change role fields or permissions when validation fails", async () => {
+      const { user } = await createUser();
+      await createRoleWithPermissions(user.userId, ["role:update"], {
+        roleName: "Role updater",
+      });
+      const targetRoleId = await createRoleWithPermissions(
+        "",
+        ["role:create"],
+        { roleName: "Target role" },
+      );
+      const roleBefore = await database("roles")
+        .select("name", "description")
+        .where({ id: targetRoleId })
+        .first();
+      const permissionsBefore = await database("permissions_roles")
+        .select("permission_id")
+        .where({ role_id: targetRoleId })
+        .orderBy("permission_id");
+
+      const response = await supertest(app)
+        .patch("/api/v1/roles")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .send({
+          id: targetRoleId,
+          name: "a".repeat(31),
+          description: 1,
+          permissions: ["role:read"],
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toEqual([
+        {
+          field: "name",
+          code: "NAME_TOO_LONG",
+          message: "Role name cannot be longer than 30 characters",
+        },
+        {
+          field: "description",
+          code: "STRING_EXPECTED",
+          message: "String value expected",
+        },
+      ]);
+
+      const roleAfter = await database("roles")
+        .select("name", "description")
+        .where({ id: targetRoleId })
+        .first();
+      const permissionsAfter = await database("permissions_roles")
+        .select("permission_id")
+        .where({ role_id: targetRoleId })
+        .orderBy("permission_id");
+
+      expect(roleAfter).toEqual(roleBefore);
+      expect(permissionsAfter).toEqual(permissionsBefore);
+    });
+
+    it("returns INVALID_PERMISSION for an unknown permission string", async () => {
+      const { user } = await createUser();
+      await createRoleWithPermissions(user.userId, ["role:update"], {
+        roleName: "Role updater",
+      });
+      const targetRoleId = await createRoleWithPermissions("", ["role:read"], {
+        roleName: "Target role",
+      });
+      const targetRole = await database("roles")
+        .where({ id: targetRoleId })
+        .first();
+
+      const response = await supertest(app)
+        .patch("/api/v1/roles")
+        .set("Authorization", `Bearer ${user.authToken}`)
+        .send({
+          id: targetRoleId,
+          name: targetRole.name,
+          description: targetRole.description,
+          permissions: ["unknown:permission"],
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe("INVALID_PERMISSION");
+      expect(response.body.message).toBe(
+        "Unknown permission: unknown:permission",
+      );
+    });
+  });
 });
 
 describe("DELETE /api/v1/roles/:role_id", () => {

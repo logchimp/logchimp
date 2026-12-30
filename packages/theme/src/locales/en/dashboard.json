@@ -17,6 +17,10 @@
       "vote_on_behalf": {
         "label": "Vote on Behalf",
         "note": "Allow users to vote on behalf of others"
+      },
+      "comment_spam_moderation": {
+        "label": "Comment Spam Moderation",
+        "note": "Allow moderators to mark comments as spam"
       }
     }
   }

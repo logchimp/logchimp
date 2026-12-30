@@ -37,7 +37,13 @@
           />
         </div>
 
-        <div class="form-column" />
+        <div class="form-column">
+          <toggle-item
+            v-model="labs.commentSpamModeration"
+            :label="t('settings.labs.comment_spam_moderation.label')"
+            :note="t('settings.labs.comment_spam_moderation.note')"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -70,6 +76,7 @@ const { permissions } = useUserStore();
 
 const labs = ref<Partial<components["schemas"]["SiteSettingsLabs"]>>({
   voteOnBehalf: false,
+  commentSpamModeration: false,
 });
 const updateSettingsButtonLoading = ref(false);
 

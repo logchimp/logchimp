@@ -587,9 +587,37 @@ export async function updatePost(
 
   const hasBoardId = Object.hasOwn(body.output, "boardId");
   const newBoardId = hasBoardId ? validUUID(req.body.boardId) : undefined;
+  const boardChanged = hasBoardId && newBoardId !== currentBoardId;
 
   const hasRoadmapId = Object.hasOwn(body.output, "roadmapId");
   const newRoadmapId = hasRoadmapId ? validUUID(req.body.roadmapId) : undefined;
+  const roadmapChanged = hasRoadmapId && newRoadmapId !== currentRoadmapId;
+
+  // @ts-expect-error
+  const subscription = req?.subscription;
+  if ((boardChanged || roadmapChanged) && !(subscription?.hierarchy >= 1)) {
+    res.status(403).send({
+      message: error.middleware.license.higherPlan,
+      code: "LICENSE_INSUFFICIENT_TIER",
+    });
+    return;
+  }
+
+  const boardPermission = newBoardId ? "board:assign" : "board:unassign";
+  const roadmapPermission = newRoadmapId
+    ? "roadmap:assign"
+    : "roadmap:unassign";
+
+  if (
+    (boardChanged && !permissions.includes(boardPermission)) ||
+    (roadmapChanged && !permissions.includes(roadmapPermission))
+  ) {
+    res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+    return;
+  }
 
   const { title: rawTitle, contentMarkdown: rawContentMarkdown } = body.output;
   const title = xss((String(rawTitle) || "").trim());
@@ -604,8 +632,8 @@ export async function updatePost(
         title,
         slug,
         contentMarkdown,
-        ...(hasBoardId ? { boardId: newBoardId } : {}),
-        ...(hasRoadmapId ? { roadmap_id: newRoadmapId } : {}),
+        ...(boardChanged ? { boardId: newBoardId } : {}),
+        ...(roadmapChanged ? { roadmap_id: newRoadmapId } : {}),
         updatedAt: new Date().toJSON(),
       })
       .from("posts")
@@ -632,7 +660,7 @@ export async function updatePost(
       }
     }
 
-    if (hasBoardId && newBoardId !== currentBoardId) {
+    if (boardChanged) {
       await invalidateBoardCache([currentBoardId, newBoardId]);
     }
 

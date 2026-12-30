@@ -1,11 +1,14 @@
 import type { Request, Response } from "express";
 import type { components } from "@logchimp/api-ts-types";
+import * as v from "valibot";
 
 // utils
 import error from "../../../../errorResponse.json";
 import logger from "../../../../utils/logger";
+import { formatValidationIssues } from "../../../../utils/schema";
 import { RoleIdService } from "../../../services/roles/roles.service";
 import { ValidationError } from "../../../../utils/error";
+import { schemaBodyErrorMap, updateRoleEERequestBodySchema } from "./schema";
 
 type ResponseBody =
   | components["schemas"]["UpdateRoleResponseBody"]
@@ -44,13 +47,23 @@ export async function update(
     return;
   }
 
+  const body = v.safeParse(updateRoleEERequestBodySchema, req.body);
+  if (!body.success) {
+    res.status(400).json({
+      code: "VALIDATION_ERROR",
+      message: "Invalid body parameters",
+      errors: formatValidationIssues(body.issues, schemaBodyErrorMap),
+    });
+    return;
+  }
+
   const roleIdService = new RoleIdService(role.id);
 
   let updatedRole: components["schemas"]["RoleItem"] | null;
   try {
     updatedRole = await roleIdService.updateRole({
-      name: req.body.name,
-      description: req.body.description,
+      name: body.output.name,
+      description: body.output.description,
     });
   } catch (err) {
     logger.error({
@@ -74,7 +87,11 @@ export async function update(
   }
 
   try {
-    await roleIdService.updatePermission(role?.permissions || []);
+    await roleIdService.updatePermission(
+      (body.output.permissions || []) as Array<
+        components["schemas"]["Permission"]
+      >,
+    );
     const updatedPermissions = await roleIdService.getRolePermissions();
 
     res.status(200).send({

@@ -29,13 +29,11 @@ export async function set(
       message: "Invalid body parameters",
       code: "VALIDATION_ERROR",
       errors: [
-        password
-          ? undefined
-          : {
-              field: "password",
-              message: error.api.authentication.noPasswordProvided,
-              code: "PASSWORD_MISSING",
-            },
+        {
+          field: "password",
+          message: error.api.authentication.noPasswordProvided,
+          code: "PASSWORD_MISSING",
+        },
       ],
     });
     return;
