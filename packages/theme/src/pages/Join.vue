@@ -162,7 +162,7 @@ async function join() {
 
 onMounted(() => {
   if (!siteSettings.allowSignup) {
-    router.push("/login");
+    router.replace("/login");
     return;
   }
 
