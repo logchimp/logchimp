@@ -161,6 +161,11 @@ async function join() {
 }
 
 onMounted(() => {
+  if (!siteSettings.allowSignup) {
+    router.push("/login");
+    return;
+  }
+
   /**
    * Redirect the user to homepage or "redirect" query param
    * If the user is already authenticated.
