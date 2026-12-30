@@ -20,6 +20,7 @@ export const useSettingStore = defineStore("settings", () => {
     // experimental features
     labs: {
       voteOnBehalf: false,
+      commentSpamModeration: false,
     },
   });
 

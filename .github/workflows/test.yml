@@ -137,6 +137,7 @@ jobs:
 
     env:
       NODE_ENV: "ci"
+      LOGCHIMP_API_URL: "http://localhost:8000"
       LOGCHIMP_DB_DATABASE: db
       LOGCHIMP_DB_HOST: "localhost"
       LOGCHIMP_DB_USER: user
@@ -149,6 +150,7 @@ jobs:
       LOGCHIMP_MAIL_USER: test
       LOGCHIMP_MAIL_PASSWORD: test
       LOGCHIMP_MAIL_PORT: 1025
+      LOGCHIMP_OIDC_ISSUER: "http://localhost:9400"
       SKIP_EE_TESTS: ${{ secrets.LC_SUBMODULES_TOKEN == '' && 'true' || 'false' }}
 
     strategy:
@@ -181,6 +183,10 @@ jobs:
         ports:
           - 1080:1080
           - 1025:1025
+      oidc_mock:
+        image: ghcr.io/geigerzaehler/oidc-provider-mock
+        ports:
+          - "9400:9400"
 
     steps:
       - uses: actions/checkout@v6

@@ -11,6 +11,7 @@ import logger from "../../../../../utils/logger";
 import error from "../../../../../errorResponse.json";
 import type { GetCommentStatement } from "../../../../middleware/commentExists";
 import { dateToISOString } from "../../../../../helpers";
+import { isFeatureEnabled } from "../../../../services/settings/labs";
 
 type ResponseBody =
   | components["schemas"]["UpdatePostCommentResponseBody"]
@@ -58,8 +59,19 @@ export async function update(
   }
 
   // @ts-expect-error
+  const userId = req.user.userId;
+
+  // @ts-expect-error
+  const permissions = (req.user?.permissions || []) as Array<
+    components["schemas"]["Permission"]
+  >;
+
+  const isInternalComment =
+    comment.is_internal || reqBody.output.is_internal === true;
+
+  // @ts-expect-error
   const subscription = req?.subscription;
-  if (!(subscription?.hierarchy >= (comment.is_internal ? 2 : 1))) {
+  if (!(subscription?.hierarchy >= (isInternalComment ? 2 : 1))) {
     res.status(403).send({
       message: error.middleware.license.higherPlan,
       code: "LICENSE_INSUFFICIENT_TIER",
@@ -67,13 +79,19 @@ export async function update(
     return;
   }
 
-  // @ts-expect-error
-  const userId = req.user.userId;
+  if (
+    isInternalComment &&
+    !permissions.includes(
+      "comment:create_internal" satisfies components["schemas"]["Permission"],
+    )
+  ) {
+    res.status(403).send({
+      message: error.api.roles.notEnoughPermission,
+      code: "NOT_ENOUGH_PERMISSION",
+    });
+    return;
+  }
 
-  // @ts-expect-error
-  const permissions = (req.user?.permissions || []) as Array<
-    components["schemas"]["Permission"]
-  >;
   const requiredPermission = [
     "comment:update:own",
     "comment:update:any",
@@ -89,10 +107,10 @@ export async function update(
     return;
   }
 
-  const ownComment = permissions.includes(
-    "comment:update:own" satisfies components["schemas"]["Permission"],
+  const canUpdateAnyComment = permissions.includes(
+    "comment:update:any" satisfies components["schemas"]["Permission"],
   );
-  if (ownComment) {
+  if (!canUpdateAnyComment) {
     let isAuthor: {
       id: string;
     };
@@ -130,19 +148,54 @@ export async function update(
     }
   }
 
+  const isSpamChange =
+    reqBody.output.is_spam !== undefined &&
+    reqBody.output.is_spam !== comment.is_spam;
+  if (isSpamChange) {
+    const spamModerationEnabled = await isFeatureEnabled(
+      "commentSpamModeration",
+    );
+    if (!spamModerationEnabled) {
+      res.status(400).send({
+        message: "Invalid request body",
+        code: "VALIDATION_ERROR",
+        errors: [
+          {
+            field: "is_spam",
+            code: "LABS_DISABLED",
+            message: error.api.labs.disabled,
+          },
+        ],
+      });
+      return;
+    }
+
+    if (
+      !permissions.includes(
+        "comment:delete:any" satisfies components["schemas"]["Permission"],
+      )
+    ) {
+      res.status(403).send({
+        message: error.api.roles.notEnoughPermission,
+        code: "NOT_ENOUGH_PERMISSION",
+      });
+      return;
+    }
+  }
+
   try {
-    const comment = await commentUpdateStatement({
+    const updatedComment = await commentUpdateStatement({
       comment_id,
-      is_internal: reqBody.output.is_internal,
-      is_spam: reqBody.output.is_spam,
+      is_internal: reqBody.output.is_internal ?? comment.is_internal,
+      is_spam: isSpamChange ? reqBody.output.is_spam : undefined,
       body: reqBody.output.body,
     });
 
     res.status(200).send({
       comment: {
-        ...comment,
-        created_at: dateToISOString(comment.created_at),
-        updated_at: dateToISOString(comment.updated_at),
+        ...updatedComment,
+        created_at: dateToISOString(updatedComment.created_at),
+        updated_at: dateToISOString(updatedComment.updated_at),
       },
     });
   } catch (err) {
@@ -161,7 +214,7 @@ export async function update(
 interface IUpdateCommentStmt {
   comment_id: string;
   is_internal: boolean;
-  is_spam: boolean;
+  is_spam?: boolean;
   body: string;
 }
 

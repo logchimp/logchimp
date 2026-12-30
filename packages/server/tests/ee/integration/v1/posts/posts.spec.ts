@@ -17,6 +17,8 @@ import { createRoleWithPermissions } from "../../../../utils/createRoleWithPermi
 import { GET_POSTS_FILTER_COUNT } from "../../../../../src/constants";
 import { createToken } from "../../../../../src/services/token.service";
 import logger from "../../../../../src/utils/logger";
+import database from "../../../../../src/database";
+import error from "../../../../../src/errorResponse.json";
 import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
 import { ENTERPRISE_LICENSE } from "../../../utils";
 
@@ -846,6 +848,11 @@ describe("POST /api/v1/posts", () => {
         const newBoard = await generateBoard({}, true);
         const { user: author } = await createUser({ isVerified: true });
 
+        // Moving a post between boards needs `board:assign`.
+        await createRoleWithPermissions(author.userId, ["board:assign"], {
+          roleName: "BoardMover",
+        });
+
         const createResponse = await supertest(app)
           .post("/api/v1/posts")
           .set("Authorization", `Bearer ${author.authToken}`)
@@ -899,9 +906,13 @@ describe("PATCH /api/v1/posts", () => {
     const { user: author } = await createUser({ isVerified: true });
     const { user: moderator } = await createUser({ isVerified: true });
 
-    await createRoleWithPermissions(moderator.userId, ["post:update"], {
-      roleName: "Moderator",
-    });
+    await createRoleWithPermissions(
+      moderator.userId,
+      ["post:update", "roadmap:assign"],
+      {
+        roleName: "Moderator",
+      },
+    );
 
     const post = await generatePost(
       {
@@ -939,6 +950,526 @@ describe("PATCH /api/v1/posts", () => {
     const oldSlug = post.slug;
     const slugSuffix = oldSlug.split("-").slice(-1)[0];
     expect(updated.slug.endsWith(`-${slugSuffix}`)).toBe(true);
+  });
+
+  describe("Board and roadmap assignment", () => {
+    it("should throw 'LICENSE_INSUFFICIENT_TIER' when updating boardId below the paid tier", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 0,
+      });
+
+      const previousBoard = await generateBoard({}, true);
+      const newBoard = await generateBoard({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:assign"], {
+        roleName: "BoardAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: previousBoard.boardId,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: newBoard.boardId,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("LICENSE_INSUFFICIENT_TIER");
+      expect(res.body.message).toBe(error.middleware.license.higherPlan);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(previousBoard.boardId);
+    });
+
+    it("should throw 'LICENSE_INSUFFICIENT_TIER' when updating roadmapId below the paid tier", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 0,
+      });
+
+      const previousRoadmap = await generateRoadmap({}, true);
+      const newRoadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["roadmap:assign"], {
+        roleName: "RoadmapAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          roadmapId: previousRoadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          roadmapId: newRoadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("LICENSE_INSUFFICIENT_TIER");
+      expect(res.body.message).toBe(error.middleware.license.higherPlan);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.roadmap_id).toBe(previousRoadmap.id);
+    });
+
+    it("should allow updating boardId on the 'pro' plan with 'board:assign'", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 1,
+      });
+
+      const previousBoard = await generateBoard({}, true);
+      const newBoard = await generateBoard({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:assign"], {
+        roleName: "BoardAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: previousBoard.boardId,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: newBoard.boardId,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.boardId).toBe(newBoard.boardId);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(newBoard.boardId);
+    });
+
+    it("should throw 'NOT_ENOUGH_PERMISSION' when assigning a board without 'board:assign'", async () => {
+      const previousBoard = await generateBoard({}, true);
+      const newBoard = await generateBoard({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: previousBoard.boardId,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: newBoard.boardId,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+      expect(res.body.message).toBe(error.api.roles.notEnoughPermission);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(previousBoard.boardId);
+    });
+
+    it("should throw 'NOT_ENOUGH_PERMISSION' when clearing a board without 'board:unassign'", async () => {
+      const board = await generateBoard({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:assign"], {
+        roleName: "BoardAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: board.boardId,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: null,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(board.boardId);
+    });
+
+    it("should clear a board when the user has 'board:unassign'", async () => {
+      const board = await generateBoard({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:unassign"], {
+        roleName: "BoardUnassigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: board.boardId,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: null,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.boardId).toBeNull();
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBeNull();
+    });
+
+    it("should throw 'NOT_ENOUGH_PERMISSION' when assigning a roadmap without 'roadmap:assign'", async () => {
+      const previousRoadmap = await generateRoadmap({}, true);
+      const newRoadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          roadmapId: previousRoadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          roadmapId: newRoadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.roadmap_id).toBe(previousRoadmap.id);
+    });
+
+    it("should throw 'NOT_ENOUGH_PERMISSION' when clearing a roadmap without 'roadmap:unassign'", async () => {
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["roadmap:assign"], {
+        roleName: "RoadmapAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          roadmapId: null,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.roadmap_id).toBe(roadmap.id);
+    });
+
+    it("should clear a roadmap when the user has 'roadmap:unassign'", async () => {
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["roadmap:unassign"], {
+        roleName: "RoadmapUnassigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          roadmapId: null,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.roadmap_id).toBeNull();
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.roadmap_id).toBeNull();
+    });
+
+    it("should require both permissions when updating boardId and roadmapId together", async () => {
+      const previousBoard = await generateBoard({}, true);
+      const newBoard = await generateBoard({}, true);
+      const previousRoadmap = await generateRoadmap({}, true);
+      const newRoadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:assign"], {
+        roleName: "BoardAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: previousBoard.boardId,
+          roadmapId: previousRoadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: newBoard.boardId,
+          roadmapId: newRoadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(403);
+      expect(res.body.code).toBe("NOT_ENOUGH_PERMISSION");
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(previousBoard.boardId);
+      expect(persisted.roadmap_id).toBe(previousRoadmap.id);
+    });
+
+    it("should allow updating a post without board/roadmap permissions when those fields are omitted", async () => {
+      const board = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const newTitle = `Author changed ${faker.word.words(2)}`;
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: newTitle,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.title).toBe(newTitle);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(board.boardId);
+      expect(persisted.roadmap_id).toBe(roadmap.id);
+    });
+
+    it("should allow updating a post without board/roadmap permissions or paid tier when echoing unchanged boardId and roadmapId", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 0,
+      });
+
+      const board = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const newTitle = `Author edited ${faker.word.words(2)}`;
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: newTitle,
+          boardId: board.boardId,
+          roadmapId: roadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.title).toBe(newTitle);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(board.boardId);
+      expect(persisted.roadmap_id).toBe(roadmap.id);
+    });
+
+    it("should allow updating a post without unassign permissions or paid tier when boardId and roadmapId remain null", async () => {
+      vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
+        ...ENTERPRISE_LICENSE,
+        subscription_type: "pro",
+        hierarchy: 0,
+      });
+
+      const { user: author } = await createUser({ isVerified: true });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+        },
+        true,
+      );
+
+      const newTitle = `Author edited null ${faker.word.words(2)}`;
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: newTitle,
+          boardId: null,
+          roadmapId: null,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+      expect(res.body.post.title).toBe(newTitle);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBeNull();
+      expect(persisted.roadmap_id).toBeNull();
+    });
+
+    it("should only require permission for the field that actually changes", async () => {
+      const previousBoard = await generateBoard({}, true);
+      const newBoard = await generateBoard({}, true);
+      const roadmap = await generateRoadmap({}, true);
+      const { user: author } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(author.userId, ["board:assign"], {
+        roleName: "BoardAssigner",
+      });
+
+      const post = await generatePost(
+        {
+          userId: author.userId,
+          boardId: previousBoard.boardId,
+          roadmapId: roadmap.id,
+        },
+        true,
+      );
+
+      const res = await supertest(app)
+        .patch("/api/v1/posts")
+        .set("Authorization", `Bearer ${author.authToken}`)
+        .send({
+          id: post.postId,
+          title: post.title,
+          boardId: newBoard.boardId,
+          roadmapId: roadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+
+      const persisted = await database("posts")
+        .where({ postId: post.postId })
+        .first();
+      expect(persisted.boardId).toBe(newBoard.boardId);
+      expect(persisted.roadmap_id).toBe(roadmap.id);
+    });
   });
 });
 

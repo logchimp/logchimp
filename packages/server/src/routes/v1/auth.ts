@@ -25,16 +25,24 @@ router.post(
   authRequired,
   auth.email.verify,
 );
-router.post("/auth/email/validate", validateEmailToken, auth.email.validate);
+router.post(
+  "/auth/email/validate",
+  validateEmailToken("emailVerification"),
+  auth.email.validate,
+);
 
 // password
 router.post("/auth/password/reset", mailConfigExists, auth.password.reset);
 router.post(
   "/auth/password/validateToken",
-  validateEmailToken,
+  validateEmailToken("resetPassword"),
   auth.password.validateToken,
 );
-router.post("/auth/password/set", validateEmailToken, auth.password.set);
+router.post(
+  "/auth/password/set",
+  validateEmailToken("resetPassword"),
+  auth.password.set,
+);
 
 router.get("/auth/oidc/login", auth.OIDCLogin);
 router.get("/auth/oidc/callback", auth.OIDCLoginCallback);

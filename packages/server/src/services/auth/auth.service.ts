@@ -35,6 +35,7 @@ import { sendAccountVerificationEmail } from "../mail/worker.service";
 import { createToken } from "../token.service";
 import {
   AuthenticationFailedError,
+  EmailNotVerifiedError,
   FailedToCreateUser,
   IncorrectPasswordError,
   InvalidEmailError,
@@ -141,6 +142,7 @@ export class AuthService {
       email: userEmail,
       hashedPassword,
       avatar,
+      isVerified: options.user.isVerified,
     });
 
     await assignEveryoneRoleQuery(newUser.userId);
@@ -195,6 +197,10 @@ export class AuthService {
       };
     }
 
+    if (emailVerified !== true) {
+      throw new EmailNotVerifiedError();
+    }
+
     // check if an existing email needs to be linked
     let user = await getUserByEmail(database, email);
     if (!user) {
@@ -202,10 +208,11 @@ export class AuthService {
         user: {
           name,
           avatar: picture,
+          isVerified: emailVerified,
         },
         options: {
           sendAccountVerificationEmail:
-            typeof emailVerified === "boolean" ? emailVerified : true,
+            typeof emailVerified === "boolean" ? !emailVerified : true,
         },
       });
 

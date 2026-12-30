@@ -15,24 +15,24 @@
     "lint:fix": "eslint \"src/**/*.vue\" --fix"
   },
   "dependencies": {
-    "@logchimp/api-ts-types": "^0.2.5",
+    "@logchimp/api-ts-types": "^0.2.10",
     "@phosphor-icons/vue": "^2.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@unhead/vue": "^3.4.3",
     "@vueuse/components": "14.3.0",
     "@vueuse/core": "14.3.0",
-    "axios": "1.20.0",
+    "axios": "1.22.0",
     "canvas-confetti": "^1.9.4",
     "dayjs": "1.11.23",
     "deepmerge": "^4.3.1",
-    "dompurify": "^3.5.1",
+    "dompurify": "^3.5.2",
     "js-cookie": "^3.0.8",
     "lucide-vue": "npm:@lucide/vue@^1.73.0",
     "pinia": "2.3.1",
     "reka-ui": "^2.11.0",
     "tailwindcss": "^4.3.5",
     "uuid": "11.1.1",
-    "vue": "3.5.47",
+    "vue": "3.5.48",
     "vue-gtag": "3.5.2",
     "vue-i18n": "^11.4.29",
     "vue-router": "4.6.5",
@@ -51,12 +51,12 @@
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^17.14.0",
     "jsdom": "^20.0.3",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "sass": "1.69.5",
     "typescript": "5.9.3",
     "vite": "6.4.6",
     "vitest": "4.1.12",
     "vue-eslint-parser": "^10.4.2",
-    "vue-tsc": "3.4.3"
+    "vue-tsc": "3.4.4"
   }
 }

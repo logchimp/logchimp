@@ -85,11 +85,20 @@ export interface IInsertUserQuery {
   email: string;
   hashedPassword: string;
   avatar: string;
+  isVerified: boolean;
 }
 
 export function insertUser(
   db: Knex,
-  { name, email, hashedPassword, avatar, username, userId }: IInsertUserQuery,
+  {
+    name,
+    email,
+    hashedPassword,
+    avatar,
+    username,
+    userId,
+    isVerified,
+  }: IInsertUserQuery,
 ) {
   return db
     .insert({
@@ -99,6 +108,7 @@ export function insertUser(
       email,
       password: hashedPassword,
       avatar,
+      isVerified,
     })
     .into("users")
     .returning<Array<TCreatedUser>>([
