@@ -7,6 +7,7 @@
   "auth": {
     "create_your_account": "Créez votre compte",
     "welcome_back": "Bon retour !",
+    "login_with_oidc": "Se connecter avec {siteName}",
     "dont_have_account_yet": "Vous n'avez pas encore de compte ?",
     "forgot_password": "Mot de passe oublié ?"
   },
