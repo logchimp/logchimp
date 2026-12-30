@@ -11,6 +11,7 @@ import {
   updateSiteSettingsRequestBodySchema,
 } from "./schema";
 import { SiteNameOrLogoRequiredError } from "../../services/workspace/error";
+import { OIDCService } from "../../services/auth/oidc.service";
 
 const workspaceRepo = new workspaceRepository();
 
@@ -62,7 +63,10 @@ export async function update(
     const settings = await workspaceRepo.UpdateSettings(body.output);
 
     res.status(200).send({
-      settings,
+      settings: {
+        ...settings,
+        oidcLogin: OIDCService.isEnabled,
+      },
     });
   } catch (err) {
     if (err instanceof SiteNameOrLogoRequiredError) {
