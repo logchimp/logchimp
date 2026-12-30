@@ -50,6 +50,11 @@
       </div>
     </form>
 
+    <template v-if="siteSettings.oidcLogin">
+      <AuthDivider class="mt-4" />
+      <AuthSsoButtons class="mt-4" />
+    </template>
+
     <AuthFormHelperText>
       Already have an account?
       <router-link to="/login">{{ t("auth.login") }}</router-link>
@@ -81,6 +86,8 @@ import Button from "../components/ui/Button.vue";
 import AuthFormHeader from "../components/auth/AuthFormHeader.vue";
 import { getQueryParam } from "../utils/func.ts";
 import InputLabel from "../components/ui/input/InputLabel.vue";
+import AuthDivider from "../components/auth/AuthDivider.vue";
+import AuthSsoButtons from "../components/auth/AuthSsoButtons.vue";
 
 const router = useRouter();
 const route = useRoute();
