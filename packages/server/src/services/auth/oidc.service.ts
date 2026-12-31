@@ -32,6 +32,7 @@ export function sanitizeOIDCRedirectPath(value: unknown): string | undefined {
     !redirect.startsWith("/") ||
     redirect.startsWith("//") ||
     redirect.includes("\\") ||
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: <explanation>
     /[\u0000-\u001F\u007F]/.test(redirect)
   ) {
     return undefined;
