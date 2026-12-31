@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
 import type { components } from "@logchimp/api-ts-types";
 import { config } from "../../../utils/logchimpConfig";
-import { OIDCService } from "../../../services/auth/oidc.service";
+import { OIDCService } from "../../services/auth/oidc.service";
 import { AuthService } from "../../../services/auth/auth.service";
 import {
   AuthenticationFailedError,
   EmailNotVerifiedError,
-  OIDCAuthenticationFailedError,
 } from "../../../services/auth/errors";
+import { OIDCAuthenticationFailedError } from "../../services/auth/errors";
 import logger from "../../../utils/logger";
 import { domainBlacklistManager } from "../../services/auth/auth.service";
 import error from "../../../errorResponse.json";
@@ -97,7 +97,7 @@ export async function OIDCLoginCallback(
         return;
       }
 
-      user = await authService.GetOrCreateOpenIDConnectUser(identity);
+      user = await oidcService.GetOrCreateOpenIDConnectUser(identity);
     } catch (err) {
       if (err instanceof OIDCAuthenticationFailedError) {
         redirectURI.searchParams.set("error", err.code);
