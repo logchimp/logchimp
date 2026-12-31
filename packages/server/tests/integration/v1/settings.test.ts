@@ -9,7 +9,7 @@ import { createUser } from "../../utils/seed/user";
 import { createRoleWithPermissions } from "../../utils/createRoleWithPermissions";
 import { updateSettings } from "../../utils/seed/settings";
 import { CACHE_KEYS } from "../../../src/cache/keys";
-import { OIDCService } from "../../../src/services/auth/oidc.service";
+import { OIDCService } from "../../../src/ee/services/auth/oidc.service";
 
 describe("GET /api/v1/settings/site", () => {
   it("should get all settings", async () => {
