@@ -96,7 +96,7 @@ import AuthFormHeader from "../components/auth/AuthFormHeader.vue";
 import { getQueryParam } from "../utils/func.ts";
 import InputLabel from "../components/ui/input/InputLabel.vue";
 import AuthDivider from "../components/auth/AuthDivider.vue";
-import AuthSsoButtons from "../components/auth/AuthSsoButtons.vue";
+import AuthSsoButtons from "../ee/components/auth/AuthSsoButtons.vue";
 
 const router = useRouter();
 const route = useRoute();

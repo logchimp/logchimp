@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
-import Button from "../ui/Button.vue";
+import Button from "../../../components/ui/Button.vue";
 
-import { VITE_API_URL } from "../../constants";
-import { useSettingStore } from "../../store/settings";
+import { VITE_API_URL } from "../../../constants";
+import { useSettingStore } from "../../../store/settings";
 
 const { get: siteSettings } = useSettingStore();
 const { t } = useI18n();
@@ -28,5 +28,3 @@ const oidcLoginUrl = `${VITE_API_URL}/api/v1/auth/oidc/login`;
     </Button>
   </div>
 </template>
-
-<style scoped lang="sass"></style>
