@@ -54,12 +54,12 @@ test.describe("Signin", () => {
       const form = page.getByTestId("login-form");
       await expect(form).toBeVisible();
 
-      const emailInput = await form.getByLabel("Email Address");
+      const emailInput = await form.getByPlaceholder("Email address");
       await expect(emailInput).toBeVisible();
       await expect(emailInput).toHaveAttribute("type", "email");
       await expect(emailInput).toHaveAttribute("placeholder", "Email address");
 
-      const passwordInput = form.getByLabel("password");
+      const passwordInput = form.getByPlaceholder("password");
       await expect(passwordInput).toBeVisible();
       await expect(passwordInput).toHaveAttribute("type", "password");
       await expect(passwordInput).toHaveAttribute("placeholder", "Password");
