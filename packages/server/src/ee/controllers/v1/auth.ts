@@ -37,7 +37,8 @@ export async function OIDCLogin(
     const redirectParam = req.query.redirect;
     const redirect =
       typeof redirectParam === "string" ? redirectParam : undefined;
-    const { authorizationUrl } = await oidcService.CreateAuthorizationUrl(redirect);
+    const { authorizationUrl } =
+      await oidcService.CreateAuthorizationUrl(redirect);
 
     res.redirect(authorizationUrl.href);
   } catch (err) {
