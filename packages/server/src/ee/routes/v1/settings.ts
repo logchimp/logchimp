@@ -16,7 +16,12 @@ router.get(
   attachSubscription,
   settingsEE.getSiteSettings,
 );
-router.patch("/settings/site", authRequired, settings.update);
+router.patch(
+  "/settings/site",
+  authRequired,
+  attachSubscription,
+  settingsEE.updateSettings,
+);
 // NOTE: Temporarily disable API-endpoint due to no file storage system implemented.
 // router.post(
 //   "/settings/update-logo",
