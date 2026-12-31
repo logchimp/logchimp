@@ -48,8 +48,10 @@ export async function OIDCLoginCallback(
 
   try {
     let user: components["schemas"]["CustomerItemInfo"];
+    let redirectTarget: string | undefined;
     try {
       const identity = await oidcService.VerifyCallback(currentUrl, oidcState);
+      redirectTarget = identity.redirect;
 
       if (domainBlacklistManager.isBlacklisted(identity.email)) {
         redirectURI.searchParams.set("error", "email_domain_blacklisted");
@@ -110,6 +112,10 @@ export async function OIDCLoginCallback(
       maxAge: 1000 * 60 * 10,
       sameSite: "none",
     });
+
+    if (redirectTarget) {
+      redirectURI.searchParams.set("redirect", redirectTarget);
+    }
 
     res.redirect(redirectURI.toString());
   } catch (err) {

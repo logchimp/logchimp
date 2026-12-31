@@ -19,7 +19,35 @@ type OIDCTransaction = {
   codeVerifier: string;
   nonce: string;
   state: string;
+  redirect?: string;
 };
+
+export function sanitizeOIDCRedirectPath(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const redirect = value.trim();
+  if (
+    !redirect.startsWith("/") ||
+    redirect.startsWith("//") ||
+    redirect.includes("\\") ||
+    /[\u0000-\u001F\u007F]/.test(redirect)
+  ) {
+    return undefined;
+  }
+
+  try {
+    const resolved = new URL(redirect, "https://logchimp.local");
+    if (resolved.origin !== "https://logchimp.local") {
+      return undefined;
+    }
+  } catch {
+    return undefined;
+  }
+
+  return redirect;
+}
 
 export function isOIDCAuthenticationErrorCode(
   value: string,
@@ -42,8 +70,10 @@ export class OIDCService {
     );
   }
 
-  async CreateAuthorizationUrl() {
+  async CreateAuthorizationUrl(redirect?: string) {
     const oidcConfiguration = await this.getConfiguration();
+
+    const redirectPath = sanitizeOIDCRedirectPath(redirect);
 
     const codeVerifier = oidc.randomPKCECodeVerifier();
     const codeChallenge = await oidc.calculatePKCECodeChallenge(codeVerifier);
@@ -55,6 +85,7 @@ export class OIDCService {
       codeVerifier,
       nonce,
       state,
+      ...(redirectPath ? { redirect: redirectPath } : {}),
     };
 
     await cache.set(
@@ -85,7 +116,7 @@ export class OIDCService {
   async VerifyCallback(
     currentUrl: URL,
     state: string,
-  ): Promise<OpenIDConnectUserIdentity> {
+  ): Promise<OpenIDConnectUserIdentity & { redirect?: string }> {
     const transactionCache = await cache.getdel(`oidc:transaction:${state}`);
 
     if (!transactionCache) {
@@ -145,7 +176,7 @@ export class OIDCService {
       throw new EmailNotVerifiedError();
     }
 
-    return {
+    const identity: OpenIDConnectUserIdentity = {
       issuer,
       subject,
       name: typeof claims.name === "string" ? claims.name.trim() : "",
@@ -153,5 +184,8 @@ export class OIDCService {
       emailVerified,
       picture: typeof claims.picture === "string" ? claims.picture : undefined,
     };
+
+    const redirect = sanitizeOIDCRedirectPath(transaction.redirect);
+    return redirect ? { ...identity, redirect } : identity;
   }
 }

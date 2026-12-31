@@ -84,6 +84,7 @@ function generateEmail() {
 
 async function requestOIDCCallback(
   claimsOverrides: Record<string, unknown> = {},
+  redirect?: string,
 ) {
   const state = `state-${uuid()}`;
   const claims = {
@@ -105,6 +106,7 @@ async function requestOIDCCallback(
       codeVerifier: "test-code-verifier",
       nonce: "test-nonce",
       state,
+      ...(redirect ? { redirect } : {}),
     }),
   );
 
@@ -203,6 +205,65 @@ describe("GET /api/v1/auth/oidc/login", () => {
     expect(transaction).toBe(JSON.stringify({ codeVerifier, nonce, state }));
   });
 
+  it("should preserve a safe redirect target in the transaction", async () => {
+    const state = `state-${uuid()}`;
+    const nonce = `nonce-${uuid()}`;
+    const codeVerifier = `verifier-${uuid()}`;
+    const codeChallenge = `challenge-${uuid()}`;
+    const authorizationUrl = new URL(
+      `${OIDC_ISSUER}/authorize?state=${state}&nonce=${nonce}`,
+    );
+
+    vi.mocked(oidc.randomPKCECodeVerifier).mockReturnValue(codeVerifier);
+    vi.mocked(oidc.calculatePKCECodeChallenge).mockResolvedValue(codeChallenge);
+    vi.mocked(oidc.randomState).mockReturnValue(state);
+    vi.mocked(oidc.randomNonce).mockReturnValue(nonce);
+    vi.mocked(oidc.buildAuthorizationUrl).mockReturnValue(authorizationUrl);
+
+    const response = await supertest(app)
+      .get(OIDC_LOGIN_PATH)
+      .query({ redirect: "/dashboard/boards?tab=active" });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(authorizationUrl.href);
+
+    const transaction = cacheStore.get(`oidc:transaction:${state}`);
+    expect(transaction).toBe(
+      JSON.stringify({
+        codeVerifier,
+        nonce,
+        state,
+        redirect: "/dashboard/boards?tab=active",
+      }),
+    );
+  });
+
+  it.each(["https://evil.example/path", "//evil.example/path"])(
+    "should ignore an unsafe redirect target: %s",
+    async (redirect) => {
+      const state = `state-${uuid()}`;
+      const nonce = `nonce-${uuid()}`;
+      const codeVerifier = `verifier-${uuid()}`;
+      const codeChallenge = `challenge-${uuid()}`;
+      const authorizationUrl = new URL(
+        `${OIDC_ISSUER}/authorize?state=${state}&nonce=${nonce}`,
+      );
+
+      vi.mocked(oidc.randomPKCECodeVerifier).mockReturnValue(codeVerifier);
+      vi.mocked(oidc.calculatePKCECodeChallenge).mockResolvedValue(
+        codeChallenge,
+      );
+      vi.mocked(oidc.randomState).mockReturnValue(state);
+      vi.mocked(oidc.randomNonce).mockReturnValue(nonce);
+      vi.mocked(oidc.buildAuthorizationUrl).mockReturnValue(authorizationUrl);
+
+      await supertest(app).get(OIDC_LOGIN_PATH).query({ redirect });
+
+      const transaction = cacheStore.get(`oidc:transaction:${state}`);
+      expect(transaction).toBe(JSON.stringify({ codeVerifier, nonce, state }));
+    },
+  );
+
   it("should return SERVER_ERROR when creating the authorization URL fails", async () => {
     vi.mocked(oidc.discovery).mockRejectedValueOnce(
       new Error("OIDC discovery failed"),
@@ -299,6 +360,21 @@ describe("GET /api/v1/auth/oidc/callback", () => {
       email,
       email_verified: true,
     });
+  });
+
+  it("should carry the redirect target through to the oauth callback page", async () => {
+    const { response } = await requestOIDCCallback(
+      {},
+      "/dashboard/boards?tab=active",
+    );
+
+    expectOIDCRedirect(response);
+
+    const location = new URL(response.headers.location ?? "");
+    expect(location.searchParams.get("redirect")).toBe(
+      "/dashboard/boards?tab=active",
+    );
+    expect(extractAuthToken(response.headers["set-cookie"])).toBeDefined();
   });
 
   it("should link a verified OIDC identity to an existing account by email", async () => {
