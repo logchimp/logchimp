@@ -4,7 +4,7 @@ import type { components } from "@logchimp/api-ts-types";
 import logger from "../../../utils/logger";
 import error from "../../../errorResponse.json";
 import { WorkspaceService } from "../../services/workspace";
-import { OIDCService } from "../../../services/auth/oidc.service";
+import { OIDCService } from "../../services/auth/oidc.service";
 import type { IAuthenticationMiddlewareUser } from "../../../types";
 import type { ILicenseGuardMiddleware } from "../../types";
 
