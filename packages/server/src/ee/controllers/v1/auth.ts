@@ -19,6 +19,40 @@ import {
 const oidcService = new OIDCService();
 const authService = new AuthService();
 
+type OIDCLoginResponse = components["schemas"]["GenericAPIErrorResponseBody"];
+
+export async function OIDCLogin(
+  req: Request,
+  res: Response<OIDCLoginResponse>,
+) {
+  if (!OIDCService.isEnabled) {
+    res.status(403).send({
+      message: error.middleware.auth.accessDenied,
+      code: "ACCESS_DENIED",
+    });
+    return;
+  }
+
+  try {
+    const redirectParam = req.query.redirect;
+    const redirect =
+      typeof redirectParam === "string" ? redirectParam : undefined;
+    const { authorizationUrl } = await oidcService.CreateAuthorizationUrl(redirect);
+
+    res.redirect(authorizationUrl.href);
+  } catch (err) {
+    logger.error({
+      message: "Failed to start OIDC authentication.",
+      err,
+    });
+
+    res.status(500).send({
+      message: error.general.serverError,
+      code: "SERVER_ERROR",
+    });
+  }
+}
+
 type OIDCLoginCallbackResponse =
   components["schemas"]["GenericAPIErrorResponseBody"];
 
