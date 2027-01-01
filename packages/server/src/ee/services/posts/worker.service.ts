@@ -1,5 +1,3 @@
-import type { components } from "@logchimp/api-ts-types";
-
 import type { IPostRoadmapChangeEvent } from "./types";
 import database from "../../../database";
 import { decodeCursor, encodeCursor } from "../../../utils/cursor";
@@ -13,34 +11,6 @@ export async function postRoadmapChangeEvent(payload: IPostRoadmapChangeEvent) {
   const votersPaginationLimit = 100;
 
   try {
-    const getPostRoadmap = await database
-      .select<
-        {
-          title: string;
-          contentMarkdown: string | null;
-          slug: string;
-        } & components["schemas"]["RoadmapPrivate"]
-      >(
-        "p.title",
-        "p.contentMarkdown",
-        "p.slug",
-        "r.id",
-        "r.name",
-        "r.display",
-        "r.url",
-        "r.color",
-        "r.created_at",
-        "r.index",
-      )
-      .from("posts as p")
-      .innerJoin("roadmaps as r", "p.roadmap_id", "r.id")
-      .where("p.postId", payload.postId)
-      .first();
-
-    if (!getPostRoadmap) {
-      return;
-    }
-
     const totalCountQuery = await database
       .count<{ count: string }>()
       .from("votes")
@@ -107,11 +77,11 @@ export async function postRoadmapChangeEvent(payload: IPostRoadmapChangeEvent) {
         sendPostRoadmapChangeMailPayload.push({
           displayName: items[i].name || items[i].username,
           recipientEmail: items[i].email,
-          postUrl: `${urlObject.origin}/posts/${getPostRoadmap.slug}`,
-          postTitle: getPostRoadmap.title,
-          postDescription: getPostRoadmap.contentMarkdown || "",
-          roadmapTitle: getPostRoadmap.name,
-          roadmapColor: getPostRoadmap.color,
+          postUrl: `${urlObject.origin}/posts/${payload.postSlug}`,
+          postTitle: payload.postTitle,
+          postDescription: payload.postDescription,
+          roadmapTitle: payload.roadmapTitle,
+          roadmapColor: payload.roadmapColor,
         });
       }
 
