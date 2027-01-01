@@ -87,30 +87,11 @@ jobs:
           echo "SERVICE_NAME=$SERVICE_NAME" >> $GITHUB_ENV
           echo "SERVICE_COMMON_NAME=$SERVICE_COMMON_NAME" >> $GITHUB_ENV
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.node }}
-
-      - uses: pnpm/action-setup@v4
-        name: Install pnpm
-        id: pnpm-install
+      - uses: pnpm/setup@v3
         with:
           version: ${{ env.pnpm-version }}
-
-      - name: Get pnpm store directory
-        id: pnpm-cache
-        run: echo "PNPM_CACHE_DIR=$(pnpm store path)" >> $GITHUB_ENV
-
-      - name: Cache .pnpm-store
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.PNPM_CACHE_DIR }}
-          key: ubuntu-node-v${{ env.node }}-pnpm-v${{ env.pnpm-version }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ubuntu-node-v${{ env.node }}-pnpm-v${{ env.pnpm-version }}-
-
-      - name: Install packages
-        run: pnpm install --frozen-lockfile
+          runtime: node@${{ env.node }}
+          cache: true
 
       - name: Login to GitHub Container Registry for cache export
         uses: docker/login-action@v3

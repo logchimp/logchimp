@@ -38,10 +38,11 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ env.node-version }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ env.node-version }}
+          cache: true
 
       - name: Prettier
         run: pnpm --filter @logchimp/theme format:check
@@ -60,10 +61,11 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ env.node-version }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ env.node-version }}
+          cache: true
 
       - name: Prettier
         run: pnpm --filter @logchimp/email-templates format:check
