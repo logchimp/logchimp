@@ -3,7 +3,7 @@ import path from "path";
 import { htmlToText } from "html-to-text";
 
 import logger from "../../utils/logger";
-import { readFile } from "../../helpers";
+import { isHexColorWithoutHash, readFile } from "../../helpers";
 import { LOGCHIMP_FALLBACK_BRAND_COLOR } from "../../constants";
 
 export interface BaseEmailData {
@@ -40,9 +40,16 @@ export async function generateContent<T extends object>(
     throw new Error(`file content empty [file path: ${mailTemplateFilePath}]`);
   }
 
+  const brandColor =
+    typeof options.brandColor === "string"
+      ? options.brandColor.replace(/^#/, "")
+      : undefined;
+
   const processedOptions = {
     ...options,
-    brandColor: options.brandColor || LOGCHIMP_FALLBACK_BRAND_COLOR,
+    brandColor: isHexColorWithoutHash(brandColor)
+      ? `#${brandColor}`
+      : LOGCHIMP_FALLBACK_BRAND_COLOR,
     fullYear: options.fullYear || new Date().getFullYear(),
   } as T;
 
