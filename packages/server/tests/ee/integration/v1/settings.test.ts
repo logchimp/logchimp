@@ -71,7 +71,7 @@ describe("GET /api/v1/settings/site", () => {
 
     const settings = response.body.settings;
     expect(settings.blockedDomains).toBeUndefined();
-    // expect(settings.oidcLogin).toBeDefined();
+    expect(settings.oidcLogin).toBeDefined();
   });
 
   it("should omit EE settings for users without 'settings:read' permission", async () => {
