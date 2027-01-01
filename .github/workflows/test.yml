@@ -48,6 +48,7 @@ jobs:
           version: ${{ env.pnpm-version }}
           runtime: node@${{ matrix.node }}
           cache: true
+          require-lockfile: true
 
       - name: Testing
         run: pnpm --filter @logchimp/theme test:unit
@@ -74,6 +75,7 @@ jobs:
           version: ${{ env.pnpm-version }}
           runtime: node@${{ matrix.node }}
           cache: true
+          require-lockfile: true
 
       - name: Build theme
         run: pnpm --filter @logchimp/theme build
@@ -99,6 +101,7 @@ jobs:
           version: ${{ env.pnpm-version }}
           runtime: node@${{ matrix.node }}
           cache: true
+          require-lockfile: true
 
       - name: API typecheck
         run: pnpm --filter @logchimp/api exec pnpm tsc --noEmit
@@ -125,6 +128,7 @@ jobs:
           version: ${{ env.pnpm-version }}
           runtime: node@${{ matrix.node }}
           cache: true
+          require-lockfile: true
 
       - name: Generate email templates
         run: |
@@ -204,6 +208,7 @@ jobs:
           version: ${{ env.pnpm-version }}
           runtime: node@${{ matrix.node }}
           cache: true
+          require-lockfile: true
 
       - name: Database setup
         run: |

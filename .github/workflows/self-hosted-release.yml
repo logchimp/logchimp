@@ -92,6 +92,7 @@ jobs:
           version: ${{ env.pnpm-version }}
           runtime: node@${{ env.node }}
           cache: true
+          require-lockfile: true
 
       - name: Login to GitHub Container Registry for cache export
         uses: docker/login-action@v3

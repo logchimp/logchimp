@@ -38,6 +38,7 @@ jobs:
         version: ${{ env.pnpm-version }}
         runtime: node@${{ env.node-version }}
         cache: true
+        require-lockfile: true
 
     - name: Run docker compose
       run: docker compose -f ./docker/local/docker-compose.ci.yml up -d --build
