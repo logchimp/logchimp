@@ -68,47 +68,34 @@ describe("generateContent", () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
-  const customColor = "#ff6600";
-  [
-    {
-      title: "should handle different site colors",
-      brandColor: customColor,
-      expectedColor: customColor,
-    },
-    {
-      title: "should use fallback brand color when brandColor is not provided",
-      brandColor: undefined,
-      expectedColor: LOGCHIMP_FALLBACK_BRAND_COLOR,
-    },
-    {
-      title:
-        "should use fallback brand color when brandColor is an empty string",
-      brandColor: "",
-      expectedColor: LOGCHIMP_FALLBACK_BRAND_COLOR,
-    },
-    // TODO: Add support for invalid color fallback in the logic
-    {
-      title: "should handle invalid color (unsupported)",
-      brandColor: "#invalid-color",
-      skip: true,
-    },
-  ].map(({ title, brandColor, expectedColor, skip }) =>
-    it(title, async (t) => {
-      if (skip) t.skip();
+  it.each([
+    ["#ff6600", "#ff6600"],
+    ["#ABC", "#ABC"],
+    ["#AbCd", "#AbCd"],
+    ["FF00AA", "#FF00AA"],
+    ["abc", "#abc"],
+    [undefined, LOGCHIMP_FALLBACK_BRAND_COLOR],
+    [null, LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["", LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["#invalid-color", LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["#gggggg", LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["#12345", LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["##abc", LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["red", LOGCHIMP_FALLBACK_BRAND_COLOR],
+    ["#abc ", LOGCHIMP_FALLBACK_BRAND_COLOR],
+  ])("renders brand color %j as %j", async (brandColor, expectedColor) => {
+    const result = await generateContent("auth/email-password-reset", {
+      recipientEmail: faker.internet.email(),
+      url: "https://test.com",
+      domain: "test.com",
+      resetLink: "https://test.com/reset",
+      siteTitle: "Custom Site",
+      brandColor,
+      siteLogo: "https://test.com/logo.png",
+    });
 
-      const result = await generateContent("auth/email-password-reset", {
-        recipientEmail: faker.internet.email(),
-        url: "https://test.com",
-        domain: "test.com",
-        resetLink: "https://test.com/reset",
-        siteTitle: "Custom Site",
-        brandColor,
-        siteLogo: "https://test.com/logo.png",
-      });
-
-      expect(result?.html).toContain(`background-color: ${expectedColor}`);
-    }),
-  );
+    expect(result?.html).toContain(`background-color: ${expectedColor};`);
+  });
 
   it("should generate plain text version", async () => {
     const result = await generateContent("auth/email-password-reset", {
