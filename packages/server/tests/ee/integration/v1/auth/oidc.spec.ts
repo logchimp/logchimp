@@ -64,7 +64,7 @@ import app from "../../../utils/app";
 import database from "../../../../../src/database";
 import { config } from "../../../../../src/utils/logchimpConfig";
 import { verifyToken } from "../../../../../src/services/token.service";
-import { OIDCService } from "../../../../../src/services/auth/oidc.service";
+import { OIDCService } from "../../../../../src/ee/services/auth/oidc.service";
 import { createUser } from "../../../../utils/seed/user";
 import { removeRoleFromUserId } from "../../../../utils/roles";
 import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
