@@ -12,10 +12,9 @@ type InternalSiteSettings = components["schemas"]["InternalSiteSettings"];
  * Keys of `InternalSiteSettings` that must be removed before the settings are
  * returned to callers without the `settings:read` permission.
  */
-const SENSITIVE_SETTINGS = [
-  "blockedDomains",
-  "oidcLogin",
-] as const satisfies ReadonlyArray<keyof InternalSiteSettings>;
+const SENSITIVE_SETTINGS = ["blockedDomains"] as const satisfies ReadonlyArray<
+  keyof InternalSiteSettings
+>;
 
 export class WorkspaceService {
   workspaceRepo: workspaceRepository;
