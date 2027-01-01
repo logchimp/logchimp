@@ -135,7 +135,7 @@ describe("GET /api/v1/settings/site", () => {
     expect(response.body.settings.oidcLogin).toBe(OIDCService.isEnabled);
   });
 
-  it.skip("should omit EE settings without a paid license", async () => {
+  it("should omit EE settings without a paid license", async () => {
     const user = await createSettingsReader();
     vi.mocked(licenseService.checkLicense).mockResolvedValueOnce({
       ...ENTERPRISE_LICENSE,
