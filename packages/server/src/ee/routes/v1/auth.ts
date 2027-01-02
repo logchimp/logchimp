@@ -5,7 +5,7 @@ import { withLicenseGuardWrapper } from "../../../middlewares/licenseGuardWrappe
 import { domainBlacklist } from "../../middleware/domainBlacklist";
 import { authRequired } from "../../../middlewares/auth";
 import { validateEmailToken } from "../../../middlewares/validateEmailToken";
-import { OIDCLoginCallback } from "../../controllers/v1/auth";
+import { OIDCLogin, OIDCLoginCallback } from "../../controllers/v1/auth";
 import { withLicenseGuard } from "../../do-not-remove/middleware/licenseGuard";
 
 const router = express.Router();
@@ -87,11 +87,16 @@ router.post(
   auth.password.set,
 );
 
-router.get("/auth/oidc/login", auth.OIDCLogin);
+router.get(
+  "/auth/oidc/login",
+  withLicenseGuard(OIDCLogin, {
+    requiredPlan: ["business", "enterprise"],
+  }),
+);
 router.get(
   "/auth/oidc/callback",
   withLicenseGuard(OIDCLoginCallback, {
-    requiredPlan: ["pro", "business", "enterprise"],
+    requiredPlan: ["business", "enterprise"],
     skipHandlerOnFailure: false,
   }),
 );

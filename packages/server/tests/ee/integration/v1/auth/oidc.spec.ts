@@ -10,16 +10,20 @@ import {
 import supertest from "supertest";
 import { v4 as uuid } from "uuid";
 import * as oidc from "openid-client";
+import app from "../../../utils/app";
+import database from "../../../../../src/database";
+import { config } from "../../../../../src/utils/logchimpConfig";
+import { verifyToken } from "../../../../../src/services/token.service";
+import { OIDCService } from "../../../../../src/ee/services/auth/oidc.service";
+import { createUser } from "../../../../utils/seed/user";
+import { removeRoleFromUserId } from "../../../../utils/roles";
+import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
+import { mailWorker } from "../../../../../src/worker/handler/mail";
+import { mailQueue } from "../../../../../src/worker/tasks/mail";
+import logger from "../../../../../src/utils/logger";
+import { ENTERPRISE_LICENSE } from "../../../utils";
 
 const cacheStore = vi.hoisted(() => new Map<string, string>());
-
-vi.hoisted(() => {
-  process.env.LOGCHIMP_OIDC_ISSUER ||= "https://oidc.integration.test";
-  process.env.LOGCHIMP_OIDC_CLIENT_ID ||= "test-client-id";
-  process.env.LOGCHIMP_OIDC_CLIENT_SECRET ||= "test-client-secret";
-  process.env.LOGCHIMP_API_URL ||= "https://api.integration.test";
-  process.env.LOGCHIMP_WEB_URL ||= "https://web.integration.test";
-});
 
 vi.mock("openid-client", () => {
   class AuthorizationResponseError extends Error {
@@ -60,20 +64,7 @@ vi.mock("../../../../../src/cache", () => ({
   valkey: null,
 }));
 
-import app from "../../../utils/app";
-import database from "../../../../../src/database";
-import { config } from "../../../../../src/utils/logchimpConfig";
-import { verifyToken } from "../../../../../src/services/token.service";
-import { OIDCService } from "../../../../../src/services/auth/oidc.service";
-import { createUser } from "../../../../utils/seed/user";
-import { removeRoleFromUserId } from "../../../../utils/roles";
-import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
-import { mailWorker } from "../../../../../src/worker/handler/mail";
-import { mailQueue } from "../../../../../src/worker/tasks/mail";
-import logger from "../../../../../src/utils/logger";
-import { ENTERPRISE_LICENSE } from "../../../utils";
-
-const OIDC_ISSUER = "https://oidc.integration.test";
+const OIDC_ISSUER = process.env.LOGCHIMP_OIDC_ISSUER;
 const OIDC_LOGIN_PATH = "/api/v1/auth/oidc/login";
 const OIDC_CALLBACK_PATH = "/api/v1/auth/oidc/callback";
 const ALLOWED_EMAIL_DOMAIN = "oidc-allowed.test";
@@ -163,10 +154,20 @@ async function linkAuthIdentity({
 }
 
 describe("GET /api/v1/auth/oidc/login", () => {
+  beforeAll(() => {
+    vi.spyOn(licenseService, "checkLicense").mockResolvedValue(
+      ENTERPRISE_LICENSE,
+    );
+  });
+
   beforeEach(() => {
     cacheStore.clear();
     vi.mocked(oidc.discovery).mockResolvedValue({} as never);
     vi.mocked(oidc.authorizationCodeGrant).mockReset();
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
   });
 
   it("should redirect to the OIDC provider and store the transaction", async () => {

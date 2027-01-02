@@ -1,12 +1,5 @@
-import type { components } from "@logchimp/api-ts-types";
-
-import type {
-  CreateUserOptions,
-  OpenIDConnectUserIdentity,
-  TCreatedUser,
-} from "./types";
+import type { CreateUserOptions, TCreatedUser } from "./types";
 import {
-  dateToISOString,
   generateUniqueUsername as _generateUniqueUsername,
   sanitiseName,
   sanitiseUsername,
@@ -17,12 +10,7 @@ import { v4 as uuidv4 } from "uuid";
 import { hashPassword, validatePassword } from "../../utils/password";
 import database from "../../database";
 import { SIGNUP_USERNAME_MAX_ATTEMPTS } from "../../constants";
-import {
-  getUserByEmail,
-  getUserById,
-  type IInsertUserQuery,
-  insertUser,
-} from "../../repository/user";
+import { type IInsertUserQuery, insertUser } from "../../repository/user";
 import { DatabaseError } from "pg";
 import { assignEveryoneRoleQuery } from "../../repository/roles";
 import type {
@@ -34,8 +22,6 @@ import { mailQueue } from "../../worker/tasks/mail";
 import { sendAccountVerificationEmail } from "../mail/worker.service";
 import { createToken } from "../token.service";
 import {
-  AuthenticationFailedError,
-  EmailNotVerifiedError,
   FailedToCreateUser,
   IncorrectPasswordError,
   InvalidEmailError,
@@ -169,71 +155,6 @@ export class AuthService {
     }
 
     return newUser;
-  }
-
-  async GetOrCreateOpenIDConnectUser({
-    issuer,
-    subject,
-    name,
-    email,
-    emailVerified,
-    picture,
-  }: OpenIDConnectUserIdentity): Promise<
-    components["schemas"]["CustomerItemInfo"]
-  > {
-    const getUserIdentity = await database("auth_identities")
-      .select<{ userId: string }>("user_id as userId")
-      .where({ provider: issuer, subject })
-      .first();
-
-    if (getUserIdentity) {
-      const user = await getUserById(database, getUserIdentity.userId);
-      if (!user) {
-        throw new AuthenticationFailedError();
-      }
-      return {
-        ...user,
-        createdAt: dateToISOString(user.createdAt),
-      };
-    }
-
-    if (emailVerified !== true) {
-      throw new EmailNotVerifiedError();
-    }
-
-    // check if an existing email needs to be linked
-    let user = await getUserByEmail(database, email);
-    if (!user) {
-      await this.CreateUser(email, {
-        user: {
-          name,
-          avatar: picture,
-          isVerified: emailVerified,
-        },
-        options: {
-          sendAccountVerificationEmail:
-            typeof emailVerified === "boolean" ? !emailVerified : true,
-        },
-      });
-
-      user = await getUserByEmail(database, email);
-    }
-
-    await database
-      .insert({
-        id: uuidv4(),
-        user_id: user.userId,
-        provider: issuer,
-        subject,
-        email,
-        email_verified: emailVerified,
-      })
-      .into("auth_identities");
-
-    return {
-      ...user,
-      createdAt: dateToISOString(user.createdAt),
-    };
   }
 
   private async isEmailUniqueQuery(email: string): Promise<boolean> {

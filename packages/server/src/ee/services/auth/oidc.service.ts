@@ -1,17 +1,23 @@
+import { v4 as uuidv4 } from "uuid";
 import * as oidc from "openid-client";
-import { config } from "../../utils/logchimpConfig";
-import cache from "../../cache";
-import { sanitizeHttpUrl } from "../../helpers";
+
+import { config } from "../../../utils/logchimpConfig";
+import cache from "../../../cache";
+import { dateToISOString, sanitizeHttpUrl } from "../../../helpers";
 import {
   AuthenticationFailedError,
   EmailNotVerifiedError,
-  OIDCAuthenticationFailedError,
-} from "./errors";
+} from "../../../services/auth/errors";
+import { OIDCAuthenticationFailedError } from "./errors";
 import {
   OIDC_AUTHENTICATION_ERROR_CODES,
   type OIDCAuthenticationErrorCode,
   type OpenIDConnectUserIdentity,
 } from "./types";
+import type { components } from "@logchimp/api-ts-types";
+import database from "../../../database";
+import { getUserByEmail, getUserById } from "../../../repository/user";
+import { AuthService } from "../../../services/auth/auth.service";
 
 const OIDC_TRANSACTION_TTL = 300; // 5 minutes
 
@@ -69,6 +75,72 @@ export class OIDCService {
       config.oidcClientId,
       config.oidcClientSecret,
     );
+  }
+
+  async GetOrCreateOpenIDConnectUser({
+    issuer,
+    subject,
+    name,
+    email,
+    emailVerified,
+    picture,
+  }: OpenIDConnectUserIdentity): Promise<
+    components["schemas"]["CustomerItemInfo"]
+  > {
+    const getUserIdentity = await database("auth_identities")
+      .select<{ userId: string }>("user_id as userId")
+      .where({ provider: issuer, subject })
+      .first();
+
+    if (getUserIdentity) {
+      const user = await getUserById(database, getUserIdentity.userId);
+      if (!user) {
+        throw new AuthenticationFailedError();
+      }
+      return {
+        ...user,
+        createdAt: dateToISOString(user.createdAt),
+      };
+    }
+
+    if (emailVerified !== true) {
+      throw new EmailNotVerifiedError();
+    }
+
+    // check if an existing email needs to be linked
+    let user = await getUserByEmail(database, email);
+    if (!user) {
+      const authService = new AuthService();
+      await authService.CreateUser(email, {
+        user: {
+          name,
+          avatar: picture,
+          isVerified: emailVerified,
+        },
+        options: {
+          sendAccountVerificationEmail:
+            typeof emailVerified === "boolean" ? !emailVerified : true,
+        },
+      });
+
+      user = await getUserByEmail(database, email);
+    }
+
+    await database
+      .insert({
+        id: uuidv4(),
+        user_id: user.userId,
+        provider: issuer,
+        subject,
+        email,
+        email_verified: emailVerified,
+      })
+      .into("auth_identities");
+
+    return {
+      ...user,
+      createdAt: dateToISOString(user.createdAt),
+    };
   }
 
   async CreateAuthorizationUrl(redirect?: string) {

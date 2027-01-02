@@ -6,6 +6,7 @@ import logger from "../../utils/logger";
 import database from "../../database";
 import { DAY } from "../../cache/time";
 import { domainBlacklistManager } from "../services/auth/auth.service";
+import { OIDCService } from "../services/auth/oidc.service";
 
 export class workspaceRepository {
   async GetSettings() {
@@ -31,6 +32,7 @@ export class workspaceRepository {
       const settings = {
         ...dbSettings,
         blockedDomains: [...domainBlacklistManager.domains],
+        oidcLogin: OIDCService.isEnabled,
       };
 
       if (cache.isActive) {

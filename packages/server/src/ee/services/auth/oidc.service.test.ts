@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../cache", () => ({
+vi.mock("../../../cache", () => ({
   default: {
     getdel: vi.fn(),
     set: vi.fn(),
