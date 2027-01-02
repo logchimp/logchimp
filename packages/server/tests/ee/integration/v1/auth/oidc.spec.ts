@@ -518,6 +518,46 @@ describe("GET /api/v1/auth/oidc/callback", () => {
     }
   });
 
+  it("should reject a linked identity when VerifyCallback reports an unverified email", async () => {
+    const email = generateEmail();
+    const subject = `subject-${uuid()}`;
+    const { user } = await createUser({ email });
+
+    await linkAuthIdentity({
+      userId: user.userId,
+      subject,
+      email: user.email,
+    });
+
+    const verifyCallbackSpy = vi
+      .spyOn(OIDCService.prototype, "VerifyCallback")
+      .mockResolvedValue({
+        issuer: OIDC_ISSUER,
+        subject,
+        email: user.email,
+        emailVerified: false,
+      });
+
+    try {
+      const response = await supertest(app)
+        .get(OIDC_CALLBACK_PATH)
+        .query({ state: "test-state" });
+
+      expectOIDCRedirect(response, "email_not_verified");
+      expect(extractAuthToken(response.headers["set-cookie"])).toBeUndefined();
+
+      const identity = await database("auth_identities")
+        .where({ provider: OIDC_ISSUER, subject })
+        .first();
+      expect(identity).toMatchObject({
+        user_id: user.userId,
+        email_verified: true,
+      });
+    } finally {
+      verifyCallbackSpy.mockRestore();
+    }
+  });
+
   it("should reject a blocked user before issuing an auth token", async () => {
     const userId = uuid();
     const email = generateEmail();
