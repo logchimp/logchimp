@@ -22,7 +22,7 @@ const authService = new AuthService();
 type OIDCLoginResponse = components["schemas"]["GenericAPIErrorResponseBody"];
 
 export async function OIDCLogin(
-  _req: Request,
+  req: Request,
   res: Response<OIDCLoginResponse>,
 ) {
   if (!OIDCService.isEnabled) {
@@ -34,7 +34,11 @@ export async function OIDCLogin(
   }
 
   try {
-    const { authorizationUrl } = await oidcService.CreateAuthorizationUrl();
+    const redirectParam = req.query.redirect;
+    const redirect =
+      typeof redirectParam === "string" ? redirectParam : undefined;
+    const { authorizationUrl } =
+      await oidcService.CreateAuthorizationUrl(redirect);
 
     res.redirect(authorizationUrl.href);
   } catch (err) {
@@ -79,8 +83,10 @@ export async function OIDCLoginCallback(
 
   try {
     let user: components["schemas"]["CustomerItemInfo"];
+    let redirectTarget: string | undefined;
     try {
       const identity = await oidcService.VerifyCallback(currentUrl, oidcState);
+      redirectTarget = identity.redirect;
       user = await authService.GetOrCreateOpenIDConnectUser(identity);
     } catch (err) {
       if (err instanceof OIDCAuthenticationFailedError) {
@@ -148,6 +154,10 @@ export async function OIDCLoginCallback(
       maxAge: 1000 * 60 * 10,
       sameSite: "none",
     });
+
+    if (redirectTarget) {
+      redirectURI.searchParams.set("redirect", redirectTarget);
+    }
 
     res.redirect(redirectURI.toString());
   } catch (err) {
