@@ -43,10 +43,12 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ matrix.node }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
 
       - name: Testing
         run: pnpm --filter @logchimp/theme test:unit
@@ -68,10 +70,12 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ matrix.node }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
 
       - name: Build theme
         run: pnpm --filter @logchimp/theme build
@@ -92,10 +96,12 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ matrix.node }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
 
       - name: API typecheck
         run: pnpm --filter @logchimp/api exec pnpm tsc --noEmit
@@ -117,10 +123,12 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ matrix.node }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
 
       - name: Generate email templates
         run: |
@@ -195,10 +203,12 @@ jobs:
         with:
           token: ${{ secrets.LC_SUBMODULES_TOKEN }}
 
-      - uses: codecarrotlabs/github-actions/.github/actions/node-pnpm@c7e1e7605a3c05a042093219be7020e35b66f494
+      - uses: pnpm/setup@v3
         with:
-          node_version: ${{ matrix.node }}
-          pnpm_version: ${{ env.pnpm-version }}
+          version: ${{ env.pnpm-version }}
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
 
       - name: Database setup
         run: |
