@@ -1,47 +1,58 @@
 <template>
   <auth-form>
     <AuthFormHeader>
-      <template #heading>Create your account</template>
+      <template #heading>
+        {{ t("auth.create_your_account") }}
+      </template>
     </AuthFormHeader>
 
     <server-error v-if="serverError" @close="serverError = false" />
 
-    <form class="card" data-testid="signup-form" @submit.prevent="join">
-      <l-text
-        v-model="email"
-        label="Email Address"
-        type="email"
-        name="email"
-        placeholder="Email address"
-        :error="emailError"
-        @keyup-enter="join"
-        @hide-error="hideEmailError"
-      />
-      <l-text
-        v-model="password"
-        label="Password"
-        type="password"
-        name="password"
-        placeholder="Password"
-        :error="passwordError"
-        @keyup-enter="join"
-        @hide-error="hidePasswordError"
-      />
+    <form data-testid="signup-form" @submit.prevent="join">
+      <div>
+        <input-label html-for="email">
+          {{ t("auth.email_address_label") }}
+        </input-label>
+        <l-text
+          v-model="email"
+          type="email"
+          name="email"
+          :placeholder="t('auth.email_address_label')"
+          :error="emailError"
+          @keyup-enter="join"
+          @hide-error="hideEmailError"
+        />
+      </div>
+      <div>
+        <input-label html-for="password">
+          {{ t("auth.password_label") }}
+        </input-label>
+        <l-text
+          v-model="password"
+          type="password"
+          name="password"
+          :placeholder="t('auth.password_label')"
+          :error="passwordError"
+          @keyup-enter="join"
+          @hide-error="hidePasswordError"
+        />
+      </div>
 
       <div class="flex justify-center">
         <Button
+          :full-width="true"
           type="primary"
           :loading="buttonLoading"
           :disabled="buttonLoading || !siteSettings.allowSignup"
         >
-          Create Account
+          {{ t("auth.create_account") }}
         </Button>
       </div>
     </form>
 
     <AuthFormHelperText>
       Already have an account?
-      <router-link to="/login">Log in</router-link>
+      <router-link to="/login">{{ t("auth.login") }}</router-link>
     </AuthFormHelperText>
   </auth-form>
 </template>
@@ -52,6 +63,7 @@ import { useHead } from "@unhead/vue";
 import type { AxiosError } from "axios";
 import type { components } from "@logchimp/api-ts-types";
 import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
 
 // modules
 import { AuthAPI } from "../modules/auth";
@@ -68,9 +80,11 @@ import LText from "../components/ui/input/LText.vue";
 import Button from "../components/ui/Button.vue";
 import AuthFormHeader from "../components/auth/AuthFormHeader.vue";
 import { getQueryParam } from "../utils/func.ts";
+import InputLabel from "../components/ui/input/InputLabel.vue";
 
 const router = useRouter();
 const route = useRoute();
+const { t } = useI18n();
 const { get: siteSettings } = useSettingStore();
 const { getUserId, login, setPermissions } = useUserStore();
 const authAPI = new AuthAPI();
@@ -182,11 +196,11 @@ watch(
 );
 
 useHead({
-  title: "Join",
+  title: () => t("auth.create_your_account"),
   meta: [
     {
       name: "og:title",
-      content: () => `Join • ${siteSettings.title}`,
+      content: () => `${t("auth.create_your_account")} • ${siteSettings.title}`,
     },
   ],
 });

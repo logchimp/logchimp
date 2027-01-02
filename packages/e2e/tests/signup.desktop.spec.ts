@@ -30,7 +30,7 @@ test.describe("Signup", () => {
 
   test.describe("Footer", () => {
     test("should have link to login page", async ({ page }) => {
-      const signUpLink = page.getByRole("link", { name: "Log in" });
+      const signUpLink = page.getByRole("link", { name: "Login" });
 
       expect(signUpLink).toBeDefined();
       await expect(signUpLink).toHaveAttribute("href", "/login");
@@ -42,12 +42,12 @@ test.describe("Signup", () => {
       const form = page.getByTestId("signup-form");
       await expect(form).toBeVisible();
 
-      const emailInput = await form.getByLabel("Email Address");
+      const emailInput = await form.getByPlaceholder("Email Address");
       await expect(emailInput).toBeVisible();
       await expect(emailInput).toHaveAttribute("type", "email");
       await expect(emailInput).toHaveAttribute("placeholder", "Email address");
 
-      const passwordInput = form.getByLabel("password");
+      const passwordInput = form.getByPlaceholder("password");
       await expect(passwordInput).toBeVisible();
       await expect(passwordInput).toHaveAttribute("type", "password");
       await expect(passwordInput).toHaveAttribute("placeholder", "Password");

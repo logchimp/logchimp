@@ -6,41 +6,61 @@
       </template>
     </AuthFormHeader>
 
-    <form class="card" data-testid="login-form" @submit.prevent="login">
-      <l-text
-        v-model="email"
-        :label="t('auth.email_address_label')"
-        type="email"
-        name="email"
-        :placeholder="t('auth.email_address_label')"
-        :error="emailError"
-        @keyup-enter="login"
-        @hide-error="hideEmailError"
-      />
-      <l-text
-        v-model="password"
-        :label="t('auth.password_label')"
-        type="password"
-        name="password"
-        :placeholder="t('auth.password_label')"
-        :error="passwordError"
-        @keyup-enter="login"
-        @hide-error="hidePasswordError"
-      />
+    <form data-testid="login-form" @submit.prevent="login">
+      <div>
+        <input-label html-for="email">
+          {{ t("auth.email_address_label") }}
+        </input-label>
+        <l-text
+          v-model="email"
+          type="email"
+          name="email"
+          :placeholder="t('auth.email_address_label')"
+          :error="emailError"
+          @keyup-enter="login"
+          @hide-error="hideEmailError"
+        />
+      </div>
+      <div>
+        <div class="flex items-start justify-between">
+          <input-label html-for="password">
+            {{ t("auth.password_label") }}
+          </input-label>
+
+          <router-link
+            to="/password-reset"
+            tabindex="-1"
+            class="text-sm font-medium"
+          >
+            {{ t("auth.forgot_password") }}
+          </router-link>
+        </div>
+        <l-text
+          v-model="password"
+          type="password"
+          name="password"
+          :placeholder="t('auth.password_label')"
+          :error="passwordError"
+          @keyup-enter="login"
+          @hide-error="hidePasswordError"
+        />
+      </div>
 
       <div class="flex justify-center">
-        <Button type="primary" :loading="buttonLoading" @click="login">
+        <Button
+          :full-width="true"
+          type="primary"
+          :loading="buttonLoading"
+          @click="login"
+        >
           {{ t("auth.login") }}
         </Button>
       </div>
     </form>
 
     <AuthFormHelperText>
-      <router-link to="/password-reset">
-        {{ t("auth.forgot_password") }}
-      </router-link>
       <div v-if="siteSettings.allowSignup">
-        • {{ t("auth.dont_have_account_yet") }}
+        {{ t("auth.dont_have_account_yet") }}
         <router-link to="/join">{{ t("auth.signup") }}</router-link>
       </div>
     </AuthFormHelperText>
@@ -69,10 +89,12 @@ import LText from "../components/ui/input/LText.vue";
 import Button from "../components/ui/Button.vue";
 import AuthFormHeader from "../components/auth/AuthFormHeader.vue";
 import { getQueryParam } from "../utils/func.ts";
+import InputLabel from "../components/ui/input/InputLabel.vue";
 
 const router = useRouter();
 const route = useRoute();
 const { t } = useI18n();
+
 const email = ref<string>("");
 const emailError = reactive({
   show: false,
