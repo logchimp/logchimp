@@ -65,6 +65,24 @@ export async function create(
     return;
   }
 
+  const { name, url, color, display } = body.output;
+
+  if (url) {
+    const urlExists = await database("roadmaps")
+      .select("id")
+      .where({
+        url,
+      })
+      .first();
+    if (urlExists?.id) {
+      res.status(409).send({
+        message: error.api.roadmaps.urlExists,
+        code: "ROADMAP_URL_EXISTS",
+      });
+      return;
+    }
+  }
+
   try {
     // get maximum index value of roadmap
     const roadmapIndex = await database
@@ -75,10 +93,10 @@ export async function create(
     const createRoadmap = await database
       .insert({
         id: uuidv4(),
-        name: body.output.name || "new roadmap",
-        url: `new-roadmap-${nanoid(10)}`,
-        color: body.output.color || generateHexColor(),
-        display: body.output.display,
+        name: name || "new roadmap",
+        url: url || `new-roadmap-${nanoid(10)}`,
+        color: color || generateHexColor(),
+        display,
         index: (roadmapIndex?.max ?? 0) + 1,
       })
       .into("roadmaps")

@@ -8,40 +8,17 @@ import * as cache from "../../../../cache";
 // utils
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
-import {
-  dateToISOString,
-  isHexColorWithoutHash,
-  sanitiseURL,
-} from "../../../../helpers";
+import { dateToISOString } from "../../../../helpers";
+import { updateRoadmapEERequestBodySchema } from "./schema";
 
 type ResponseBody =
   | components["schemas"]["UpdateRoadmapResponseBody"]
   | components["schemas"]["GenericAPIErrorResponseBody"];
 
-const bodySchema = v.object({
-  name: v.message(
-    v.pipe(v.optional(v.string(), ""), v.trim(), v.nonEmpty()),
-    "ROADMAP_NAME_MISSING",
-  ),
-  url: v.message(
-    v.pipe(v.optional(v.string(), ""), v.transform(sanitiseURL), v.nonEmpty()),
-    "ROADMAP_URL_MISSING",
-  ),
-  color: v.optional(
-    v.pipe(
-      v.string(),
-      v.check(
-        (value) => isHexColorWithoutHash(value),
-        "INVALID_HEX_COLOR_CODE",
-      ),
-    ),
-  ),
-  display: v.optional(v.boolean("BOOLEAN_EXPECTED")),
-});
-
 const schemaBodyErrorMap = {
   ROADMAP_NAME_MISSING: error.api.roadmaps.nameMissing,
   ROADMAP_URL_MISSING: error.api.roadmaps.urlMissing,
+  NAME_MAX_LENGTH: error.api.roadmaps.nameTooLong,
   INVALID_HEX_COLOR_CODE: error.general.invalidHexColorCode,
   BOOLEAN_EXPECTED: error.general.booleanValue,
 };
@@ -68,7 +45,7 @@ export async function updateRoadmap(
     return;
   }
 
-  const body = v.safeParse(bodySchema, req.body);
+  const body = v.safeParse(updateRoadmapEERequestBodySchema, req.body);
   if (!body.success) {
     res.status(400).json({
       code: "VALIDATION_ERROR",
@@ -86,7 +63,27 @@ export async function updateRoadmap(
 
   // @ts-expect-error
   const id = (req.roadmap as components["schemas"]["RoadmapPrivate"]).id;
+  // @ts-expect-error
+  const roadmapUrl = (req.roadmap as components["schemas"]["RoadmapPrivate"])
+    .url;
   const { name, url, color, display } = body.output;
+
+  if (url && roadmapUrl !== url) {
+    const urlExists = await database
+      .select()
+      .from("roadmaps")
+      .where({
+        url,
+      })
+      .first();
+    if (urlExists) {
+      res.status(409).send({
+        message: error.api.roadmaps.urlExists,
+        code: "ROADMAP_URL_EXISTS",
+      });
+      return;
+    }
+  }
 
   try {
     const roadmaps = await database

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { describe, afterAll, beforeAll, expect, it, vi } from "vitest";
 import supertest from "supertest";
 import { faker } from "@faker-js/faker";
 import { v4 as uuid } from "uuid";
@@ -854,6 +854,239 @@ describe("POST /api/v1/roadmaps", () => {
         expect(res.body.roadmap.name).toBe(expected);
       },
     );
+
+    const fullRoadmapSuffix = faker.string.alphanumeric(8).toLowerCase();
+    const createRoadmapCases = [
+      {
+        description: "all supported fields",
+        body: {
+          name: `Full Roadmap ${fullRoadmapSuffix}`,
+          url: `Full-Roadmap ${fullRoadmapSuffix}`,
+          color: "a1b2c3",
+          display: true,
+        },
+        expected: {
+          name: `Full Roadmap ${fullRoadmapSuffix}`,
+          url: `full-roadmap-${fullRoadmapSuffix}`,
+          color: "a1b2c3",
+          display: true,
+        },
+      },
+      {
+        description: "a fallback url when 'url' is omitted",
+        body: { name: `Roadmap ${faker.string.alphanumeric(8)}` },
+        expected: { url: /^new-roadmap-[0-9a-z]{10}$/ },
+      },
+      {
+        description: "a fallback url when 'url' is null",
+        body: { name: `Roadmap ${faker.string.alphanumeric(8)}`, url: null },
+        expected: { url: /^new-roadmap-[0-9a-z]{10}$/ },
+      },
+      {
+        description: "a hex color when 'color' is omitted",
+        body: { name: `Roadmap ${faker.string.alphanumeric(8)}` },
+        expected: { color: /^[0-9a-f]{6}$/ },
+      },
+      {
+        description: "database default when 'display' is omitted",
+        body: { name: `Roadmap ${faker.string.alphanumeric(8)}` },
+        expected: { display: false },
+      },
+      {
+        description: "3-character color '0af'",
+        body: {
+          name: `Roadmap ${faker.string.alphanumeric(8)}`,
+          color: "0af",
+        },
+        expected: { color: "0af" },
+      },
+      {
+        description: "6-character color 'a1b2c3'",
+        body: {
+          name: `Roadmap ${faker.string.alphanumeric(8)}`,
+          color: "a1b2c3",
+        },
+        expected: { color: "a1b2c3" },
+      },
+      {
+        description: "uppercase 3-character color 'ABC'",
+        body: {
+          name: `Roadmap ${faker.string.alphanumeric(8)}`,
+          color: "ABC",
+        },
+        expected: { color: "ABC" },
+      },
+      {
+        description: "uppercase 6-character color 'ABCDEF'",
+        body: {
+          name: `Roadmap ${faker.string.alphanumeric(8)}`,
+          color: "ABCDEF",
+        },
+        expected: { color: "ABCDEF" },
+      },
+    ];
+
+    it.each(createRoadmapCases)(
+      "should create a roadmap with $description",
+      async ({ body, expected }) => {
+        const res = await supertest(app)
+          .post("/api/v1/roadmaps")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send(body);
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+
+        const roadmap = res.body.roadmap;
+        for (const [field, value] of Object.entries(expected)) {
+          if (value instanceof RegExp) {
+            expect(roadmap[field]).toMatch(value);
+          } else {
+            expect(roadmap[field]).toBe(value);
+          }
+        }
+      },
+    );
+
+    const slugCreateCases = [
+      { input: "Feature Requests", expected: "feature-requests" },
+      { input: "roadmap+with+plus", expected: "roadmap-with-plus" },
+      { input: "a@@@@@@@@", expected: "a" },
+      { input: "बोर्ड", expected: "" },
+      { input: "😀️😈️", expected: "" },
+      { input: "../...", expected: "" },
+      { input: "Hello World!!!", expected: "hello-world" },
+      { input: "  multiple   spaces  ", expected: "multiple-spaces" },
+      { input: "UPPERCASE-SLUG", expected: "uppercase-slug" },
+    ];
+
+    it.each(slugCreateCases)(
+      "should sanitise roadmap url '$input' on create",
+      async ({ input, expected }) => {
+        const base = faker.string.alphanumeric(8).toLowerCase();
+        const url = `${base} ${input}`;
+
+        const res = await supertest(app)
+          .post("/api/v1/roadmaps")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: `Roadmap ${faker.string.alphanumeric(8)}`, url });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(201);
+        expect(res.body.roadmap.url).toBe(
+          expected === "" ? base : `${base}-${expected}`,
+        );
+      },
+    );
+
+    it("should throw 'ROADMAP_URL_EXISTS' when creating a roadmap with an existing URL", async () => {
+      const existingUrl = `existing-${faker.string.alphanumeric(8).toLowerCase()}`;
+      await generateRoadmap({ url: existingUrl }, true);
+
+      for (const url of [existingUrl, existingUrl.toUpperCase()]) {
+        const res = await supertest(app)
+          .post("/api/v1/roadmaps")
+          .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+          .send({ name: `Roadmap ${faker.string.alphanumeric(8)}`, url });
+
+        expect(res.headers["content-type"]).toContain("application/json");
+        expect(res.status).toBe(409);
+        expect(res.body.message).toBe("Roadmap url already exists");
+        expect(res.body.code).toBe("ROADMAP_URL_EXISTS");
+      }
+    });
+
+    describe("Validation Errors", () => {
+      const validationTestCases = [
+        {
+          testName: "INVALID_HEX_COLOR_CODE on invalid hex characters",
+          body: { name: "feature requests", color: "gggggg", display: true },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on color with hash prefix",
+          body: {
+            name: "feature requests",
+            color: "#00aaff",
+            display: true,
+          },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on non-hex string",
+          body: {
+            name: "feature requests",
+            color: "not-a-hex-code",
+            display: true,
+          },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on too short color",
+          body: { name: "feature requests", color: "ab", display: true },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "INVALID_HEX_COLOR_CODE on too long color",
+          body: { name: "feature requests", color: "aabbccdd", display: true },
+          expectedError: {
+            message: "Please enter a valid color code",
+            code: "INVALID_HEX_COLOR_CODE",
+          },
+        },
+        {
+          testName: "BOOLEAN_EXPECTED on display='true'",
+          body: { name: "feature requests", display: "true" },
+          expectedError: {
+            message: "Boolean value expected",
+            code: "BOOLEAN_EXPECTED",
+          },
+        },
+        {
+          testName: "BOOLEAN_EXPECTED on display=1",
+          body: { name: "feature requests", display: 1 },
+          expectedError: {
+            message: "Boolean value expected",
+            code: "BOOLEAN_EXPECTED",
+          },
+        },
+      ];
+
+      it.each(validationTestCases)(
+        "should throw error $testName",
+        async ({ body, expectedError }) => {
+          const res = await supertest(app)
+            .post("/api/v1/roadmaps")
+            .set("Authorization", `Bearer ${createUserResponse.user.authToken}`)
+            .send(body);
+
+          expect(res.headers["content-type"]).toContain("application/json");
+          expect(res.status).toBe(400);
+          expect(res.body.code).toBe("VALIDATION_ERROR");
+          expect(res.body.message).toBe("Invalid body parameters");
+          expect(res.body.errors).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({
+                message: expectedError.message,
+                code: expectedError.code,
+              }),
+            ]),
+          );
+        },
+      );
+    });
   });
 });
 
@@ -949,11 +1182,26 @@ describe("PATCH /api/v1/roadmaps", () => {
         expectedStatus: 400,
       },
       {
-        testName: "ROADMAP_URL_MISSING",
-        omitField: "url",
+        testName: "ROADMAP_URL_MISSING on 'null' url",
+        omitField: null,
+        overrideFields: {
+          url: null,
+        },
         expectedError: {
           message: "Roadmap url cannot be empty",
           code: "ROADMAP_URL_MISSING",
+        },
+        expectedStatus: 400,
+      },
+      {
+        testName: "NAME_MAX_LENGTH on name longer than 50 characters",
+        omitField: null,
+        overrideFields: {
+          name: "a".repeat(51),
+        },
+        expectedError: {
+          message: "Roadmap name cannot exceed 50 characters.",
+          code: "NAME_MAX_LENGTH",
         },
         expectedStatus: 400,
       },
@@ -1086,6 +1334,91 @@ describe("PATCH /api/v1/roadmaps", () => {
     );
   });
 
+  it("should throw error 'ROADMAP_URL_EXISTS' for updating existing roadmap URL", async () => {
+    const { user: authUser } = await createUser();
+    const preExistingRoadmap = await generateRoadmap({}, true);
+    const roadmap = await generateRoadmap({}, true);
+
+    await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
+      roleName: "Roadmap Patcher",
+    });
+
+    const response = await supertest(app)
+      .patch("/api/v1/roadmaps")
+      .set("Authorization", `Bearer ${authUser.authToken}`)
+      .send({
+        id: roadmap.id,
+        name: roadmap.name,
+        color: roadmap.color,
+        display: roadmap.display,
+        url: preExistingRoadmap.url,
+      });
+
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("ROADMAP_URL_EXISTS");
+  });
+
+  type RoadmapExpectation = Record<string, unknown>;
+  type GeneratedRoadmap = Awaited<ReturnType<typeof generateRoadmap>>;
+
+  type UpdateRoadmapCase = {
+    description: string;
+    body: Partial<components["schemas"]["UpdateRoadmapRequestBody"]>;
+    /**
+     * Omitted fields keep their current value, so the expectation can be
+     * derived from the roadmap generated for the test.
+     */
+    expected:
+      | RoadmapExpectation
+      | ((roadmap: GeneratedRoadmap) => RoadmapExpectation);
+  };
+
+  const updateRoadmapCases: UpdateRoadmapCase[] = [
+    {
+      description: "url missing",
+      body: {
+        name: `Roadmap ${faker.string.alphanumeric(8)}`,
+      },
+      // Omitting `url` on PATCH keeps the roadmap's existing URL. It does not
+      // generate the `new-roadmap-*` fallback that the create endpoint uses.
+      expected: (roadmap) => ({ url: roadmap.url }),
+    },
+  ];
+
+  it.each(updateRoadmapCases)(
+    "should update a roadmap with $description",
+    async ({ body, expected }) => {
+      const createdRoadmap = await generateRoadmap({}, true);
+      const { user: authUser } = await createUser();
+      await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
+        roleName: "Roadmap Patcher",
+      });
+
+      const res = await supertest(app)
+        .patch("/api/v1/roadmaps")
+        .set("Authorization", `Bearer ${authUser.authToken}`)
+        .send({
+          ...body,
+          id: createdRoadmap.id,
+        });
+
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.status).toBe(200);
+
+      const updated = res.body.roadmap;
+      const expectedValues =
+        typeof expected === "function" ? expected(createdRoadmap) : expected;
+      for (const [field, value] of Object.entries(expectedValues)) {
+        if (value instanceof RegExp) {
+          expect(updated[field]).toMatch(value);
+        } else {
+          expect(updated[field]).toBe(value);
+        }
+      }
+    },
+  );
+
   function makeSlugCase(input: string, expected: string) {
     const base = faker.string.alphanumeric(8).toLowerCase();
     const exp = expected === "" ? base : `${base}-${expected}`;
@@ -1197,51 +1530,24 @@ describe("PATCH /api/v1/roadmaps", () => {
     expect(response.body.roadmap.url).toBe(base);
   });
 
-  it("should update roadmap with 3-character hex color code", async () => {
-    const { user: authUser } = await createUser({ isVerified: true });
-    await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
-      roleName: "Roadmap Patcher",
-    });
-
-    const roadmap = await generateRoadmap({}, true);
-    const shortColor = "f00"; // 3-character hex color code
-
-    const response = await supertest(app)
-      .patch("/api/v1/roadmaps")
-      .set("Authorization", `Bearer ${authUser.authToken}`)
-      .send({
-        id: roadmap.id,
-        name: roadmap.name,
-        url: roadmap.url,
-        color: shortColor,
+  it.each([
+    { color: "0af", description: "lowercase with digits" },
+    { color: "fff", description: "white" },
+    { color: "000", description: "black" },
+    { color: "f00", description: "red" },
+    { color: "0f0", description: "green" },
+    { color: "00f", description: "blue" },
+    { color: "abc", description: "lowercase" },
+    { color: "ABC", description: "uppercase" },
+    { color: "AbC", description: "mixed case" },
+  ])(
+    "should update roadmap with 3-character hex color: '$color' ($description)",
+    async ({ color }) => {
+      const { user: authUser } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
+        roleName: "Roadmap Patcher",
       });
 
-    expect(response.headers["content-type"]).toContain("application/json");
-    expect(response.status).toBe(200);
-
-    const updated = response.body.roadmap;
-    expect(updated.id).toBe(roadmap.id);
-    expect(updated.color).toBe(shortColor);
-  });
-
-  it("should update roadmap with various valid 3-character hex color codes", async () => {
-    const { user: authUser } = await createUser({ isVerified: true });
-    await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
-      roleName: "Roadmap Patcher",
-    });
-
-    const testCases = [
-      { color: "fff", description: "white" },
-      { color: "000", description: "black" },
-      { color: "f00", description: "red" },
-      { color: "0f0", description: "green" },
-      { color: "00f", description: "blue" },
-      { color: "abc", description: "mixed" },
-      { color: "ABC", description: "uppercase" },
-      { color: "AbC", description: "mixed case" },
-    ];
-
-    for (const testCase of testCases) {
       const roadmap = await generateRoadmap({}, true);
 
       const response = await supertest(app)
@@ -1251,32 +1557,32 @@ describe("PATCH /api/v1/roadmaps", () => {
           id: roadmap.id,
           name: roadmap.name,
           url: roadmap.url,
-          color: testCase.color,
+          color,
         });
 
+      expect(response.headers["content-type"]).toContain("application/json");
       expect(response.status).toBe(200);
-      expect(response.body.roadmap.color).toBe(testCase.color);
-    }
-  });
+      expect(response.body.roadmap.color).toBe(color);
+    },
+  );
 
-  it("should update roadmap with various valid 6-character hex color codes", async () => {
-    const { user: authUser } = await createUser({ isVerified: true });
-    await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
-      roleName: "Roadmap Patcher",
-    });
+  it.each([
+    { color: "ffffff", description: "white" },
+    { color: "000000", description: "black" },
+    { color: "ff0000", description: "red" },
+    { color: "00ff00", description: "green" },
+    { color: "0000ff", description: "blue" },
+    { color: "ff00ff", description: "magenta" },
+    { color: "ABCDEF", description: "uppercase" },
+    { color: "aBcDeF", description: "mixed case" },
+  ])(
+    "should update roadmap with 6-character hex color: '$color' ($description)",
+    async ({ color }) => {
+      const { user: authUser } = await createUser({ isVerified: true });
+      await createRoleWithPermissions(authUser.userId, ["roadmap:update"], {
+        roleName: "Roadmap Patcher",
+      });
 
-    const testCases = [
-      { color: "ffffff", description: "white" },
-      { color: "000000", description: "black" },
-      { color: "ff0000", description: "red" },
-      { color: "00ff00", description: "green" },
-      { color: "0000ff", description: "blue" },
-      { color: "ff00ff", description: "magenta" },
-      { color: "ABCDEF", description: "uppercase" },
-      { color: "aBcDeF", description: "mixed case" },
-    ];
-
-    for (const testCase of testCases) {
       const roadmap = await generateRoadmap({}, true);
 
       const response = await supertest(app)
@@ -1286,13 +1592,14 @@ describe("PATCH /api/v1/roadmaps", () => {
           id: roadmap.id,
           name: roadmap.name,
           url: roadmap.url,
-          color: testCase.color,
+          color,
         });
 
+      expect(response.headers["content-type"]).toContain("application/json");
       expect(response.status).toBe(200);
-      expect(response.body.roadmap.color).toBe(testCase.color);
-    }
-  });
+      expect(response.body.roadmap.color).toBe(color);
+    },
+  );
 });
 
 // Delete roadmaps
