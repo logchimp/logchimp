@@ -811,7 +811,7 @@ describe("POST /api/v1/roadmaps", () => {
       "a".repeat(5000), // 5000 characters
       "a".repeat(51),
     ])(
-      "should throw error 'ROADMAP_NAME_TOO_LONG' for long roadmap name",
+      "should throw error 'NAME_MAX_LENGTH' for long roadmap name",
       async (name) => {
         const res = await supertest(app)
           .post("/api/v1/roadmaps")
@@ -827,8 +827,8 @@ describe("POST /api/v1/roadmaps", () => {
         expect(res.body.errors).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              message: "Roadmap name cannot be longer than 50 characters",
-              code: "ROADMAP_NAME_TOO_LONG",
+              message: "Roadmap name cannot exceed 50 characters.",
+              code: "NAME_MAX_LENGTH",
             }),
           ]),
         );

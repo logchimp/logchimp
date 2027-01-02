@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
 import type { components } from "@logchimp/api-ts-types";
+import * as v from "valibot";
 
 // database
 import database from "../../../../database";
@@ -13,11 +14,18 @@ import {
 } from "../../../../helpers";
 import logger from "../../../../utils/logger";
 import error from "../../../../errorResponse.json";
-import { ROADMAP_NAME_MAX_LENGTH } from "../../../constants";
+import { createRoadmapEERequestBodySchema } from "./schema";
 
 type ResponseBody =
   | components["schemas"]["CreateRoadmapResponseBody"]
   | components["schemas"]["GenericAPIErrorResponseBody"];
+
+const createRoadmapSchemaBodyErrorMap = {
+  NAME_MIN_LENGTH: "Roadmap name cannot be empty.",
+  NAME_MAX_LENGTH: error.api.roadmaps.nameTooLong,
+  INVALID_HEX_COLOR_CODE: error.general.invalidHexColorCode,
+  BOOLEAN_EXPECTED: error.general.booleanValue,
+};
 
 export async function create(
   req: Request<
@@ -41,23 +49,18 @@ export async function create(
     return;
   }
 
-  let name: string | undefined;
-  if (req.body?.name) {
-    name = req.body.name.trim();
-  }
-
-  // count code points, the same way Postgres counts varchar length
-  if (name && [...name].length > ROADMAP_NAME_MAX_LENGTH) {
+  const body = v.safeParse(createRoadmapEERequestBodySchema, req.body);
+  if (!body.success) {
     res.status(400).send({
       code: "VALIDATION_ERROR",
       message: "Invalid body parameters",
-      errors: [
-        {
-          field: "name",
-          message: error.api.roadmaps.nameTooLong,
-          code: "ROADMAP_NAME_TOO_LONG",
-        },
-      ],
+      errors: body.issues.map((issue) => ({
+        field: v.getDotPath(issue),
+        message: createRoadmapSchemaBodyErrorMap[issue.message]
+          ? createRoadmapSchemaBodyErrorMap[issue.message]
+          : undefined,
+        code: issue.message,
+      })),
     });
     return;
   }
@@ -72,9 +75,10 @@ export async function create(
     const createRoadmap = await database
       .insert({
         id: uuidv4(),
-        name: name || "new roadmap",
+        name: body.output.name || "new roadmap",
         url: `new-roadmap-${nanoid(10)}`,
-        color: generateHexColor(),
+        color: body.output.color || generateHexColor(),
+        display: body.output.display,
         index: (roadmapIndex?.max ?? 0) + 1,
       })
       .into("roadmaps")
