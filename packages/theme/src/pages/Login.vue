@@ -58,6 +58,11 @@
       </div>
     </form>
 
+    <template v-if="siteSettings.oidcLogin">
+      <AuthDivider class="mt-4" />
+      <AuthSsoButtons class="mt-4" />
+    </template>
+
     <AuthFormHelperText>
       <div v-if="siteSettings.allowSignup">
         {{ t("auth.dont_have_account_yet") }}
@@ -73,7 +78,7 @@ import { onMounted, reactive, ref } from "vue";
 import { useHead } from "@unhead/vue";
 import type { components } from "@logchimp/api-ts-types";
 import type { AxiosError } from "axios";
-import { useRouter, useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 
 // modules
@@ -90,6 +95,8 @@ import Button from "../components/ui/Button.vue";
 import AuthFormHeader from "../components/auth/AuthFormHeader.vue";
 import { getQueryParam } from "../utils/func.ts";
 import InputLabel from "../components/ui/input/InputLabel.vue";
+import AuthDivider from "../components/auth/AuthDivider.vue";
+import AuthSsoButtons from "../ee/components/auth/AuthSsoButtons.vue";
 
 const router = useRouter();
 const route = useRoute();

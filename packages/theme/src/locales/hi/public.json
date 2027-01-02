@@ -7,6 +7,7 @@
   "auth": {
     "create_your_account": "अपना अकाउंट बनाएं",
     "welcome_back": "वेलकम बैक!",
+    "login_with_oidc": "{siteName} के साथ लॉगिन करें",
     "dont_have_account_yet": "क्या आपका अभी तक कोई खाता नहीं है?",
     "forgot_password": "पासवर्ड भूल गए?"
   },
