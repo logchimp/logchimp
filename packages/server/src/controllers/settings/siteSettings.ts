@@ -5,6 +5,7 @@ import type { components } from "@logchimp/api-ts-types";
 import logger from "../../utils/logger";
 import error from "../../errorResponse.json";
 import { workspaceRepository } from "../../repository/workspace";
+import { OIDCService } from "../../services/auth/oidc.service";
 
 type ResponseBody =
   | components["schemas"]["GetSiteSettingsResponseBody"]
@@ -19,6 +20,7 @@ export async function siteSettings(_: Request, res: Response<ResponseBody>) {
     res.status(200).send({
       settings: {
         ...settings,
+        oidcLogin: OIDCService.isEnabled,
       },
     });
   } catch (err) {
