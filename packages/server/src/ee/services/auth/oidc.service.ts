@@ -87,6 +87,10 @@ export class OIDCService {
   }: OpenIDConnectUserIdentity): Promise<
     components["schemas"]["CustomerItemInfo"]
   > {
+    if (emailVerified !== true) {
+      throw new EmailNotVerifiedError();
+    }
+
     const getUserIdentity = await database("auth_identities")
       .select<{ userId: string }>("user_id as userId")
       .where({ provider: issuer, subject })
@@ -101,10 +105,6 @@ export class OIDCService {
         ...user,
         createdAt: dateToISOString(user.createdAt),
       };
-    }
-
-    if (emailVerified !== true) {
-      throw new EmailNotVerifiedError();
     }
 
     // check if an existing email needs to be linked
