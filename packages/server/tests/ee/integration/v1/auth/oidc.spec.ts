@@ -70,9 +70,11 @@ import { removeRoleFromUserId } from "../../../../utils/roles";
 import { licenseService } from "../../../../../src/ee/do-not-remove/services/LicenseService";
 import { mailWorker } from "../../../../../src/worker/handler/mail";
 import { mailQueue } from "../../../../../src/worker/tasks/mail";
+import logger from "../../../../../src/utils/logger";
 import { ENTERPRISE_LICENSE } from "../../../utils";
 
 const OIDC_ISSUER = "https://oidc.integration.test";
+const OIDC_LOGIN_PATH = "/api/v1/auth/oidc/login";
 const OIDC_CALLBACK_PATH = "/api/v1/auth/oidc/callback";
 const ALLOWED_EMAIL_DOMAIN = "oidc-allowed.test";
 
@@ -157,6 +159,73 @@ async function linkAuthIdentity({
     email_verified: true,
   });
 }
+
+describe("GET /api/v1/auth/oidc/login", () => {
+  beforeEach(() => {
+    cacheStore.clear();
+    vi.mocked(oidc.discovery).mockResolvedValue({} as never);
+    vi.mocked(oidc.authorizationCodeGrant).mockReset();
+  });
+
+  it("should redirect to the OIDC provider and store the transaction", async () => {
+    const state = `state-${uuid()}`;
+    const nonce = `nonce-${uuid()}`;
+    const codeVerifier = `verifier-${uuid()}`;
+    const codeChallenge = `challenge-${uuid()}`;
+    const authorizationUrl = new URL(
+      `${OIDC_ISSUER}/authorize?state=${state}&nonce=${nonce}`,
+    );
+
+    vi.mocked(oidc.randomPKCECodeVerifier).mockReturnValue(codeVerifier);
+    vi.mocked(oidc.calculatePKCECodeChallenge).mockResolvedValue(codeChallenge);
+    vi.mocked(oidc.randomState).mockReturnValue(state);
+    vi.mocked(oidc.randomNonce).mockReturnValue(nonce);
+    vi.mocked(oidc.buildAuthorizationUrl).mockReturnValue(authorizationUrl);
+
+    const response = await supertest(app).get(OIDC_LOGIN_PATH);
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe(authorizationUrl.href);
+
+    expect(oidc.buildAuthorizationUrl).toHaveBeenCalledWith(
+      {},
+      {
+        redirect_uri: `${config.apiUrl}/api/v1/auth/oidc/callback`,
+        scope: "openid profile email",
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
+        state,
+        nonce,
+      },
+    );
+
+    const transaction = cacheStore.get(`oidc:transaction:${state}`);
+    expect(transaction).toBe(JSON.stringify({ codeVerifier, nonce, state }));
+  });
+
+  it("should return SERVER_ERROR when creating the authorization URL fails", async () => {
+    vi.mocked(oidc.discovery).mockRejectedValueOnce(
+      new Error("OIDC discovery failed"),
+    );
+    const loggerErrorSpy = vi
+      .spyOn(logger, "error")
+      .mockImplementation(() => logger as never);
+
+    try {
+      const response = await supertest(app).get(OIDC_LOGIN_PATH);
+
+      expect(response.headers["content-type"]).toContain("application/json");
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({
+        message: "Something went wrong!",
+        code: "SERVER_ERROR",
+      });
+      expect(loggerErrorSpy).toHaveBeenCalled();
+    } finally {
+      loggerErrorSpy.mockRestore();
+    }
+  });
+});
 
 describe("GET /api/v1/auth/oidc/callback", () => {
   const mailWorkerWasRunning = mailWorker.isRunning;

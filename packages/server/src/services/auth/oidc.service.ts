@@ -28,6 +28,10 @@ export function isOIDCAuthenticationErrorCode(
 }
 
 export class OIDCService {
+  static readonly isEnabled = Boolean(
+    config.oidcIssuer && config.oidcClientId && config.oidcClientSecret,
+  );
+
   private async getConfiguration() {
     const issuer = new URL(config.oidcIssuer);
 
