@@ -20,7 +20,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "lefthook": "^1.13.6",
-    "nodemon": "3.1.14"
+    "nodemon": "3.1.15"
   },
   "keywords": [
     "logchimp",
