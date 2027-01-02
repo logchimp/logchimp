@@ -15,3 +15,5 @@ export const IS_SELF_HOSTED =
 export const MAX_TITLE_LENGTH = 100;
 
 export const DEFAULT_LOGCHIMP_PILOT_URL = "https://pilot.logchimp.app";
+
+export const TOAST_CONTAINER_ATTR = "data-toast-container";

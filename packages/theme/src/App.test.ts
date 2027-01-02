@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { defineComponent, nextTick } from "vue";
+import { defineComponent, nextTick, ref } from "vue";
 
 import App from "./App.vue";
 import UiDialog from "./components/ui/Dialog/Dialog.vue";
@@ -119,6 +119,57 @@ describe("App alert portal", () => {
     expect(appRoot.getAttribute("aria-hidden")).toBe("true");
     expect(alertRegion?.className).toContain("z-[100]");
     expect(alertRegion?.className).toContain("pointer-events-auto");
+
+    wrapper.unmount();
+  });
+
+  it("keeps an open dialog open when a toast is clicked", async () => {
+    const open = ref(true);
+    const TestHost = defineComponent({
+      components: { App, UiDialog },
+      setup: () => ({ open }),
+      template: `
+        <div>
+          <App />
+          <UiDialog v-model:open="open">
+            <template #title>Confirm</template>
+          </UiDialog>
+        </div>
+      `,
+    });
+
+    const appRoot = document.createElement("div");
+    document.body.appendChild(appRoot);
+
+    const wrapper = mount(TestHost, {
+      attachTo: appRoot,
+      global: {
+        plugins: [i18n],
+        stubs: {
+          "router-view": true,
+        },
+      },
+    });
+
+    useAlertStore().add({ title: "Action failed", type: "error" });
+    // reka-ui registers its outside-pointerdown listener in a setTimeout
+    // after the dialog content mounts
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const toast = document.body.querySelector("[data-toast-container]");
+    expect(toast?.textContent).toContain("Action failed");
+
+    toast?.firstElementChild?.dispatchEvent(
+      new Event("pointerdown", { bubbles: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(open.value).toBe(true);
+
+    // a pointerdown elsewhere outside the dialog still closes it
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(open.value).toBe(false);
 
     wrapper.unmount();
   });

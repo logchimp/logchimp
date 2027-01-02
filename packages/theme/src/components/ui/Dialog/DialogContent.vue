@@ -11,6 +11,7 @@
         'max-w-2xl': size === 'lg',
       },
     ]"
+    @interact-outside="onInteractOutside"
   >
     <header class="flex items-center justify-between mb-2">
       <DialogTitle class="text-lg font-semibold" as="div">
@@ -39,8 +40,21 @@ import { DialogContent, DialogDescription, DialogTitle } from "reka-ui";
 
 import type { DialogContentProps } from "./types";
 import DialogCloseIconButton from "./DialogCloseIconButton.vue";
+import { TOAST_CONTAINER_ATTR } from "../../../constants";
 
 withDefaults(defineProps<DialogContentProps>(), {
   size: "md",
 });
+
+// Toasts are teleported to body, outside the dialog.
+// Don't let clicking one close the dialog (#2187).
+function onInteractOutside(event: Event) {
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest(`[${TOAST_CONTAINER_ATTR}]`)
+  ) {
+    event.preventDefault();
+  }
+}
 </script>
