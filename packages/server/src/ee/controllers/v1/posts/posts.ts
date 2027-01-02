@@ -649,9 +649,19 @@ export async function updatePost(
       currentRoadmapId !== newRoadmapId
     ) {
       try {
-        await postsQueue.postRoadmapChangeEvent({
-          postId,
-        });
+        const roadmap = await roadmapRepository.GetById(newRoadmapId);
+
+        if (roadmap) {
+          await postsQueue.postRoadmapChangeEvent({
+            postId,
+            roadmapId: roadmap.id,
+            postTitle: title,
+            postSlug: slug,
+            postDescription: contentMarkdown || "",
+            roadmapTitle: roadmap.name,
+            roadmapColor: roadmap.color,
+          });
+        }
       } catch (err) {
         logger.log({
           level: "error",
