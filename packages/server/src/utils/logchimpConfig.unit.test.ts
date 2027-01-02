@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "fs";
 import fsExtra from "fs-extra";
+import logger from "./logger";
 
 // We need to control the module under test, so we mock the dependencies first
 vi.mock("fs");
@@ -15,8 +16,6 @@ vi.mock("./logger", () => ({
 vi.mock("../../package.json", () => ({
   default: { version: "1.2.3-test" },
 }));
-
-import logger from "./logger";
 
 // Re-import after mocks so we get a fresh ConfigManager each time we reset modules
 async function loadConfigManager() {
@@ -304,6 +303,10 @@ describe("LogChimp Config Manager", () => {
           clientSecret: "file-oidc-secret",
           issuer: "https://oidc.file",
         },
+        slack: {
+          botToken: "xoxb-file-token",
+          signingSecret: "file-signing-secret",
+        },
       });
 
       const { configManager } = await loadConfigManager();
@@ -334,6 +337,8 @@ describe("LogChimp Config Manager", () => {
       expect(cfg.oidcClientId).toBe("file-oidc-id");
       expect(cfg.oidcClientSecret).toBe("file-oidc-secret");
       expect(cfg.oidcIssuer).toBe("https://oidc.file");
+      expect(cfg.slackBotToken).toBe("xoxb-file-token");
+      expect(cfg.slackSigningSecret).toBe("file-signing-secret");
       expect(cfg.version).toBe("1.2.3-test");
     });
   });
@@ -369,6 +374,8 @@ describe("LogChimp Config Manager", () => {
       vi.stubEnv("LOGCHIMP_OIDC_CLIENT_ID", "env-oidc-id");
       vi.stubEnv("LOGCHIMP_OIDC_CLIENT_SECRET", "env-oidc-secret");
       vi.stubEnv("LOGCHIMP_OIDC_ISSUER", "https://oidc.env");
+      vi.stubEnv("LOGCHIMP_SLACK_BOT_TOKEN", "xoxb-env-token");
+      vi.stubEnv("LOGCHIMP_SLACK_SIGNING_SECRET", "env-signing-secret");
 
       const { configManager } = await loadConfigManager();
       const cfg = configManager.getConfig();
@@ -398,6 +405,8 @@ describe("LogChimp Config Manager", () => {
       expect(cfg.oidcClientId).toBe("env-oidc-id");
       expect(cfg.oidcClientSecret).toBe("env-oidc-secret");
       expect(cfg.oidcIssuer).toBe("https://oidc.env");
+      expect(cfg.slackBotToken).toBe("xoxb-env-token");
+      expect(cfg.slackSigningSecret).toBe("env-signing-secret");
       expect(cfg.version).toBe("1.2.3-test");
     });
   });
